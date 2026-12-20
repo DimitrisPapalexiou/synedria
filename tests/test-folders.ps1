@@ -181,7 +181,7 @@ Check ((Get-RawPresenceDir) -eq (Get-SynDefaultPresenceDir)) '7 a config that ho
 # ---------- 8. person id through the page (POST /api/config) ----------
 $r = Set-SynConfigFromBody ([pscustomobject]@{ personId = 'Maria-Office_1' })
 Check ($r.config.personId -eq 'Maria-Office_1' -and @($r.rejected).Count -eq 0) '8 a valid person id is saved'
-$r = Set-SynConfigFromBody ([pscustomobject]@{ personId = 'maria@firm.example' })
+$r = Set-SynConfigFromBody ([pscustomobject]@{ personId = 'maria@firm.gr' })
 Check (@($r.rejected) -contains 'personId' -and $r.config.personId -eq 'Maria-Office_1') '8 an e-mail address as person id is not saved, the answer says so'
 $r = Set-SynConfigFromBody ([pscustomobject]@{ personId = 'dimi' })
 Check (@($r.rejected) -contains 'personId' -and $r.config.personId -eq 'Maria-Office_1') '8 a person id that is too short is not saved'
