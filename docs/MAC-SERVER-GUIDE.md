@@ -72,6 +72,17 @@ The **Server** tab of Synedria connects from the PC to the Mac with SSH, without
 | Smart plug (optional) | Wi-Fi plug with "power-off memory" | Sits between the UPS and the Mac. It is a power button you press from the phone. It needs internet at the server's location. |
 | HDMI dummy plug (optional) | Plug for the HDMI port | Gives the Mac a screen, so remote screen tools get a correct resolution. |
 
+### Which Mac
+
+The author has run one Mac mini with Apple Silicon and 24 GB as the server since November 2026. These numbers come from that Mac:
+
+- 24 GB holds up to 32 open conversations (about 0.3 GB each; the server option `--capacity` is 32).
+- It draws about 26 W and runs without a screen. Every setting in this guide works over SSH.
+- It starts again by itself after a power cut (section 2) and the UPS shuts it down in order (section 6).
+- One serious problem so far: a kernel panic on 3 December 2026, caused by an animated wallpaper. It is explained and fixed in section 2.
+
+Not tested: other Mac models, Intel Macs, 8 GB or 16 GB. With less memory, try a lower `--capacity`. We do not claim that a Mac mini is the most stable choice. It is the one we used and measured.
+
 Notes on the UPS used by the author, a CyberPower rack UPS (1000 W, 1600 VA):
 
 - It has IEC C13 outlets and no standard wall socket. You need a C14 power strip or a C14 adapter for each device.

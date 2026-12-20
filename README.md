@@ -47,6 +47,14 @@ Words you will see:
 - For the Server tab: a Mac that you reach with `ssh` from this PC, with Python 3. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md).
 - For presence and send/take between computers: a folder that all computers see, for example a cloud drive or a network drive.
 
+## If you have a Mac
+
+- The Synedria window (`Synedria.cmd`) runs only on Windows. There is no Mac app yet. A Mac version, with moves from Mac to Mac, is the main goal of version 1.0.
+- A Mac can be the **server** that holds your conversations. PC to Mac is the main use and is tested in real use (104 conversations). The Mac receives them with `scripts/mac/import-from-windows.py`. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md), which also says which Mac we tested.
+- Mac to PC: the script `scripts/mac/export-for-windows.py` packs the conversations and `.env` files of a Mac in the same format, so a Windows PC can take them. It runs in the Terminal and has no window. It has automatic tests. It is not yet tested in a real move.
+- Not available yet: Mac to Mac, and presence on a Mac (the presence check is a PowerShell program, so it runs only on Windows).
+- To continue a conversation from any computer or phone after the move, use Claude's Remote Control or claude.ai/code. The guide explains how.
+
 ## Install
 
 **Way 1, with git (updates itself).** Open PowerShell and type:
