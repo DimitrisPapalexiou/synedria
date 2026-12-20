@@ -1,0 +1,152 @@
+// test-web.js - the automatic "is Claude closed?" check of the transfer card (app/web/app.js).
+// Run by tests\test-web.ps1 with Node.js. No browser, no server, no network: the real app.js runs in
+// an empty page made of plain objects, and the calls to the server are answered by this file.
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let pass = 0, fail = 0;
+function check(cond, what) {
+  if (cond) { pass++; console.log('  PASS  ' + what); }
+  else { fail++; console.log('  FAIL  ' + what); }
+}
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+// ---------- a page made of plain objects ----------
+function makePage() {
+  const EL = {};            // selector -> element (what document.querySelector finds)
+  const timers = [];        // setInterval callbacks that are still active
+  const calls = [];         // { method, path, resolve }
+  const page = { EL, timers, calls, renders: [] };
+  const doc = {
+    hidden: false, activeElement: null, title: '', documentElement: {},
+    querySelector(sel) { return EL[sel] || null; },
+    querySelectorAll(sel) { return sel === '#xferCard .xfer-out' && EL['#xferOut-0'] ? [EL['#xferOut-0']] : []; },
+    addEventListener() { },
+    createElement() { const e = { textContent: '' }; Object.defineProperty(e, 'innerHTML', { set(v) { this.textContent = v; } }); return e; }
+  };
+  const ctx = {
+    document: doc, location: { hash: '#sessions' }, console, Promise, Date, Intl, JSON, Math,
+    localStorage: { getItem() { return null; }, setItem() { }, removeItem() { } },
+    setTimeout() { return 0; }, clearTimeout() { },
+    setInterval(fn) { const id = { fn }; timers.push(id); return id; },
+    clearInterval(id) { const i = timers.indexOf(id); if (i >= 0) timers.splice(i, 1); }
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'web', 'app.js'), 'utf8');
+  vm.runInContext(src, ctx, { filename: 'app.js' });
+
+  // The server: every call waits until the test answers it (like a server that is busy).
+  ctx.api = function (method, p) {
+    return new Promise((resolve) => { calls.push({ method, path: p, resolve }); });
+  };
+  // Drawing the card: a new, empty place for the plan (as innerHTML does), then the real restoreKept and xferWatch.
+  ctx.renderTransfer = function () {
+    EL['#xferOut-0'] = { id: 'xferOut-0', innerHTML: '', querySelectorAll() { return []; } };
+    ctx.restoreKept();
+    page.renders.push(EL['#xferOut-0'].innerHTML);
+    ctx.xferWatch();
+  };
+  // The pages are "already drawn": showTab only switches.
+  ctx.loaded = { status: true, sessions: true, presence: true, move: true, guide: true };
+  page.ctx = ctx;
+  page.tick = () => timers.slice().forEach((t) => t.fn());
+  page.pending = (p) => calls.filter((c) => c.path === p && !c.done);
+  page.answer = (p, value) => { const c = page.pending(p)[0]; c.done = true; c.resolve(value); return flush(); };
+  page.count = (p) => calls.filter((c) => c.path === p).length;
+  // The state in which the card shows "Claude is open" with a plan under the first conversation.
+  page.showRunningBox = () => {
+    ctx.XFER = { claudeRunning: true, packages: [] };
+    EL['#xferCard'] = {};
+    EL['#xferCheck'] = {};
+    EL['#xferOut-0'] = { id: 'xferOut-0', innerHTML: 'PLAN', querySelectorAll() { return []; } };
+  };
+  return page;
+}
+
+(async function () {
+  // ---------- 1. the check runs only on the Sessions page ----------
+  let pg = makePage(), c = pg.ctx;
+  pg.showRunningBox();
+  c.xferWatch();
+  check(pg.timers.length === 1, '1 Sessions page with the "Claude is open" box: the timer runs');
+  pg.tick();
+  check(pg.count('/api/claude-running') === 1, '1 a tick asks the server once');
+  await pg.answer('/api/claude-running', { ok: true, claudeRunning: true });
+  check(pg.timers.length === 1 && pg.count('/api/transfer') === 0, '1 Claude still open: the timer goes on, the card is not drawn again');
+
+  c.location.hash = '#status';
+  c.showTab('status');
+  check(pg.timers.length === 0, '1 the person goes to the Status page: the timer stops (the box is still in the document)');
+  c.xferWatchTick();
+  check(pg.count('/api/claude-running') === 1, '1 on another page no question goes to the server');
+  for (const tab of ['presence', 'move', 'guide']) {
+    c.location.hash = '#' + tab;
+    c.showTab(tab);
+    c.xferWatch();
+    check(pg.timers.length === 0, '1 no timer on the page ' + tab);
+  }
+  c.location.hash = '#sessions';
+  c.showTab('sessions');
+  check(pg.timers.length === 1, '1 back on the Sessions page: the timer starts again');
+
+  c.SynWizard = { isOpen: () => true };
+  pg.tick();
+  check(pg.timers.length === 0 && pg.count('/api/claude-running') === 1, '1 the setup is open: the timer stops, no question');
+  c.SynWizard = { isOpen: () => false };
+  c.xferWatch();
+  check(pg.timers.length === 1, '1 the setup is closed: the timer starts again');
+
+  c.document.hidden = true;
+  pg.tick();
+  check(pg.timers.length === 0 && pg.count('/api/claude-running') === 1, '1 the browser tab is hidden: the timer stops');
+  c.document.hidden = false;
+  c.xferWatch();
+  check(pg.timers.length === 1, '1 the browser tab is visible again: the timer starts');
+
+  // One hour on another page: before, 900 questions went to the server.
+  c.location.hash = '#presence';
+  c.showTab('presence');
+  for (let i = 0; i < 900; i++) { pg.tick(); c.xferWatchTick(); }
+  check(pg.count('/api/claude-running') === 1, '1 one hour (900 ticks) on another page: no question at all');
+
+  // ---------- 2. one question at a time ----------
+  pg = makePage(); c = pg.ctx;
+  pg.showRunningBox();
+  c.xferWatch();
+  pg.tick(); pg.tick(); pg.tick();
+  check(pg.count('/api/claude-running') === 1, '2 the server is busy for 3 ticks: one question waits, not three');
+  await pg.answer('/api/claude-running', { ok: true, claudeRunning: false });
+  check(pg.count('/api/transfer') === 1 && pg.timers.length === 0, '2 "Claude is closed": the card is asked for once, the timer stops');
+  await pg.answer('/api/transfer', { ok: true, claudeRunning: false, packages: [] });
+  check(pg.renders.length === 1 && pg.renders[0] === 'PLAN', '2 the card is drawn once and the plan under the conversation is kept');
+  check(c.xferPolling === false, '2 after the answer the next question is allowed again');
+  // A failed answer (server stopped) must not block the next question for ever.
+  pg = makePage(); c = pg.ctx;
+  pg.showRunningBox();
+  c.xferWatch();
+  pg.tick();
+  await pg.answer('/api/claude-running', { ok: false, error: 'no server' });
+  pg.tick();
+  check(pg.count('/api/claude-running') === 2, '2 after a failed answer the next tick asks again');
+
+  // ---------- 3. two requests for the card on their way: only the newest answer draws it ----------
+  pg = makePage(); c = pg.ctx;
+  pg.showRunningBox();
+  c.xferWatch();
+  pg.tick();                         // the automatic question is on its way
+  c.loadTransfer();                  // the person clicks "Check again" at the same moment
+  await pg.answer('/api/claude-running', { ok: true, claudeRunning: false });   // keeps the plan, asks for the card again
+  check(pg.count('/api/transfer') === 2, '3 two requests for the card are on their way');
+  await pg.answer('/api/transfer', { ok: true, claudeRunning: false, packages: [] });
+  check(pg.renders.length === 0, '3 the older answer does not draw the card');
+  await pg.answer('/api/transfer', { ok: true, claudeRunning: false, packages: [] });
+  check(pg.renders.length === 1 && pg.renders[0] === 'PLAN', '3 the newest answer draws it once: the plan is still there');
+
+  console.log('');
+  console.log('Passed: ' + pass + '  Failed: ' + fail);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log('  FAIL  the test itself stopped: ' + (e && e.stack || e)); process.exit(1); });

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synedria: Sessions in sync. Work in synergy.</title>
+<meta name="description" content="One place for all your Claude Code conversations. Free and open source (MIT) for Windows.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>
+(function () {
+  var l = null;
+  try { l = localStorage.getItem("synedria-lang"); } catch (e) {}
+  if (l !== "en" && l !== "el") {
+    l = ((navigator.language || "en").toLowerCase().indexOf("el") === 0) ? "el" : "en";
+  }
+  document.documentElement.setAttribute("data-lang", l);
+  document.documentElement.setAttribute("lang", l);
+})();
+</script>
+<style>
+:root {
+  --bg: #fbfbfd;
+  --fg: #1b1f2a;
+  --muted: #4d5566;
+  --card: #ffffff;
+  --line: #dfe3ec;
+  --blue: #3d74ff;
+  --green: #1fbf6a;
+  --link: #2352d8;
+  --btn: #2b5cdb;
+  --btn-hover: #2149b3;
+  --btn-fg: #ffffff;
+  --note: #eef3ff;
+  --code: #eceff6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11141b;
+    --fg: #e8ebf3;
+    --muted: #a9b1c3;
+    --card: #181c26;
+    --line: #2b3242;
+    --link: #8fb0ff;
+    --btn: #4b7dff;
+    --btn-hover: #6b93ff;
+    --btn-fg: #0b1020;
+    --note: #1a2236;
+    --code: #232a3a;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 1.0625rem/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+html[data-lang="en"] [lang="el"],
+html[data-lang="el"] [lang="en"] { display: none !important; }
+a { color: var(--link); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: 100%; max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: .8rem; padding-bottom: .8rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
+.brand svg { width: 2rem; height: 2rem; }
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
+.switch button {
+  font: inherit; font-size: .9rem; font-weight: 600; color: var(--muted);
+  background: transparent; border: 0; padding: .35rem .85rem; cursor: pointer; min-height: 2.25rem;
+}
+.switch button[aria-pressed="true"] { background: var(--btn); color: var(--btn-fg); }
+.hero { padding: 3.5rem 0 2rem; }
+.hero h1 { font-size: clamp(2.4rem, 8vw, 3.6rem); line-height: 1.1; margin: 0 0 .5rem; letter-spacing: -.02em; }
+.tagline { font-size: 1.35rem; font-weight: 600; margin: 0 0 1.5rem; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) { .tagline { filter: brightness(1.25); } }
+.lead { font-size: 1.25rem; font-weight: 700; margin: 0 0 1rem; }
+.hero p { max-width: 70ch; margin: 0 0 1rem; }
+.btn {
+  display: inline-flex; flex-direction: column; align-items: center; gap: .15rem;
+  background: var(--btn); color: var(--btn-fg); text-decoration: none; text-align: center;
+  padding: 1rem 2rem; border-radius: 14px; font-size: 1.3rem; font-weight: 700;
+  box-shadow: 0 2px 0 rgba(0,0,0,.15);
+}
+.btn:hover { background: var(--btn-hover); }
+.btn small { font-size: .9rem; font-weight: 500; opacity: .95; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 1.75rem; }
+.preview {
+  background: var(--note); border-left: 5px solid var(--blue); border-radius: 8px;
+  padding: .9rem 1.1rem; margin: 2rem 0 0; max-width: 70ch;
+}
+.preview p { margin: 0 0 .6rem; }
+.preview p:last-child { margin: 0; }
+section { padding: 2.25rem 0; border-top: 1px solid var(--line); }
+section h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 1rem; }
+section h2::before { content: ""; display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: var(--green); margin-right: .55rem; vertical-align: .08em; box-shadow: .35rem 0 0 -.1rem var(--blue); }
+section p, section ul, section dl { max-width: 70ch; }
+section ul { padding-left: 1.2rem; }
+section li { margin-bottom: .6rem; }
+dl.tabs { margin: 1rem 0 0; }
+dl.tabs div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem 1rem; margin-bottom: .6rem; }
+dl.tabs dt { font-weight: 700; }
+dl.tabs dd { margin: 0; color: var(--muted); }
+.nw { white-space: nowrap; }
+code { background: var(--code); border-radius: 4px; padding: .1em .35em; font: .92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.howto { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.2rem; margin-top: 1.25rem; font-size: .98rem; }
+.howto h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.howto p { margin: 0; }
+.langs { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0; list-style: none; margin: 1rem 0; }
+.langs li { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .8rem; font-size: .95rem; }
+.langs li.human { border-color: var(--green); font-weight: 600; }
+footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--muted); font-size: .95rem; }
+footer p { margin: 0 0 .5rem; max-width: 70ch; }
+@media (max-width: 480px) {
+  body { font-size: 1rem; }
+  .hero { padding-top: 2.25rem; }
+  .btn { width: 100%; padding: 1rem; font-size: 1.2rem; }
+  .lead { font-size: 1.15rem; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Synedria">
+      <svg viewBox="0 0 64 64" role="img" aria-label="Synedria logo: two overlapping rings, blue and green">
+        <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
+        <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
+        <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
+      </svg>
+      <span>Synedria</span>
+    </a>
+    <div class="switch" role="group" aria-label="Language / Γλώσσα">
+      <button type="button" data-set="en" aria-pressed="true">EN</button>
+      <button type="button" data-set="el" aria-pressed="false">ΕΛ</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<div class="wrap">
+  <div class="hero">
+    <h1>Synedria</h1>
+    <p class="tagline" lang="en">Sessions in sync. Work in synergy.</p>
+    <p class="tagline" lang="el">Συνεδρίες σε συγχρονισμό. Δουλειά σε συνέργεια.</p>
+
+    <div lang="en">
+      <p class="lead">One place for all your Claude Code conversations.</p>
+      <p>Claude Code in Claude Desktop keeps each conversation on the computer where it started. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Then you continue from any computer or from your phone.</p>
+      <p>I am a civil engineer, not a programmer. I built Synedria with Claude because I needed it. It moved all 104 conversations of my office PC to a Mac mini, together with the files that are not in git.</p>
+      <p>Free and open source (MIT). The app runs on Windows. It is in 15 languages. It comes with a <a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">guide to run a Mac mini as a 24/7 server</a>: UPS, automatic restart, nightly backup, phone alerts.</p>
+    </div>
+    <div lang="el">
+      <p class="lead">Όλες οι συνομιλίες σου με το Claude Code σε ένα μέρος.</p>
+      <p>Το Claude Code στο Claude Desktop κρατά κάθε συνομιλία στον υπολογιστή όπου ξεκίνησε. Το Synedria τη μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό. Έτσι συνεχίζεις από όποιον υπολογιστή θέλεις ή από το κινητό.</p>
+      <p>Είμαι πολιτικός μηχανικός, όχι προγραμματιστής. Το έφτιαξα με το Claude επειδή το χρειαζόμουν. Μετέφερε και τις 104 συνομιλίες του PC του γραφείου σε έναν Mac mini, μαζί με τα αρχεία που δεν είναι στο git.</p>
+      <p>Δωρεάν, ανοιχτός κώδικας (MIT). Η εφαρμογή τρέχει σε Windows, σε 15 γλώσσες. Μαζί και <a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">οδηγός για Mac mini που δουλεύει 24 ώρες</a> (στα αγγλικά): UPS, αυτόματη επανεκκίνηση, νυχτερινό αντίγραφο, ειδοποιήσεις στο κινητό.</p>
+    </div>
+
+    <div class="cta">
+      <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
+        <span lang="en">Download for Windows</span><span lang="el">Λήψη για Windows</span>
+        <small lang="en">Version 0.9.0 preview · ZIP + SHA-256</small><small lang="el">Έκδοση 0.9.0 preview · ZIP + SHA-256</small>
+      </a>
+      <a href="https://github.com/DimitrisPapalexiou/synedria"><span lang="en">View the source on GitHub</span><span lang="el">Ο κώδικας στο GitHub</span></a>
+    </div>
+
+    <div class="preview" lang="en">
+      <p><strong>Version 0.9.0, preview.</strong> Synedria reads files of Claude Desktop and Claude Code whose format is not published. A Claude update can change them, and then Synedria needs a fix. Feedback and translation corrections are welcome.</p>
+      <p>Synedria is an independent program. It is not made by Anthropic and is not affiliated with Anthropic.</p>
+    </div>
+    <div class="preview" lang="el">
+      <p><strong>Έκδοση 0.9.0, preview.</strong> Το Synedria διαβάζει αρχεία του Claude Desktop και του Claude Code που δεν έχουν δημοσιευμένη μορφή. Μια ενημέρωση του Claude μπορεί να τα αλλάξει, και τότε το Synedria θέλει διόρθωση. Σχόλια και διορθώσεις μεταφράσεων ευπρόσδεκτα.</p>
+      <p>Το Synedria είναι ανεξάρτητο πρόγραμμα. Δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.</p>
+    </div>
+  </div>
+
+  <section id="what" aria-labelledby="h-what">
+    <h2 id="h-what"><span lang="en">What it does</span><span lang="el">Τι κάνει</span></h2>
+    <p lang="en">Double-click <code>Synedria.cmd</code>. A page opens in your browser. The page runs only on your computer. It has six tabs:</p>
+    <p lang="el">Κάνεις διπλό κλικ στο <code>Synedria.cmd</code>. Ανοίγει μια σελίδα στον browser. Η σελίδα τρέχει μόνο στον υπολογιστή σου. Έχει έξι καρτέλες:</p>
+    <dl class="tabs" lang="en">
+      <div><dt>Server</dt><dd>Moves the conversations of this PC to your server, for example a Mac mini that stays on, over SSH. It checks every file with SHA-256.</dd></div>
+      <div><dt>Sessions</dt><dd>Shows every project and session on this computer. Send one conversation to another computer and import it there. A backup is kept, and you can undo.</dd></div>
+      <div><dt>Presence</dt><dd>Warns you inside a session when someone else, or you on another computer, already works in the same project.</dd></div>
+      <div><dt>Move history</dt><dd>If you moved the code of a project to another folder, it moves the history to the right place. It shows the plan first, has an undo button, and never deletes.</dd></div>
+      <div><dt>Status</dt><dd>Shows what is installed (Claude Code, Claude Desktop, Git). Turns off sleep while plugged in. Turns Remote Control on or off.</dd></div>
+      <div><dt>Guide</dt><dd>The official ways to work on the same sessions from several devices, and which one to choose.</dd></div>
+    </dl>
+    <dl class="tabs" lang="el">
+      <div><dt>Server</dt><dd>Μεταφέρει τις συνομιλίες αυτού του PC στον server σου, για παράδειγμα ένα Mac mini που μένει ανοιχτό, μέσω SSH. Ελέγχει κάθε αρχείο με SHA-256.</dd></div>
+      <div><dt>Συνεδρίες</dt><dd>Δείχνει κάθε project και κάθε συνεδρία σε αυτόν τον υπολογιστή. Στέλνεις μια συνομιλία σε άλλον υπολογιστή και την παίρνεις εκεί. Φυλάει αντίγραφο ασφαλείας και η μεταφορά αναιρείται.</dd></div>
+      <div><dt>Παρουσία</dt><dd>Σε προειδοποιεί μέσα στη συνεδρία αν δουλεύει ήδη στο ίδιο project κάποιος άλλος, ή εσύ από άλλον υπολογιστή.</dd></div>
+      <div><dt>Μεταφορά ιστορικού</dt><dd>Αν μετέφερες τον κώδικα ενός project σε άλλον φάκελο, μετακινεί το ιστορικό στη σωστή θέση. Πρώτα δείχνει το σχέδιο, έχει κουμπί αναίρεσης και δεν σβήνει ποτέ.</dd></div>
+      <div><dt>Κατάσταση</dt><dd>Δείχνει τι είναι εγκατεστημένο (Claude Code, Claude Desktop, Git). Απενεργοποιεί την αναστολή λειτουργίας όσο ο υπολογιστής είναι στην πρίζα. Ενεργοποιεί ή απενεργοποιεί το Remote Control.</dd></div>
+      <div><dt>Οδηγός</dt><dd>Οι επίσημοι τρόποι για να δουλεύεις τις ίδιες συνεδρίες από πολλές συσκευές, και ποιον να διαλέξεις.</dd></div>
+    </dl>
+  </section>
+
+  <section id="limits" aria-labelledby="h-limits">
+    <h2 id="h-limits"><span lang="en">Limits of the preview</span><span lang="el">Όρια της preview</span></h2>
+    <ul lang="en">
+      <li>Synedria reads the conversation files of Claude Code and the session records of Claude Desktop. Anthropic does not publish their format. After a Claude update, check the release notes of Synedria before you move conversations.</li>
+      <li>After a move, the list on the left in Claude Desktop does not always show every moved conversation at once. The conversations are on the disk and open with <code class="nw">claude --resume</code>.</li>
+      <li>Tested in real use: the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Not tested yet: a clean PC that never had Synedria, and other people's setups.</li>
+      <li>Synedria reads your projects from <code>C:\dev</code>. If your projects are in another folder, close Synedria, open <code>%LOCALAPPDATA%\Synedria\config.json</code> and change <code>"codeRoot"</code>, for example to <code>"D:\\Projects"</code>.</li>
+    </ul>
+    <ul lang="el">
+      <li>Το Synedria διαβάζει τα αρχεία συνομιλιών του Claude Code και τις εγγραφές συνεδριών του Claude Desktop. Η Anthropic δεν δημοσιεύει τη μορφή τους. Μετά από ενημέρωση του Claude, δες τις σημειώσεις έκδοσης του Synedria πριν μεταφέρεις συνομιλίες.</li>
+      <li>Μετά τη μεταφορά, η λίστα αριστερά στο Claude Desktop δεν δείχνει πάντα αμέσως όλες τις συνομιλίες. Οι συνομιλίες είναι στον δίσκο και ανοίγουν με <code class="nw">claude --resume</code>.</li>
+      <li>Ελέγχθηκε στην πράξη: μεταφορά 104 συνομιλιών από PC με Windows 11 σε Mac mini (καρτέλα Server), αποστολή και λήψη ανάμεσα σε 2 PC, παρουσία ανάμεσα σε 2 PC. Δεν ελέγχθηκε ακόμα: καθαρό PC που δεν είχε ποτέ Synedria, και υπολογιστές άλλων ανθρώπων.</li>
+      <li>Το Synedria διαβάζει τα project σου από το <code>C:\dev</code>. Αν τα project σου είναι σε άλλον φάκελο, κλείσε το Synedria, άνοιξε το <code>%LOCALAPPDATA%\Synedria\config.json</code> και άλλαξε το <code>"codeRoot"</code>, για παράδειγμα σε <code>"D:\\Projects"</code>.</li>
+    </ul>
+  </section>
+
+  <section id="download" aria-labelledby="h-download">
+    <h2 id="h-download"><span lang="en">Download</span><span lang="el">Λήψη</span></h2>
+    <p lang="en">Windows 10 or 11, Claude Desktop with Claude Code (or Claude Code in a terminal), and Git for Windows. Free, MIT license.</p>
+    <p lang="el">Windows 10 ή 11, Claude Desktop με Claude Code (ή Claude Code σε τερματικό) και Git for Windows. Δωρεάν, άδεια MIT.</p>
+    <p>
+      <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
+        <span lang="en">Download for Windows</span><span lang="el">Λήψη για Windows</span>
+        <small lang="en">Version 0.9.0 preview · ZIP + SHA-256</small><small lang="el">Έκδοση 0.9.0 preview · ZIP + SHA-256</small>
+      </a>
+    </p>
+    <div class="howto" lang="en">
+      <h3>How to open it</h3>
+      <p>Synedria has no paid code-signing certificate, so Windows shows a warning. Right-click the ZIP &gt; <strong>Properties</strong>, tick <strong>Unblock</strong>, click <strong>OK</strong>. If "Windows protected your PC" appears, click <strong>More info</strong> &gt; <strong>Run anyway</strong>. Check the SHA-256 with <code class="nw">Get-FileHash</code>.</p>
+    </div>
+    <div class="howto" lang="el">
+      <h3>Πώς να το ανοίξεις</h3>
+      <p>Άρση αποκλεισμού: το Synedria δεν έχει πληρωμένο πιστοποιητικό υπογραφής, οπότε τα Windows δείχνουν προειδοποίηση. Δεξί κλικ στο ZIP &gt; <strong>Properties</strong>, τσέκαρε το <strong>Unblock</strong> και πάτησε <strong>OK</strong>. Αν εμφανιστεί «Windows protected your PC», πάτησε <strong>More info</strong> &gt; <strong>Run anyway</strong>. Έλεγξε το SHA-256 με <code class="nw">Get-FileHash</code>.</p>
+    </div>
+  </section>
+
+  <section id="mac" aria-labelledby="h-mac">
+    <h2 id="h-mac"><span lang="en">Mac mini server guide</span><span lang="el">Οδηγός για Mac mini server</span></h2>
+    <p lang="en">A guide to run a Mac mini as a 24/7 server: UPS, automatic restart, nightly backup, phone alerts. <a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">Read the Mac server guide</a>.</p>
+    <p lang="el">Οδηγός για Mac mini που δουλεύει 24 ώρες: UPS, αυτόματη επανεκκίνηση, νυχτερινό αντίγραφο, ειδοποιήσεις στο κινητό. <a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">Διάβασε τον οδηγό για Mac server</a> (στα αγγλικά).</p>
+  </section>
+
+  <section id="languages" aria-labelledby="h-lang">
+    <h2 id="h-lang"><span lang="en">Languages</span><span lang="el">Γλώσσες</span></h2>
+    <p lang="en">15 languages. English and Ελληνικά are checked by a person. The other 13 are machine translations and the app says so.</p>
+    <p lang="el">15 γλώσσες. Τα English και Ελληνικά τα έλεγξε άνθρωπος. Οι άλλες 13 είναι αυτόματη μετάφραση και η εφαρμογή το γράφει.</p>
+    <ul class="langs" aria-label="Languages">
+      <li class="human">English</li><li class="human">Ελληνικά</li>
+      <li>Deutsch</li><li>Español</li><li>Français</li><li>Bahasa Indonesia</li><li>Italiano</li><li>日本語</li><li>한국어</li><li>Nederlands</li><li>Polski</li><li>Português (Brasil)</li><li>Русский</li><li>Türkçe</li><li>简体中文</li>
+    </ul>
+    <p><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md"><span lang="en">Improve a translation</span><span lang="el">Βελτίωσε μια μετάφραση</span></a></p>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p lang="en">MIT license. Copyright (c) 2026 Dimitris Papalexiou.</p>
+    <p lang="el">Άδεια MIT. Copyright (c) 2026 Dimitris Papalexiou.</p>
+    <p lang="en">Independent program, not made by or affiliated with Anthropic.</p>
+    <p lang="el">Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.</p>
+    <p><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></p>
+    <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btns = document.querySelectorAll(".switch button");
+  function set(l, save) {
+    root.setAttribute("data-lang", l);
+    root.setAttribute("lang", l);
+    document.title = l === "el" ? "Synedria: Συνεδρίες σε συγχρονισμό. Δουλειά σε συνέργεια." : "Synedria: Sessions in sync. Work in synergy.";
+    for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-set") === l ? "true" : "false");
+    if (save) { try { localStorage.setItem("synedria-lang", l); } catch (e) {} }
+  }
+  for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", function () { set(this.getAttribute("data-set"), true); });
+  set(root.getAttribute("data-lang"), false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Runs every test on each push and pull request: PowerShell 5.1 on Windows, Python and JavaScript on Linux.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell 5.1 tests
+        shell: powershell
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.invalid"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\run-all.ps1
+  other:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Python tests
+        run: python3 -m unittest discover -s tests -p "test_*.py"
+      - name: Locale check
+        run: python3 tests/check_locales.py
+      - name: JavaScript tests
+        run: |
+          node tests/test-web.js
+          node tests/test-server-web.js

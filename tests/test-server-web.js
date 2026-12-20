@@ -1,0 +1,154 @@
+// test-server-web.js - the page "Server" (app/web/server.js) draws every state of a move without an
+// error, with real texts (no raw key names), and escapes names that come from the computer.
+// Run by tests\test-web.ps1 with Node.js. No browser, no server, no network.
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+let pass = 0, fail = 0;
+function check(cond, what) {
+  if (cond) { pass++; console.log('  PASS  ' + what); }
+  else { fail++; console.log('  FAIL  ' + what); }
+}
+
+const root = path.join(__dirname, '..');
+const EL = {};
+const doc = {
+  hidden: false, activeElement: null, title: '', documentElement: {},
+  querySelector(sel) { return EL[sel] || null; },
+  querySelectorAll() { return []; },
+  addEventListener() { },
+  createElement() { const e = { textContent: '' }; Object.defineProperty(e, 'innerHTML', { set(v) { this.textContent = String(v).replace(/<[^>]*>/g, ''); } }); return e; }
+};
+const ctx = {
+  document: doc, location: { hash: '#server' }, console, Promise, Date, Intl, JSON, Math, Object,
+  localStorage: { getItem() { return null; }, setItem() { }, removeItem() { } },
+  setTimeout() { return 0; }, clearTimeout() { }, setInterval() { return 0; }, clearInterval() { }
+};
+ctx.window = ctx;
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'app', 'web', 'app.js'), 'utf8'), ctx, { filename: 'app.js' });
+vm.runInContext(fs.readFileSync(path.join(root, 'app', 'web', 'server.js'), 'utf8'), ctx, { filename: 'server.js' });
+
+function box() { EL['#srvJob'] = { innerHTML: '' }; return EL['#srvJob']; }
+
+const EVIL = '<img src=x onerror=alert(1)>';
+const scanView = {
+  ok: true, job: { id: '20261205-120000-abcdef', phase: 'scan', state: 'done', step: 'scan', host: 'tango' },
+  scan: {
+    projects: [
+      { name: 'Bento', path: 'C:\\_works\\Bento', git: true, origin: 'https://github.com/a/bento.git', dirty: 0, ahead: 0, sessions: 1, worktreeSessions: 0, bytes: 1000000, desktopRecords: 1, env: 0, targetName: 'bento', targetPath: '/Users/d/dev/bento', onServer: 'ready' },
+      { name: EVIL, path: 'C:\\_works\\x', git: false, origin: '', dirty: 0, ahead: 0, sessions: 2, worktreeSessions: 1, bytes: 5, desktopRecords: 2, env: 1, targetName: 'x', targetPath: '/Users/d/dev/x', onServer: 'missing' },
+      { name: 'Rook', path: 'C:\\_works\\Rook', git: true, origin: 'o', dirty: 3, ahead: 2, sessions: 14, worktreeSessions: 8, bytes: 5e8, desktopRecords: 14, env: 0, targetName: 'rook', targetPath: '/Users/d/dev/rook', onServer: 'otherOrigin' }
+    ],
+    warnings: ['one note'], totals: {}, target: {}
+  },
+  exportReport: '# report', dryRunReport: '', importReport: '', log: 'log', sessions: []
+};
+const sessions = [{ project: 'Bento', folder: 'C---works-Bento', id: '1111', title: EVIL, archived: true, last: '2026-11-15T12:00:00Z', bytes: 10, target: '~/.claude/projects/-Users-d-dev-bento/1111.jsonl', computer: 'WORKPLACE' }];
+const filesPlan = { ok: true, side: '/Users/d/synedria-files/i', need: 3, needBytes: 3e9, projects: [
+  { name: 'Rook', target: '/Users/d/dev/rook', folder: 'ok', files: 9, counts: { same: 5, new: 2, differs: 1, noFolder: 0, denied: 0, unsafe: 1 }, bytes: { new: 2.7e9, differs: 10 }, needBytes: 2.7e9,
+    nested: ['tools/' + EVIL + '/'], envLeftOut: 1, unreadable: 2, links: 1, side: '/Users/d/synedria-files/i/Rook', sample: [{ rel: 'video-work/' + EVIL + '.mp4', bytes: 2.7e9, status: 'new' }, { rel: 'a.txt', bytes: 10, status: 'differs' }, { rel: 'l/x', bytes: 1, status: 'linked' }] },
+  { name: 'data-analysis', target: '/Users/d/dev/data-analysis', folder: 'denied', files: 1, counts: { same: 0, new: 0, differs: 0, noFolder: 0, denied: 1, unsafe: 0 }, bytes: { denied: 5 }, needBytes: 5, nested: [], envLeftOut: 0, side: '/Users/d/synedria-files/i/data-analysis', sample: [{ rel: 'x.csv', bytes: 5, status: 'denied' }] }
+] };
+const filesResultOk = { ok: true, side: '/Users/d/synedria-files/i', projects: [{ name: 'Rook', target: '/Users/d/dev/rook', side: '/Users/d/synedria-files/i/Rook', ok: true, counts: { same: 5, placed: 2, side: 1, unsafe: 0, missing: 0, changed: 0, error: 0 }, bytes: { placed: 2.7e9, side: 10 }, problems: [], moreProblems: 0 }] };
+const filesResultBad = { ok: false, side: '/s', projects: [{ name: 'Rook', target: '/Users/d/dev/rook', side: '/s/Rook', ok: false, counts: { same: 0, placed: 0, side: 0, unsafe: 1, missing: 1, changed: 1, error: 1 }, bytes: {},
+  unreadable: 1, problems: [{ rel: EVIL, why: 'missing' }, { rel: 'b', why: 'changed' }, { rel: 'c', why: 'os', detail: 'x' }, { rel: 'd', why: 'unsafe' }, { rel: 'e', why: 'hash' }, { rel: 'f', why: 'sideExists' }, { rel: 'g', why: 'exists' }], moreProblems: 3 }] };
+const cloudScan = JSON.parse(JSON.stringify(scanView));
+cloudScan.job = { id: 'c', phase: 'scan', state: 'done', step: 'scan', host: 'tango', source: 2, cloud: true, files: false };
+cloudScan.scan.cloud = true; cloudScan.scan.rootDenied = true;
+cloudScan.scan.source = { root: 'P:\\_us\\app' }; cloudScan.scan.target = { root: '/Users/d/pCloud Drive/_us/app' };
+cloudScan.scan.projects[0].onServer = 'cloud'; cloudScan.scan.projects[2].onServer = 'noGit';
+const states = [
+  ['no job', { ok: true, job: null }],
+  ['scan running', { ok: true, job: { id: 'i', phase: 'scan', state: 'running', step: 'scan', host: 'tango' }, log: 'x' }],
+  ['scan done', scanView],
+  ['prepare running', { ok: true, job: { id: 'i', phase: 'prepare', state: 'running', step: 'copy', host: 'tango' }, log: '' }],
+  ['prepare ready', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'check', host: 'tango', remoteDir: '/Users/d/synedria-transfer/i' }, dryRunReport: 'dry', exportReport: 'exp', sessions: sessions }],
+  ['prepare failed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'failed', step: 'copy', host: 'tango', error: 'server.err.copy', detail: EVIL, remoteDir: '/r/i' }, log: 'l' }],
+  ['apply failed', { ok: true, job: { id: 'i', phase: 'apply', state: 'failed', step: 'import', host: 'tango', error: 'server.err.import', remoteDir: '/r/i' }, importReport: 'imp' }],
+  ['apply done', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteLeft: true, remoteDir: '/r/i' }, importReport: 'imp', sessions: sessions }],
+  ['apply done, checked', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i', verifiedAt: '2026-12-05T10:40:00Z' }, importReport: 'imp', sessions: sessions,
+    verify: { ok: true, list: [{ id: '1111', found: true, ok: true, lines: 792, bad: 0, cwdOutside: 24, cwdOutsideValues: [EVIL] }] } }],
+  ['apply done, check found a problem', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i' }, sessions: sessions,
+    verify: { ok: false, list: [{ id: '1111', found: true, ok: false, lines: 5, bad: 2 }] } }],
+  ['verify running', { ok: true, job: { id: 'i', phase: 'verify', state: 'running', step: 'verify', host: 'tango' } }],
+  ['verify done', { ok: true, job: { id: 'i', phase: 'verify', state: 'done', step: 'verify', host: 'tango', remoteDir: '/r/i' }, sessions: sessions, verify: { ok: true, list: [{ id: '1111', found: true, ok: true, lines: 1, bad: 0 }] } }],
+  ['verify failed', { ok: true, job: { id: 'i', phase: 'verify', state: 'failed', step: 'verify', host: 'tango', error: 'server.err.verify', remoteDir: '/r/i' } }],
+  ['cancelled', { ok: true, job: { id: 'i', phase: 'cancel', state: 'cancelled', step: 'cleanup', host: 'tango' } }],
+  ['scan done, cloud source', cloudScan],
+  ['prepare running with files', { ok: true, job: { id: 'i', phase: 'prepare', state: 'running', step: 'files', host: 'tango', files: true }, log: '' }],
+  ['prepare ready with files', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i' }, sessions: sessions, filesPlan: filesPlan }],
+  ['prepare ready, files error', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, filesError: 'server.err.filesCopy', remoteDir: '/r/i' }, sessions: sessions }],
+  ['prepare ready, cloud', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'check', host: 'tango', files: false, cloud: true, source: 2, remoteDir: '/r/i' }, sessions: sessions }],
+  ['apply done with files', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', files: true, filesOk: true, remoteDir: '/r/i' }, sessions: sessions, filesPlan: filesPlan, filesResult: filesResultOk,
+    verify: { ok: true, list: [{ id: '1111', found: true, ok: true, lines: 792, bad: 0 }] } }],
+  ['apply done, files not copied', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', files: true, filesOk: false, filesError: 'server.err.filesSpace', remoteDir: '/r/i' }, sessions: sessions, filesPlan: filesPlan }],
+  ['files running', { ok: true, job: { id: 'i', phase: 'files', state: 'running', step: 'files', host: 'tango', files: true }, log: 'x' }],
+  ['files done with problems', { ok: true, job: { id: 'i', phase: 'files', state: 'done', step: 'files', host: 'tango', files: true, filesOk: false, remoteDir: '/r/i' }, sessions: sessions, filesResult: filesResultBad }],
+  ['apply done, one not archived', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i' }, sessions: sessions.concat([Object.assign({}, sessions[0], { id: '2222', archived: false })]) }],
+  ['prepare ready, work pushed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushTag: 'transfer/workplace-20261205-2015', pushed: 4, pushKept: 1, pushFailed: 0 }, sessions: sessions, pushReport: 'RESULT pushed ' + EVIL }],
+  ['prepare ready, push failed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 1, pushFailed: 2, pushError: 'server.push.failed' }, sessions: sessions }],
+  ['prepare ready, no Git Bash', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushError: 'server.push.noBash' }, sessions: sessions }],
+  ['prepare ready, nothing to push', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 0, pushKept: 0, pushFailed: 0 }, sessions: sessions }],
+  ['prepare running, push step', { ok: true, job: { id: 'i', phase: 'prepare', state: 'running', step: 'push', host: 'tango', files: true }, log: '' }],
+  ['files failed', { ok: true, job: { id: 'i', phase: 'files', state: 'failed', step: 'files', host: 'tango', files: true, error: 'server.err.localLeft', remoteDir: '/r/i' }, needsCleanup: true }]
+];
+
+for (const lang of ['en', 'el']) {
+  ctx.EN = JSON.parse(fs.readFileSync(path.join(root, 'locales', 'en.json'), 'utf8'));
+  ctx.STR = JSON.parse(fs.readFileSync(path.join(root, 'locales', lang + '.json'), 'utf8'));
+  vm.runInContext('LANG = "' + lang + '"; EN = this.EN; STR = this.STR;', ctx);
+  ctx.SRV.info = { settings: { host: 'tango', startUrl: 'https://claude.ai/code' }, sshFound: true, sourceRoot: 'C:\\_works',
+    sources: [{ id: 1, source: 'C:\\_works', target: '', cloud: false }, { id: 2, source: 'P:\\_us\\app', target: '~/pCloud Drive/_us/app', cloud: true }] };
+  ctx.SRV.source = 0;
+  for (const [name, view] of states) {
+    const b = box();
+    let err = null;
+    try { ctx.SRV.view = view; ctx.srvRenderJob(); } catch (e) { err = e; }
+    check(!err, lang + ' ' + name + ': drawn without an error' + (err ? ' (' + err.message + ')' : ''));
+    check(b.innerHTML.length > 50, lang + ' ' + name + ': the card has content');
+    const raw = (b.innerHTML.match(/\bserver\.[a-zA-Z]+\.[a-zA-Z.]+/g) || []);
+    check(raw.length === 0, lang + ' ' + name + ': no raw text key (' + raw.join(', ') + ')');
+    check(b.innerHTML.indexOf('<img') < 0, lang + ' ' + name + ': names and details are escaped');
+    if (name === 'apply done, checked') check(b.innerHTML.indexOf('srv-hero good') > 0 && b.innerHTML.indexOf('792') > 0 && b.innerHTML.indexOf('srvVerify') > 0, lang + ' the proof card shows the check and the button');
+    if (name === 'apply done') check(b.innerHTML.indexOf('srvVerify') > 0, lang + ' an older move offers the check on the server');
+    if (name === 'apply done') check(b.innerHTML.indexOf('srvArchCheck') < 0 && b.innerHTML.indexOf('note ok') > 0, lang + ' every conversation archived on the PC: no check button, a green note');
+    if (name === 'apply done, one not archived') check(b.innerHTML.indexOf('srvArchCheck') > 0 && b.innerHTML.indexOf('1') > 0 && b.innerHTML.indexOf('2') > 0, lang + ' one conversation not archived: the count and the check button');
+    if (name === 'apply done, checked') check(b.innerHTML.indexOf('24') > 0 && b.innerHTML.indexOf('server.log') < 0, lang + ' a conversation with lines of a side note: checked, with a note');
+    if (name === 'no job') check(b.innerHTML.indexOf('name="srvSrc"') > 0 && b.innerHTML.indexOf('pCloud Drive') > 0, lang + ' two sources: the page offers the choice');
+    if (name === 'scan done, cloud source') check(b.innerHTML.indexOf('p-ok') > 0 && b.innerHTML.indexOf('pCloud Drive') > 0, lang + ' cloud scan: the source line and the cloud pill');
+    if (name === 'prepare ready with files') check(b.innerHTML.indexOf('/Users/d/synedria-files/i/Rook') > 0 && b.innerHTML.indexOf(' MB') > 0, lang + ' ready card: files outside git with the side folder');
+    if (name === 'apply done with files') {
+      check(b.innerHTML.indexOf('data-cont="1111"') > 0 && b.innerHTML.indexOf('srvFiles') > 0, lang + ' done card: a Continue button per conversation and the files button');
+      const txt = ctx.srvContinueText(view.sessions[0], view.job);
+      check(txt.indexOf('~/.claude/projects/-Users-d-dev-bento/1111.jsonl') > 0 && txt.indexOf('WORKPLACE') > 0 && !/server\./.test(txt), lang + ' the first sentence names the history file on the server');
+    }
+    if (name === 'apply done, files not copied') check(b.innerHTML.indexOf('srvFiles') > 0, lang + ' files not copied: the page offers the copy again');
+    if (name === 'prepare ready, work pushed') check(b.innerHTML.indexOf('transfer/workplace-20261205-2015') > 0 && b.innerHTML.indexOf('<b>5</b>') > 0, lang + ' pushed work: the tag and the count of branches');
+    if (name === 'prepare ready, push failed') check(b.innerHTML.indexOf('note amber') > 0, lang + ' push failed: an amber note');
+    if (name === 'prepare ready, cloud') check(b.innerHTML.indexOf('transfer/') < 0, lang + ' cloud source: no push section');
+    if (name === 'files failed') check(b.innerHTML.indexOf('srvCancel') > 0, lang + ' files failed with a copy left: the page offers the cleanup');
+  }
+  // The connection card, with and without a good test.
+  EL['#srvConnCard'] = { innerHTML: '' };
+  ctx.SRV.test = { ok: true, host: 'tango', user: 'd', name: 'tango.local', os: 'Darwin', home: '/Users/d', python: '3.9.6', pythonOk: true, homeOk: true, root: '/Users/d/dev', rootExists: true, repos: [{ name: 'bento' }] };
+  let err = null;
+  try { ctx.srvRenderConn(); } catch (e) { err = e; }
+  check(!err && EL['#srvConnCard'].innerHTML.indexOf('3.9.6') > 0, lang + ' connection card with a good test');
+  ctx.SRV.test.second = { ok: true, root: '/Users/d/pCloud Drive/_us/app', rootExists: true, rootDenied: true, dirs: 0, source: 'P:\\_us\\app' };
+  err = null;
+  try { ctx.srvRenderConn(); } catch (e) { err = e; }
+  const cc = EL['#srvConnCard'].innerHTML;
+  check(!err && cc.indexOf('pCloud Drive') > 0 && cc.indexOf('id="srvSrc2"') > 0 && cc.indexOf('id="srvUrl"') > 0 && !/\bserver\.[a-zA-Z]+\.[a-zA-Z.]+/.test(cc), lang + ' connection card: the second source and its fields');
+  ctx.SRV.test = { ok: false, message: { key: 'server.err.auth', vars: { host: EVIL } }, detail: 'Permission denied' };
+  err = null;
+  try { ctx.srvRenderConn(); } catch (e) { err = e; }
+  check(!err && EL['#srvConnCard'].innerHTML.indexOf('<img') < 0, lang + ' connection card with a failed test, host escaped');
+}
+
+console.log('');
+console.log('Passed: ' + pass + '  Failed: ' + fail);
+process.exit(fail ? 1 : 0);

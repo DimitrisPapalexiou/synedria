@@ -1,0 +1,109 @@
+**English** · [Ελληνικά](README.el.md)
+
+# Synedria
+
+**One place for all your Claude Code conversations.**
+
+Claude Code in Claude Desktop keeps each conversation on the computer where it started. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Then you continue from any computer or from your phone.
+
+I am a civil engineer, not a programmer. I built Synedria with Claude because I needed it. It moved all 104 conversations of my office PC to a Mac mini, together with the files that are not in git.
+
+Free and open source (MIT). The app runs on Windows. It is in 15 languages. It comes with a [guide to run a Mac mini as a 24/7 server](docs/MAC-SERVER-GUIDE.md): UPS, automatic restart, nightly backup, phone alerts.
+
+> **Version 0.9.0, preview.** Synedria reads files of Claude Desktop and Claude Code whose format is not published. A Claude update can change them, and then Synedria needs a fix. Feedback and translation corrections are welcome.
+>
+> Synedria is an independent program. It is not made by Anthropic and is not affiliated with Anthropic.
+
+## What it does
+
+Double-click `Synedria.cmd`. A page opens in your browser at `http://localhost:4747/`. The page runs only on your computer. It has six tabs:
+
+| Tab | What it does |
+|---|---|
+| **Status** | Shows what is installed (Claude Code, Claude Desktop, Git). Turns off sleep while plugged in and puts the old settings back. Turns **Remote Control** on or off. |
+| **Sessions** | Shows every project and every session that Claude Code saved on this computer, with the titles of Claude Desktop. **Send to another computer** puts one conversation into one file in a shared folder. On the other computer, **Import this conversation** adds it to Claude Desktop with all its messages. A backup is kept, and you can undo. |
+| **Server** | Moves the conversations of this PC to your server (for example a Mac mini that stays on), over SSH. It takes the whole history of each conversation, the files of each project that are not in git, the `.env` files, and work that exists only on this PC (it pushes it to GitHub first, to separate `transfer/...` branches, never to `main`). First it runs a test import on the server and shows the report. It checks every file with SHA-256. |
+| **Presence** | Adds 4 small hooks to Claude Code. When you open a session, Synedria checks if someone else, or you on another computer, already works in the same project. If yes, it writes a warning in the session. |
+| **Move history** | If you moved the code of a project to another folder, it moves the history to the right place. First it shows the plan. Then it moves, with an undo button. It never deletes. |
+| **Guide** | The official ways to work on the same sessions from several devices (cloud sessions, **Open in** > **Cloud**, **Remote Control**), and which one to choose. |
+
+Words you will see:
+- A **project** is the folder where Claude Code works, for example `C:\dev\myapp`.
+- A **session** is one conversation with Claude Code in a project.
+- A **hook** is a small command that Claude Code runs by itself, for example when a session starts.
+
+## Limits of the preview
+
+- Synedria reads the conversation files of Claude Code and the session records of Claude Desktop. Anthropic does not publish their format. After a Claude update, check the release notes of Synedria before you move conversations.
+- After a move, the list on the left in Claude Desktop does not always show every moved conversation at once. The conversations are on the disk and open with `claude --resume`.
+- Tested in real use: the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Not tested yet: a clean PC that never had Synedria, and other people's setups.
+- Synedria reads your projects from `C:\dev`. If your projects are in another folder, close Synedria, open `%LOCALAPPDATA%\Synedria\config.json` and change `"codeRoot"`, for example to `"D:\\Projects"`.
+
+## What you need
+
+- Windows 10 or 11. Windows PowerShell 5.1 is already part of Windows.
+- Claude Desktop with Claude Code, or Claude Code in a terminal.
+- Git for Windows. Presence and the Server tab use it.
+- For the Server tab: a Mac that you reach with `ssh` from this PC, with Python 3. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md).
+- For presence and send/take between computers: a folder that all computers see, for example a cloud drive or a network drive.
+
+## Install
+
+**Way 1, with git (updates itself).** Open PowerShell and type:
+
+```powershell
+git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria
+```
+
+Each time Synedria starts, it takes the new version from GitHub (only when you did not change its files).
+
+**Way 2, the ZIP of a release.**
+
+1. Open the [latest release](https://github.com/DimitrisPapalexiou/synedria/releases/latest). Download `synedria-0.9.0.zip` and `SHA256SUMS.txt`.
+2. Check the file. In PowerShell: `Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip`. The result must be the same as the line of the ZIP in `SHA256SUMS.txt` (capital or small letters do not matter).
+3. Unblock the ZIP. Synedria has no paid code signing certificate, so Windows does not know the publisher. Right-click the ZIP > **Properties**. On the **General** tab, tick **Unblock** and click **OK**.
+4. Right-click the ZIP > **Extract All...** and choose `C:\dev`. You get the folder `C:\dev\synedria`.
+
+A copy from the ZIP does not update itself. Download the new release when one comes out.
+
+**Then, for both ways:**
+
+1. Double-click `C:\dev\synedria\Synedria.cmd`. A black window opens and the page opens in your browser. If Windows shows "Windows protected your PC", click **More info** > **Run anyway**.
+2. Keep the black window open while you use Synedria. To close Synedria, click **Close Synedria** on the page.
+3. The first time, a short **Setup** opens. Nothing changes until you click a button.
+
+To let Claude Code install Synedria for you, give it the file [`windows/AI-INSTALL.md`](windows/AI-INSTALL.md).
+
+## Safety
+
+- Synedria changes something only when you click a button. For example: the `hooks` and `remoteControlAtStartup` settings in `~/.claude/settings.json`, the sleep settings of the power plan (plugged in only), the place of history files, a conversation that you import, a shortcut on the Desktop.
+- One thing happens without a click: a git copy of Synedria takes its own new version from GitHub when it starts. It changes only the files of Synedria.
+- Before every change it saves a backup in `%LOCALAPPDATA%\Synedria\backups`. The button that puts the change back is on the same tab.
+- It never deletes conversations. It never reads or copies `.credentials.json` or `~/.claude.json`.
+- The page works only on your computer (`localhost`). It does not accept requests from other computers or other pages.
+- The Server tab connects to your server with your own SSH key. It sends the conversations only to your server. Work that exists only on this PC goes to the GitHub remote of each project, to `transfer/...` branches. It sends nothing to any other place.
+
+## Languages
+
+English and Ελληνικά are checked by a person. The other 13 are machine translations and the page says so:
+[Deutsch](locales/de.json) · [Español](locales/es.json) · [Français](locales/fr.json) · [Bahasa Indonesia](locales/id.json) · [Italiano](locales/it.json) · [日本語](locales/ja.json) · [한국어](locales/ko.json) · [Nederlands](locales/nl.json) · [Polski](locales/pl.json) · [Português (Brasil)](locales/pt-BR.json) · [Русский](locales/ru.json) · [Türkçe](locales/tr.json) · [简体中文](locales/zh-Hans.json)
+
+**Improve a translation:** open an issue with the [translation form](https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md). Write the key, the current text and your text. To add a language, see [`locales/README.md`](locales/README.md).
+
+## For developers
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-all.ps1
+```
+
+```bash
+python3 -m unittest discover -s tests -p "test_*.py"
+node tests/test-web.js
+node tests/test-server-web.js
+```
+
+The tests use temporary folders only. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT. Copyright (c) 2026 Dimitris Papalexiou. Flag icons: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

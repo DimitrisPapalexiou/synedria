@@ -1,0 +1,456 @@
+# test-transfer.ps1 - send a conversation from a FAKE computer A and take it on FAKE computers B, C, ...
+# Every "computer" has its own Synedria home, Claude projects folder and Claude Desktop data folder
+# under -Work. Never touches your real ~/.claude, your real Claude Desktop data or P:\.
+# ASCII only. Windows PowerShell 5.1:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tests\test-transfer.ps1
+
+param([string]$Work = (Join-Path $env:TEMP 'synedria-test-transfer'))
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+$script:fail = 0
+$script:pass = 0
+function Check([bool]$cond, [string]$what) {
+  if ($cond) { $script:pass++; Write-Host "  PASS  $what" -ForegroundColor Green }
+  else { $script:fail++; Write-Host "  FAIL  $what" -ForegroundColor Red }
+}
+if (Test-Path -LiteralPath $Work) {
+  if ((Split-Path -Leaf $Work) -notmatch 'synedria-test') { throw "Refusing to clean $Work" }
+  Remove-Item -LiteralPath $Work -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $Work | Out-Null
+$Work = (Get-Item -LiteralPath $Work).FullName
+$realName = $env:COMPUTERNAME
+$shared = Join-Path $Work 'shared'
+$xfer = Join-Path $shared '_synedria-transfer'
+
+# One fake computer = one set of folders. The shared folder is the same for all (like pCloud).
+function Use-Pc([string]$which) {
+  $base = Join-Path $Work $which
+  $env:SYNEDRIA_HOME = Join-Path $base 'home'
+  $env:SYNEDRIA_PROJECTS_ROOT = Join-Path $base 'projects'
+  $env:SYNEDRIA_DESKTOP_DIR = Join-Path $base 'desktop'
+  $env:COMPUTERNAME = 'PC-' + $which
+  if (-not (Test-Path -LiteralPath $env:SYNEDRIA_HOME)) {
+    New-Item -ItemType Directory -Force -Path $env:SYNEDRIA_HOME, $env:SYNEDRIA_PROJECTS_ROOT, (Join-Path $base 'code') | Out-Null
+    # No transferDir in the config: the default (next to the presence folder) is what the owner uses.
+    $cfg = '{ "presenceDir": ' + (ConvertTo-Json (Join-Path $shared '_synedria-presence')) + ', "codeRoot": ' + (ConvertTo-Json (Join-Path $base 'code')) + ' }'
+    [System.IO.File]::WriteAllText((Join-Path $env:SYNEDRIA_HOME 'config.json'), $cfg)
+  }
+}
+Use-Pc 'A'
+$env:SYNEDRIA_SKIP_RUNNING_CHECK = ''
+foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'app\lib') -Filter '*.ps1' | Sort-Object Name) { . $f.FullName }
+$ErrorActionPreference = 'Stop'
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+
+function New-File([string]$p, [string]$text) {
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $p) | Out-Null
+  [System.IO.File]::WriteAllText($p, $text, $utf8)
+}
+function Sha([string]$p) { return (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower() }
+function Esc([string]$s) { return $s.Replace('\', '\\') }
+function Tree([string]$dir) {
+  if (-not (Test-Path -LiteralPath $dir)) { return @() }
+  return @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force | ForEach-Object { $_.FullName })
+}
+function Desk([string]$which, [string]$acc, [string]$org) {
+  $p = Join-Path $Work "$which\desktop\claude-code-sessions\$acc\$org"
+  New-Item -ItemType Directory -Force -Path $p | Out-Null
+  return $p
+}
+function Line([string]$sid, [string]$cwd, [string]$ts, [string]$text) {
+  return '{"type":"user","sessionId":"' + $sid + '","cwd":"' + (Esc $cwd) + '","timestamp":"' + $ts + '","message":{"role":"user","content":"' + $text + '"}}'
+}
+function Zip-Names([string]$zipPath) {
+  $z = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+  try { return @($z.Entries | ForEach-Object { $_.FullName }) } finally { $z.Dispose() }
+}
+function Zip-Text([string]$zipPath, [string]$entry) {
+  $z = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+  try {
+    $sr = New-Object System.IO.StreamReader($z.GetEntry($entry).Open(), [System.Text.Encoding]::UTF8)
+    try { return $sr.ReadToEnd() } finally { $sr.Close() }
+  } finally { $z.Dispose() }
+}
+# A zip made by hand: name inside the zip -> bytes. Names can be anything (also bad ones).
+function New-TestZip([string]$path, $entries) {
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+  $fs = New-Object System.IO.FileStream($path, [System.IO.FileMode]::Create)
+  $z = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create, $false, [System.Text.Encoding]::UTF8)
+  try {
+    foreach ($k in $entries.Keys) {
+      $e = $z.CreateEntry($k)
+      $s = $e.Open()
+      $b = [byte[]]$entries[$k]
+      try { $s.Write($b, 0, $b.Length) } finally { $s.Close() }
+    }
+  } finally { $z.Dispose(); $fs.Close() }
+}
+
+# ---------- fake data on computer A ----------
+$acc = '11111111-aaaa-4aaa-8aaa-111111111111'
+$org = '22222222-bbbb-4bbb-8bbb-222222222222'
+$id1 = 'aaaaaaaa-0000-4000-8000-000000000001'
+$idPrior = 'aaaaaaaa-0000-4000-8000-000000000009'
+$idOther = 'aaaaaaaa-0000-4000-8000-000000000002'
+$idGone = 'aaaaaaaa-0000-4000-8000-000000000003'
+$idNowhere = 'aaaaaaaa-0000-4000-8000-000000000004'
+$idTerm = 'aaaaaaaa-0000-4000-8000-000000000005'
+$ds1 = 'local_bbbbbbbb-0000-4000-8000-000000000001'
+$dsGone = 'local_bbbbbbbb-0000-4000-8000-000000000003'
+$dsNowhere = 'local_bbbbbbbb-0000-4000-8000-000000000004'
+# The same code path on every computer (the owner keeps code in C:\_works\<project> everywhere).
+$cwd1 = Join-Path $Work 'code\eclipse'
+New-Item -ItemType Directory -Force -Path $cwd1 | Out-Null
+$cwdGone = 'Q:\_gone\proj2'
+$cwdNowhere = 'Q:\_gone\nothing-here'
+$greek = -join [char[]](0x0394, 0x03bf, 0x03ba, 0x03b9, 0x03bc, 0x03ae)   # a Greek word, to test UTF-8
+$title1 = "eClipse $greek 1"
+
+$projA = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwd1)
+$t1 = Join-Path $projA "$id1.jsonl"
+New-File $t1 ((Line $id1 $cwd1 '2026-11-01T10:00:00.000Z' "first $greek") + "`n" + (Line $id1 $cwd1 '2026-11-01T10:05:00.000Z' 'second') + "`n")
+New-File (Join-Path $projA "$idPrior.jsonl") ((Line $idPrior $cwd1 '2026-10-30T09:00:00.000Z' 'before the reset') + "`n")
+New-File (Join-Path $projA "$idOther.jsonl") ((Line $idOther $cwd1 '2026-11-02T09:00:00.000Z' 'another conversation') + "`n")
+New-File (Join-Path $projA "$id1\subagents\agent-a1.jsonl") ((Line 'agent-a1' $cwd1 '2026-11-01T10:02:00.000Z' 'sub') + "`n")
+New-File (Join-Path $projA "$id1\tool-results\out 1.txt") 'tool output with a space in the name'
+$big = New-Object byte[] 3300000
+(New-Object System.Random(7)).NextBytes($big)
+[System.IO.File]::WriteAllBytes((Join-Path $projA "$id1\tool-results\big.bin"), $big)
+New-File (Join-Path $projA 'memory\MEMORY.md') '# notes of the project, not of one conversation'
+
+$deskA = Desk 'A' $acc $org
+$rec1Text = '{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","cwd":"' + (Esc $cwd1) + '","originCwd":"' + (Esc $cwd1) + '","createdAt":1793527200000,"lastActivityAt":1793527500000,"model":"claude-fable-5","isArchived":false,"title":"' + $title1 + '","titleSource":"auto","lastAssistantCliSessionId":"' + $id1 + '","priorCliSessionIds":["' + $idPrior + '"],"bridgeSessionIds":["session_0123456789abcdefghijklmnopqr"],"enabledMcpTools":{"a:b":true},"remoteMcpServersConfig":[{"name":"x","url":"https://example.invalid/mcp","tools":[{"name":"t","inputSchema":{"properties":{"password":{"type":"string"}}}}]}],"spawnSeed":{"n":1}}'
+New-File (Join-Path $deskA "$ds1.json") $rec1Text
+# Session 2: its code folder does not exist on the other computers; it also has worktree fields.
+$projGone = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwdGone)
+New-File (Join-Path $projGone "$idGone.jsonl") ((Line $idGone $cwdGone '2026-11-03T08:00:00.000Z' 'moved project') + "`n")
+$recGoneText = '{"sessionId":"' + $dsGone + '","cliSessionId":"' + $idGone + '","cwd":"' + (Esc $cwdGone) + '","originCwd":"' + (Esc $cwdGone) + '","worktreeName":"wt1","worktreePath":"' + (Esc ($cwdGone + '\.claude\worktrees\wt1')) + '","createdAt":1793700000000,"lastActivityAt":1793700000000,"isArchived":false,"title":"proj2 talk","shellFolders":["' + (Esc $cwdGone) + '"],"spawnSeed":{"cwd":"' + (Esc $cwdGone) + '"}}'
+New-File (Join-Path $deskA "$dsGone.json") $recGoneText
+# Session 3: no folder with that name anywhere.
+$projNowhere = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwdNowhere)
+New-File (Join-Path $projNowhere "$idNowhere.jsonl") ((Line $idNowhere $cwdNowhere '2026-11-03T08:00:00.000Z' 'x') + "`n")
+New-File (Join-Path $deskA "$dsNowhere.json") ('{"sessionId":"' + $dsNowhere + '","cliSessionId":"' + $idNowhere + '","cwd":"' + (Esc $cwdNowhere) + '","originCwd":"' + (Esc $cwdNowhere) + '","lastActivityAt":1793700000000,"isArchived":false,"title":"nowhere"}')
+# Session 4: terminal only, no Desktop record.
+New-File (Join-Path $projA "$idTerm.jsonl") ((Line $idTerm $cwd1 '2026-11-04T08:00:00.000Z' 'terminal only') + "`n")
+
+$beforeA = @{}
+foreach ($p in (Tree (Join-Path $Work 'A\projects')) + (Tree (Join-Path $Work 'A\desktop'))) { $beforeA[$p] = Sha $p }
+
+# ---------- transfer folder ----------
+Check ((Get-SynTransferDir) -eq $xfer) 'transfer folder: default is <parent of the presence folder>\_synedria-transfer'
+$l0 = Get-SynTransferList
+Check ($l0.ok -and -not $l0.dirExists -and @($l0.packages).Count -eq 0) 'list: no folder yet, empty list, nothing created'
+Check (-not (Test-Path -LiteralPath $xfer)) 'list: reading the list does not create the folder'
+
+# ---------- send (A) ----------
+$bad = Export-SynSession -Project '..\..\Windows' -Id $id1
+Check ((-not $bad.ok) -and $bad.message.key -eq 'transfer.err.noSession') 'send: path tricks in the project name refused'
+$bad = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id '..\..\x'
+Check ((-not $bad.ok) -and $bad.message.key -eq 'transfer.err.noSession') 'send: path tricks in the session id refused'
+$bad = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id 'aaaaaaaa-0000-4000-8000-00000000ffff'
+Check ((-not $bad.ok) -and $bad.message.key -eq 'transfer.err.noSession') 'send: unknown session refused'
+Check (-not (Test-Path -LiteralPath $xfer) -or @(Get-ChildItem -LiteralPath $xfer).Count -eq 0) 'send: a refused request writes no file'
+
+$e1 = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
+Check ([bool]$e1.ok -and $e1.exported) "send: ok ($($e1.message.key) $($e1.message.vars.error))"
+$zips = @(Get-ChildItem -LiteralPath $xfer)
+Check ($zips.Count -eq 1 -and $zips[0].Name -eq $e1.package -and $zips[0].Name -match '^synedria-eclipse-aaaaaaaa-PC-A-\d{8}-\d{6}\.zip$') "send: ONE zip file in the transfer folder ($($zips.Name -join ', '))"
+Check (@(Tree (Join-Path $env:SYNEDRIA_HOME 'tmp')).Count -eq 0) 'send: no temporary file left'
+$pkg1 = $zips[0].FullName
+$names = Zip-Names $pkg1
+$expect = @('manifest.json', "projects/$id1.jsonl", "projects/$idPrior.jsonl", "projects/$id1/subagents/agent-a1.jsonl", "projects/$id1/tool-results/out 1.txt", "projects/$id1/tool-results/big.bin", "desktop/$ds1.json")
+Check ($names.Count -eq $expect.Count -and @($expect | Where-Object { $names -notcontains $_ }).Count -eq 0) "send: the zip holds the transcript, the older transcript, the sibling folder, the Desktop record and the manifest ($($names.Count) entries)"
+Check (@($names | Where-Object { $_ -match 'memory|MEMORY|settings|credentials' -or $_ -match $idOther }).Count -eq 0) 'send: no memory, no settings, no other conversation'
+$man = ConvertFrom-Json (Zip-Text $pkg1 'manifest.json')
+Check ($man.format -eq 'synedria-transfer' -and $man.formatVersion -eq 1) 'manifest: format and version'
+Check ($man.source.computer -eq 'PC-A' -and $man.source.user -eq $env:USERNAME -and $null -ne $man.source.claudeCode -and $null -ne $man.source.desktop) 'manifest: source computer, user, Claude Code and Desktop versions'
+Check ($man.session.cwd -eq $cwd1 -and $man.session.projectName -eq 'eclipse' -and $man.session.projectFolder -eq (Get-ClaudeFolderName $cwd1)) 'manifest: cwd, project name, history folder name'
+Check ($man.session.mainCliSessionId -eq $id1 -and @($man.session.cliSessionIds).Count -eq 2 -and @($man.session.cliSessionIds) -contains $idPrior) 'manifest: both Claude Code session ids'
+Check ($man.session.desktopSessionId -eq $ds1 -and $man.session.accountId -eq $acc -and $man.session.orgId -eq $org -and $man.session.title -eq $title1) 'manifest: Desktop session id, account, organization, title (Greek text intact)'
+Check ($man.session.lastActivityAt -eq '2026-11-01T10:05:00.000Z' -and $man.session.startedAt -eq '2026-11-01T10:00:00.000Z') 'manifest: timestamps of the conversation'
+$mf = @($man.files | Where-Object { $_.entry -eq "projects/$id1.jsonl" })[0]
+Check ($mf.sha256 -eq (Sha $t1) -and $mf.size -eq (Get-Item $t1).Length -and $mf.kind -eq 'transcript') 'manifest: size and SHA-256 of the transcript'
+$mfBig = @($man.files | Where-Object { $_.entry -like '*big.bin' })[0]
+Check ($mfBig.sha256 -eq (Sha (Join-Path $projA "$id1\tool-results\big.bin")) -and $mfBig.size -eq 3300000) 'manifest: SHA-256 of a 3 MB file (read in several blocks)'
+Check ((Zip-Text $pkg1 "desktop/$ds1.json") -eq $rec1Text) 'send: the Desktop record in the zip is byte for byte the record of A'
+$changedA = @($beforeA.Keys | Where-Object { -not (Test-Path -LiteralPath $_) -or (Sha $_) -ne $beforeA[$_] })
+$nowA = (Tree (Join-Path $Work 'A\projects')) + (Tree (Join-Path $Work 'A\desktop'))
+Check ($changedA.Count -eq 0 -and $nowA.Count -eq $beforeA.Count) 'send: the source is untouched (copy, not move)'
+$la = Get-SynTransferList
+Check (@($la.packages).Count -eq 1 -and $la.packages[0].sameComputer -and $la.packages[0].valid) 'list on A: the package is marked as sent from this computer'
+
+# ---------- list and plan (B) ----------
+Use-Pc 'B'
+$deskB = Desk 'B' $acc $org
+$lb = Get-SynTransferList
+$row = $lb.packages[0]
+Check (@($lb.packages).Count -eq 1 -and $row.valid -and $row.title -eq $title1 -and $row.project -eq 'eclipse' -and $row.fromComputer -eq 'PC-A' -and -not $row.sameComputer -and -not $row.present -and $row.hasDesktop -and $row.files -eq 6) 'list on B: title, project, sending computer, not yet here'
+$projB = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwd1)
+$p1 = Invoke-SynTransferImport -Package $e1.package
+Check ([bool]$p1.ok -and -not $p1.applied -and $p1.pathMode -eq 'same' -and $p1.targetCwd -eq $cwd1) 'plan: ok, same code path, nothing applied'
+Check ($p1.add -eq 6 -and $p1.same -eq 0 -and $p1.replace -eq 0 -and $p1.conflict -eq 0 -and $p1.sidecar -eq 3) "plan: 6 new files (add=$($p1.add))"
+Check ($p1.desktop.mode -eq 'record' -and $p1.desktop.sameAccount -and $p1.desktop.dir -eq $deskB -and -not $p1.experimental -and $p1.bridgeCleared -eq 1) 'plan: the Desktop record goes to the same account and organization folder'
+Check (@(Tree (Join-Path $Work 'B\projects')).Count -eq 0 -and @(Tree (Join-Path $Work 'B\desktop')).Count -eq 0 -and @(Tree (Join-Path $Work 'B\home\backups')).Count -eq 0) 'plan: no file written'
+
+foreach ($n in '..\x.zip', 'sub/x.zip', 'C:\x.zip', '..zip', 'x.zip:s', '', 'a..b.zip', 'missing.zip') {
+  $x = Invoke-SynTransferImport -Package $n -Apply
+  Check ((-not $x.ok) -and $x.message.key -eq 'transfer.err.noPackage') "take: package name '$n' refused"
+}
+
+# ---------- refuse while Claude runs ----------
+if (Test-SynClaudeRunning) {
+  $x = Invoke-SynTransferImport -Package $e1.package -Apply
+  Check ((-not $x.applied) -and $x.message.key -eq 'transfer.err.claudeRunning' -and @(Tree (Join-Path $Work 'B\projects')).Count -eq 0 -and @(Tree (Join-Path $Work 'B\desktop')).Count -eq 0) 'take: refused while Claude is running, nothing written'
+} else { Write-Host '  (Claude is not running: the "refused while running" check is skipped)' }
+$env:SYNEDRIA_SKIP_RUNNING_CHECK = '1'
+
+# ---------- take, same path (B) ----------
+$a1 = Invoke-SynTransferImport -Package $e1.package -Apply
+Check ([bool]$a1.ok -and $a1.applied -and $a1.copied -eq 6 -and $a1.message.key -eq 'transfer.imported' -and $a1.message.vars.title -eq $title1) "take: 6 files copied, next step names the title ($($a1.message.key))"
+$tB = Join-Path $projB "$id1.jsonl"
+Check ((Test-Path $tB) -and (Sha $tB) -eq (Sha $t1)) 'take: transcript under the same history folder name, same SHA-256'
+Check ((Sha (Join-Path $projB "$idPrior.jsonl")) -eq (Sha (Join-Path $projA "$idPrior.jsonl"))) 'take: the older transcript of the same conversation too'
+Check ((Sha (Join-Path $projB "$id1\tool-results\big.bin")) -eq (Sha (Join-Path $projA "$id1\tool-results\big.bin")) -and (Test-Path (Join-Path $projB "$id1\tool-results\out 1.txt")) -and (Test-Path (Join-Path $projB "$id1\subagents\agent-a1.jsonl"))) 'take: sibling folder with the same content'
+Check (-not (Test-Path (Join-Path $projB 'memory')) -and -not (Test-Path (Join-Path $projB "$idOther.jsonl"))) 'take: no memory folder, no other conversation'
+$recB = Join-Path $deskB "$ds1.json"
+$recBText = [System.IO.File]::ReadAllText($recB, [System.Text.Encoding]::UTF8)
+Check ($recBText -eq $rec1Text.Replace('"bridgeSessionIds":["session_0123456789abcdefghijklmnopqr"]', '"bridgeSessionIds":[]')) 'take: Desktop record identical to A, except the Remote Control link of A (bridgeSessionIds) is empty'
+$ro = ConvertFrom-Json $recBText
+Check ($ro.sessionId -eq $ds1 -and $ro.cliSessionId -eq $id1 -and $ro.cwd -eq $cwd1 -and $ro.title -eq $title1) 'take: same session ids, cwd and title (no duplicate conversation)'
+$bytesB = [System.IO.File]::ReadAllBytes($recB)
+Check ($bytesB[0] -eq 0x7B) 'take: the record has no BOM'
+Check ((Test-Path -LiteralPath $pkg1) -and @(Get-ChildItem -LiteralPath $xfer).Count -eq 1) 'take: the package stays in the transfer folder'
+Check (@(Tree (Join-Path $env:SYNEDRIA_HOME 'tmp')).Count -eq 0) 'take: no temporary file left'
+$im1 = Join-Path $env:SYNEDRIA_HOME ('backups\' + $a1.manifest)
+$imo = Read-SynJson $im1
+Check ((Test-Path $im1) -and @($imo.items).Count -eq 6 -and @($imo.items | Where-Object { $_.backup }).Count -eq 0 -and $imo.package -eq $e1.package) 'take: import record written to backups (6 new files, no backup needed)'
+$lb2 = Get-SynTransferList
+Check ($lb2.packages[0].present -and @($lb2.imports).Count -eq 1 -and $lb2.imports[0].title -eq $title1) 'list on B: the conversation is here now, the transfer is in the history'
+$s = Get-SynSessions -Refresh
+$sp = @($s.projects | Where-Object { $_.folder -eq (Get-ClaudeFolderName $cwd1) })[0]
+$si = @($sp.items | Where-Object { $_.id -eq $id1 })[0]
+Check ($si -and $si.inDesktop -and $si.title -eq $title1) 'Sessions list of B shows the conversation with its Desktop title'
+
+$a1b = Invoke-SynTransferImport -Package $e1.package -Apply
+Check ((-not $a1b.ok) -and -not $a1b.applied -and $a1b.message.key -eq 'transfer.err.nothing' -and $a1b.same -eq 6) 'take again: identical files are skipped, nothing to do'
+
+# ---------- conflict rules ----------
+# A continues the conversation and sends it again: the incoming copy is newer.
+Use-Pc 'A'
+[System.IO.File]::AppendAllText($t1, ((Line $id1 $cwd1 '2026-11-05T12:00:00.000Z' 'A continued') + "`n"), $utf8)
+$rec1New = $rec1Text.Replace('"lastActivityAt":1793527500000', '"lastActivityAt":1793880000000')
+[System.IO.File]::WriteAllText((Join-Path $deskA "$ds1.json"), $rec1New, $utf8)
+Start-Sleep -Milliseconds 1100
+$e2 = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
+Check ([bool]$e2.ok -and $e2.package -ne $e1.package -and @(Get-ChildItem -LiteralPath $xfer -Filter '*.zip').Count -eq 2) 'send again: a second package, the first one stays'
+Use-Pc 'B'
+$lb3 = Get-SynTransferList
+$older = @($lb3.packages | Where-Object { $_.name -eq $e1.package })[0]
+Check ($lb3.packages[0].name -eq $e2.package -and $older.older -and -not $lb3.packages[0].older) 'list: newest package first, the first package is marked as an older copy'
+$oldT = [System.IO.File]::ReadAllText($tB)
+$p2 = Invoke-SynTransferImport -Package $e2.package
+Check ($p2.replace -eq 2 -and $p2.same -eq 4 -and $p2.add -eq 0 -and $p2.conflict -eq 0 -and -not $p2.needsConfirm) "plan: newer transcript and record replace the old ones (replace=$($p2.replace) same=$($p2.same))"
+$a2 = Invoke-SynTransferImport -Package $e2.package -Apply
+Check ([bool]$a2.ok -and $a2.applied -and $a2.copied -eq 2) 'take: the newer copy replaces the older one without a question'
+Check ((Sha $tB) -eq (Sha $t1)) 'take: transcript of B equals the new transcript of A'
+$imo2 = Read-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $a2.manifest))
+$bk = @($imo2.items | Where-Object { $_.kind -eq 'transcript' })[0].backup
+Check ($bk -and (Test-Path -LiteralPath $bk) -and [System.IO.File]::ReadAllText($bk) -eq $oldT) 'take: the replaced transcript was first copied to backups'
+Check (@($imo2.items | Where-Object { $_.kind -eq 'desktop' -and $_.backup -and (Test-Path -LiteralPath $_.backup) }).Count -eq 1) 'take: the replaced Desktop record was first copied to backups'
+
+# B continues. Then somebody takes the OLD package: the local copy is newer.
+[System.IO.File]::AppendAllText($tB, ((Line $id1 $cwd1 '2026-11-06T09:00:00.000Z' 'B continued') + "`n"), $utf8)
+$newB = [System.IO.File]::ReadAllText($tB)
+$recNewB = [System.IO.File]::ReadAllText($recB)
+$p3 = Invoke-SynTransferImport -Package $e1.package
+Check ($p3.ok -and $p3.conflict -eq 2 -and $p3.needsConfirm -and $p3.replace -eq 0) "plan: the copy on this computer is newer (conflict=$($p3.conflict))"
+$a3 = Invoke-SynTransferImport -Package $e1.package -Apply
+Check ((-not $a3.ok) -and -not $a3.applied -and $a3.message.key -eq 'transfer.err.localNewer' -and $a3.needsConfirm) 'take: stops and asks when the local copy is newer'
+Check ([System.IO.File]::ReadAllText($tB) -eq $newB -and [System.IO.File]::ReadAllText($recB) -eq $recNewB) 'take: nothing changed after the stop'
+$a3f = Invoke-SynTransferImport -Package $e1.package -Apply -Force
+Check ([bool]$a3f.ok -and $a3f.applied -and $a3f.copied -eq 2 -and (Sha $tB) -eq $mf.sha256) 'take after the answer "replace": the package copy is in place'
+$imo3 = Read-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $a3f.manifest))
+$bk3 = @($imo3.items | Where-Object { $_.kind -eq 'transcript' })[0].backup
+Check ($bk3 -and [System.IO.File]::ReadAllText($bk3) -eq $newB) 'take after the answer: the newer local transcript is in backups'
+
+# ---------- undo ----------
+$filesBefore = @(Tree (Join-Path $Work 'B')).Count
+$u = Undo-SynTransferImport $a3f.manifest
+Check ([bool]$u.ok -and $u.back -eq 2) "undo: 2 files handled ($($u.back))"
+Check ([System.IO.File]::ReadAllText($tB) -eq $newB -and [System.IO.File]::ReadAllText($recB) -eq $recNewB) 'undo: the files from before the transfer are back'
+$undoDir = Join-Path $env:SYNEDRIA_HOME ('backups\' + $a3f.manifest.Substring(0, 19) + '-transfer-undo')
+Check (@(Tree $undoDir).Count -eq 2 -and @(Tree $undoDir | Where-Object { (Sha $_) -eq $mf.sha256 }).Count -eq 1) 'undo: the files of the transfer moved into a backups subfolder (not deleted)'
+Check (@(Tree (Join-Path $Work 'B')).Count -eq $filesBefore + 2) 'undo: no file disappeared (2 more files than before: the restored ones)'
+$u2 = Undo-SynTransferImport $a3f.manifest
+Check ((-not $u2.ok) -and $u2.message.key -eq 'transfer.err.alreadyUndone') 'undo twice refused'
+$u3 = Undo-SynTransferImport '..\..\x-transfer-import.json'
+Check ((-not $u3.ok) -and $u3.message.key -eq 'transfer.err.noManifest') 'undo: bad record name refused'
+# A record file that points outside the Claude folders moves nothing.
+$victim = Join-Path $Work 'victim.txt'
+New-File $victim 'do not move me'
+$evil = '20260101-000000-000-transfer-import.json'
+Write-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $evil)) ([ordered]@{ at = (Get-SynNowIso); title = 'evil'; items = @([ordered]@{ kind = 'transcript'; target = $victim; action = 'add'; backup = ''; sha256 = '' }); undoneAt = '' })
+$u4 = Undo-SynTransferImport $evil
+Check ((-not $u4.ok) -and (Test-Path -LiteralPath $victim)) 'undo: a path outside the Claude folders is not touched'
+
+# ---------- project in another folder on the receiving computer (experimental) ----------
+Use-Pc 'A'
+$eG = Export-SynSession -Project (Get-ClaudeFolderName $cwdGone) -Id $idGone
+$eN = Export-SynSession -Project (Get-ClaudeFolderName $cwdNowhere) -Id $idNowhere
+$eT = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $idTerm
+Check ([bool]$eG.ok -and [bool]$eN.ok -and [bool]$eT.ok) 'send: three more conversations'
+Check (@($eT.warnings) -contains 'transfer.warn.noDesktop' -and -not $eT.hasDesktop -and @(Zip-Names $eT.path | Where-Object { $_ -like 'desktop/*' }).Count -eq 0) 'send: a terminal-only conversation has no Desktop record, with a warning'
+Use-Pc 'B'
+$newCwd = Join-Path $Work 'B\code\proj2'
+New-Item -ItemType Directory -Force -Path $newCwd | Out-Null
+$pg = Invoke-SynTransferImport -Package $eG.package
+Check ($pg.ok -and $pg.pathMode -eq 'choose' -and @($pg.candidates).Count -eq 1 -and $pg.candidates[0] -eq $newCwd -and @($pg.items).Count -eq 0) 'plan: code folder missing here, the folder with the same name under the code folder is offered'
+$ag = Invoke-SynTransferImport -Package $eG.package -Apply
+Check ((-not $ag.ok) -and -not $ag.applied -and $ag.message.key -eq 'transfer.err.chooseTarget') 'take: without a chosen folder nothing happens'
+$pgBad = Invoke-SynTransferImport -Package $eG.package -TargetCwd $env:SystemRoot -Apply
+Check ((-not $pgBad.ok) -and -not $pgBad.applied -and $pgBad.message.key -eq 'transfer.err.badTarget') 'take: a folder that is not one of the choices is refused'
+$pg2 = Invoke-SynTransferImport -Package $eG.package -TargetCwd $newCwd
+Check ($pg2.ok -and $pg2.pathMode -eq 'changed' -and $pg2.experimental -and $pg2.add -eq 2) 'plan: other folder chosen, marked experimental'
+$ag2 = Invoke-SynTransferImport -Package $eG.package -TargetCwd $newCwd -Apply
+$tG = Join-Path (Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $newCwd)) "$idGone.jsonl"
+Check ([bool]$ag2.ok -and $ag2.applied -and (Test-Path $tG) -and (Sha $tG) -eq (Sha (Join-Path $projGone "$idGone.jsonl"))) 'take: transcript under the history folder of the NEW path, content unchanged'
+$recG = [System.IO.File]::ReadAllText((Join-Path $deskB "$dsGone.json"), [System.Text.Encoding]::UTF8)
+$rg = ConvertFrom-Json $recG
+Check ($rg.cwd -eq $newCwd -and $rg.originCwd -eq $newCwd -and $rg.sessionId -eq $dsGone -and $rg.cliSessionId -eq $idGone -and $rg.title -eq 'proj2 talk') 'take: record has the new path in cwd and originCwd, same ids and title, still valid JSON'
+Check (-not $recG.Contains('worktreePath') -and -not $recG.Contains('worktreeName')) 'take: worktree fields of the sending computer removed'
+Check ($rg.shellFolders[0] -eq $cwdGone -and $rg.spawnSeed.cwd -eq $newCwd -and $rg.lastActivityAt -eq 1793700000000) 'take: only path fields changed (other fields as they were)'
+$expectG = $recGoneText.Replace('"worktreeName":"wt1",', '').Replace('"worktreePath":"' + (Esc ($cwdGone + '\.claude\worktrees\wt1')) + '",', '').Replace('"cwd":"' + (Esc $cwdGone) + '"', '"cwd":"' + (Esc $newCwd) + '"').Replace('"originCwd":"' + (Esc $cwdGone) + '"', '"originCwd":"' + (Esc $newCwd) + '"')
+Check ($recG -eq $expectG) 'take: every other byte of the record is as Claude Desktop wrote it'
+# Undo of a transfer that only added files.
+$ug = Undo-SynTransferImport $ag2.manifest
+Check ([bool]$ug.ok -and $ug.back -eq 2 -and -not (Test-Path $tG) -and -not (Test-Path (Join-Path $deskB "$dsGone.json"))) 'undo of new files: they left the Claude folders'
+$undoG = Join-Path $env:SYNEDRIA_HOME ('backups\' + $ag2.manifest.Substring(0, 19) + '-transfer-undo')
+Check (@(Tree $undoG).Count -eq 2) 'undo of new files: they are in a backups subfolder'
+
+$pn = Invoke-SynTransferImport -Package $eN.package -Apply
+Check ((-not $pn.ok) -and -not $pn.applied -and $pn.pathMode -eq 'missing' -and $pn.message.key -eq 'transfer.err.noCwd') 'take: no code folder on this computer, clear stop'
+$at = Invoke-SynTransferImport -Package $eT.package -Apply
+Check ([bool]$at.ok -and $at.applied -and $at.desktop.mode -eq 'noRecord' -and $at.message.key -eq 'transfer.importedTerminal' -and (Test-Path (Join-Path $projB "$idTerm.jsonl"))) 'take: terminal-only conversation, transcript only, message says terminal'
+
+# ---------- where the Desktop record goes ----------
+Use-Pc 'C'   # two account folders, none is the account of A
+Desk 'C' 'cccccccc-0000-4000-8000-00000000000c' $org | Out-Null
+Desk 'C' 'dddddddd-0000-4000-8000-00000000000d' $org | Out-Null
+$ac = Invoke-SynTransferImport -Package $e2.package -Apply
+Check ((-not $ac.ok) -and -not $ac.applied -and $ac.message.key -eq 'transfer.err.manyAccounts' -and @(Tree (Join-Path $Work 'C\projects')).Count -eq 0 -and @(Tree (Join-Path $Work 'C\desktop')).Count -eq 0) 'take: several accounts and none matches, clear stop, nothing written'
+Desk 'C' $acc $org | Out-Null
+$pc = Invoke-SynTransferImport -Package $e2.package
+Check ($pc.ok -and $pc.desktop.mode -eq 'record' -and $pc.desktop.sameAccount -and $pc.desktop.dir -eq (Join-Path $Work "C\desktop\claude-code-sessions\$acc\$org")) 'plan: several accounts, the one of the sending computer is chosen'
+
+Use-Pc 'D'   # exactly one account folder, another account; the session was deleted there before
+$deskD = Desk 'D' 'eeeeeeee-0000-4000-8000-00000000000e' 'ffffffff-0000-4000-8000-00000000000f'
+New-File (Join-Path $deskD ('deleted_' + $ds1.Substring(6))) '1793000000000'
+$pd = Invoke-SynTransferImport -Package $e2.package
+Check ($pd.ok -and $pd.desktop.mode -eq 'record' -and -not $pd.desktop.sameAccount -and $pd.desktop.dir -eq $deskD -and $pd.experimental) 'plan: only one account folder here, the record goes there, marked experimental'
+Check ([bool]$pd.desktop.tombstone) 'plan: sees that this conversation was deleted in Claude Desktop on this computer'
+$ad = Invoke-SynTransferImport -Package $e2.package -Apply
+Check ([bool]$ad.ok -and (Test-Path (Join-Path $deskD "$ds1.json")) -and (Test-Path (Join-Path $deskD ('deleted_' + $ds1.Substring(6))))) 'take: record written to the only account folder, the deleted-mark of Claude Desktop is not touched'
+
+Use-Pc 'E'   # no Claude Desktop at all
+$pe = Invoke-SynTransferImport -Package $e2.package
+Check ($pe.ok -and $pe.desktop.mode -eq 'none' -and $pe.add -eq 5) 'plan: no Claude Desktop here, transcript files only'
+$ae = Invoke-SynTransferImport -Package $e2.package -Apply
+Check ([bool]$ae.ok -and $ae.message.key -eq 'transfer.importedTerminal' -and (Test-Path (Join-Path $Work ('E\projects\' + (Get-ClaudeFolderName $cwd1) + "\$id1.jsonl"))) -and -not (Test-Path (Join-Path $Work 'E\desktop'))) 'take: no Claude Desktop, transcript only, no Desktop folder created'
+
+# ---------- damaged and hostile packages ----------
+Use-Pc 'F'
+Desk 'F' $acc $org | Out-Null
+function Assert-Clean([string]$what) {
+  Check (@(Tree (Join-Path $Work 'F\projects')).Count -eq 0 -and @(Tree (Join-Path $Work 'F\desktop')).Count -eq 0 -and @(Tree (Join-Path $Work 'F\home\tmp')).Count -eq 0) $what
+}
+# Same manifest, same sizes, but one byte of the transcript changed on the way.
+$manText = Zip-Text $pkg1 'manifest.json'
+$entries = [ordered]@{}
+$z = [System.IO.Compression.ZipFile]::OpenRead($pkg1)
+try {
+  foreach ($e in $z.Entries) {
+    $ms = New-Object System.IO.MemoryStream
+    $st = $e.Open(); try { $st.CopyTo($ms) } finally { $st.Close() }
+    $b = $ms.ToArray()
+    if ($e.FullName -eq "projects/$id1.jsonl") { $b[20] = [byte]($b[20] -bxor 1) }
+    $entries[$e.FullName] = $b
+  }
+} finally { $z.Dispose() }
+New-TestZip (Join-Path $xfer 'damaged-content.zip') $entries
+$x = Invoke-SynTransferImport -Package 'damaged-content.zip'
+Check ($x.ok -and $x.add -eq 6) 'damaged package: the plan cannot see it yet (the sizes are right)'
+$x = Invoke-SynTransferImport -Package 'damaged-content.zip' -Apply
+Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.hash') 'damaged package: SHA-256 check stops the transfer'
+Assert-Clean 'damaged package: nothing written to the Claude folders, no temporary file left'
+
+$mb = $utf8.GetBytes($manText)
+$one = $utf8.GetBytes('x')
+$badZips = [ordered]@{
+  'evil-dotdot.zip'    = [ordered]@{ 'manifest.json' = $mb; '../evil.txt' = $one }
+  'evil-deep.zip'      = [ordered]@{ 'manifest.json' = $mb; 'projects/../../evil.txt' = $one }
+  'evil-abs.zip'       = [ordered]@{ 'manifest.json' = $mb; '/evil.txt' = $one }
+  'evil-drive.zip'     = [ordered]@{ 'manifest.json' = $mb; 'C:/evil.txt' = $one }
+  'evil-backslash.zip' = [ordered]@{ 'manifest.json' = $mb; '..\evil.txt' = $one }
+  'no-manifest.zip'    = [ordered]@{ 'projects/a.jsonl' = $one }
+}
+foreach ($k in $badZips.Keys) {
+  New-TestZip (Join-Path $xfer $k) $badZips[$k]
+  $x = Invoke-SynTransferImport -Package $k -Apply
+  Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage') "hostile package ${k}: refused"
+}
+[System.IO.File]::WriteAllBytes((Join-Path $xfer 'not-a-zip.zip'), $big)
+$x = Invoke-SynTransferImport -Package 'not-a-zip.zip' -Apply
+Check ((-not $x.ok) -and $x.message.key -eq 'transfer.err.badPackage') 'a file that is not a zip: refused'
+
+# Manifests with tricks. Start from the good manifest and change one thing.
+function New-ManifestZip([string]$name, [scriptblock]$change, $extra) {
+  $m = ConvertFrom-Json $manText
+  & $change $m
+  $en = [ordered]@{}
+  foreach ($k in $entries.Keys) { if ($k -ne 'manifest.json') { $en[$k] = $entries[$k] } }
+  if ($extra) { foreach ($k in $extra.Keys) { $en[$k] = $extra[$k] } }
+  $en['manifest.json'] = $utf8.GetBytes((ConvertTo-SynJson $m))
+  New-TestZip (Join-Path $xfer $name) $en
+}
+$goodBytes = $entries["projects/$idPrior.jsonl"]
+$goodSha = Get-SynSha256Bytes $goodBytes
+$cases = [ordered]@{
+  'm-entry-dotdot.zip' = { param($m) $m.files += [pscustomobject]@{ entry = 'projects/../../x.jsonl'; kind = 'transcript'; size = 1; sha256 = $goodSha } }
+  'm-entry-other.zip'  = { param($m) $m.files[0].entry = 'projects/zzzz.jsonl' }
+  'm-cwd-dotdot.zip'   = { param($m) $m.session.cwd = 'C:\a\..\..\Windows' }
+  'm-cwd-relative.zip' = { param($m) $m.session.cwd = '..\..\Windows' }
+  'm-desktop-id.zip'   = { param($m) $m.session.desktopSessionId = 'local_..\..\x' }
+  'm-account.zip'      = { param($m) $m.session.accountId = '..\..' }
+  'm-cli-id.zip'       = { param($m) $m.session.cliSessionIds = @('..\..\x') }
+  'm-format.zip'       = { param($m) $m.format = 'something-else' }
+  'm-size.zip'         = { param($m) $m.files[0].size = 5 }
+  'm-kind.zip'         = { param($m) $m.files[0].kind = 'settings' }
+}
+foreach ($k in $cases.Keys) {
+  New-ManifestZip $k $cases[$k] $null
+  $x = Invoke-SynTransferImport -Package $k -Apply
+  Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage') "hostile manifest ${k}: refused"
+}
+New-ManifestZip 'm-newer.zip' { param($m) $m.formatVersion = 99 } $null
+$x = Invoke-SynTransferImport -Package 'm-newer.zip' -Apply
+Check ((-not $x.ok) -and $x.message.key -eq 'transfer.err.newerFormat') 'package of a newer Synedria: refused with its own message'
+Assert-Clean 'hostile packages: nothing written to the Claude folders, no temporary file left'
+Check (-not (Test-Path (Join-Path $Work 'evil.txt')) -and -not (Test-Path (Join-Path $xfer '..\evil.txt')) -and -not (Test-Path (Join-Path $env:SYNEDRIA_HOME 'evil.txt'))) 'hostile packages: no file escaped'
+$lf = Get-SynTransferList
+$bad = @($lf.packages | Where-Object { -not $_.valid })
+Check ($lf.ok -and $bad.Count -eq 18 -and @($lf.packages | Where-Object { $_.valid }).Count -eq 6) "list: bad files are shown as not ready, good ones still listed (bad=$($bad.Count))"
+
+# ---------- the Desktop record text edits ----------
+$c = Convert-SynDesktopRecord '{"a":1,"bridgeSessionIds":[],"cwd":"C:\\x"}' @('C:\x') ''
+Check ($c.text -eq '{"a":1,"bridgeSessionIds":[],"cwd":"C:\\x"}' -and $c.bridgeCleared -eq 0) 'record: same path and no Remote Control link = not one byte changes'
+$c = Convert-SynDesktopRecord '{"cwd":"C:\\x","sub":{"cwd":"C:\\x\\y"},"worktreePath":"C:\\x\\w"}' @('C:\x') 'D:\new $1'
+Check ($c.text -eq '{"cwd":"D:\\new $1","sub":{"cwd":"C:\\x\\y"}}') 'record: only exact matches of the old path change; "$" in a path is safe; last key removed cleanly'
+
+$env:SYNEDRIA_SKIP_RUNNING_CHECK = ''
+$env:COMPUTERNAME = $realName
+Write-Host ''
+Write-Host ("Passed: {0}  Failed: {1}" -f $script:pass, $script:fail) -ForegroundColor $(if ($script:fail) { 'Red' } else { 'Green' })
+if ($script:fail) { exit 1 }
+exit 0
