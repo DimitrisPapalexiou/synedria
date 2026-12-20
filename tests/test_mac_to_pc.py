@@ -587,6 +587,7 @@ class CaseOfTheMac(unittest.TestCase):
     def tearDown(self):
         imp.claude_app_running = self._running
 
+    @unittest.skipUnless(sys.platform == 'darwin', 'needs the case-insensitive file system of a Mac')
     def test_cwd_with_another_case_than_the_folder(self):
         base = tempfile.mkdtemp(prefix=TEMP_PREFIX)
         self.addCleanup(remove_fake_tree, base)

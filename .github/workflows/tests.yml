@@ -1,4 +1,4 @@
-# Runs every test on each push and pull request: PowerShell 5.1 on Windows, Python and JavaScript on macOS (the server side).
+# Runs every test on each push and pull request: PowerShell 5.1 on Windows, Python and JavaScript on Linux (Mac-only tests skip there; macOS runners were often not available).
 name: Tests
 on:
   push:
@@ -18,8 +18,8 @@ jobs:
           git config --global user.name "CI"
           git config --global user.email "ci@example.invalid"
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\run-all.ps1
-  mac:
-    runs-on: macos-latest
+  other:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
