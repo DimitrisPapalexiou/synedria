@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synedria: roadmap and releases</title>
+<meta name="description" content="What we plan for Synedria and what each release brought. This is the plan, not a promise.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a1a3c">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+/* Plan: a normal scrolling page with the same tokens, header and language logic as the slides page.
+   Hero, then two sections with alternating backgrounds: #next (a numbered plan) and #history (a vertical timeline).
+   System fonts only, no external files. */
+:root {
+  --bg: #0b0f14; --bg2: #10161d; --line: #1f2933; --text: #e6edf3; --mute: #a3afbc;
+  --green: #1fbf6a; --green-t: #41d98b; --blue: #3d74ff; --blue-t: #7aa2ff; --warn: #fbbf24; --btn-ink: #02180c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 5rem; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--blue-t); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--green-t); outline-offset: 3px; border-radius: 6px; }
+code { font-family: var(--mono); font-size: .92em; color: var(--text); overflow-wrap: anywhere; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 0; z-index: 50; background: var(--green); color: var(--btn-ink); padding: .6rem 1rem; border-radius: 0 0 8px 0; }
+.skip:focus { left: 0; }
+.ic { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic-fill { fill: currentColor; stroke: none; }
+h1, h2, h3 { text-wrap: balance; hyphens: manual; margin: 0; overflow-wrap: break-word; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+/* header (same as the slides page) */
+.top { position: sticky; top: 0; z-index: 30; background: linear-gradient(90deg, rgba(9, 22, 56, .98), rgba(9, 28, 46, .98)); }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
+.top .row { display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; padding: 0 clamp(.75rem, 3vw, 1.5rem); }
+.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; font: 700 1.3rem var(--mono); margin-right: auto; }
+.brand svg { width: 2.2rem; height: 2.2rem; display: block; }
+.langsw { display: inline-flex; border: 1px solid #3a4b70; border-radius: 9px; overflow: hidden; }
+.langsw button { font: 700 .85rem var(--mono); min-height: 2.5rem; min-width: 2.6rem; padding: 0 .55rem; color: var(--text); background: transparent; border: 0; cursor: pointer; }
+.langsw button + button { border-left: 1px solid #3a4b70; }
+.langsw button[aria-pressed="true"] { background: var(--green); color: var(--btn-ink); }
+.langsw button:not([aria-pressed="true"]):hover { background: rgba(61, 116, 255, .25); }
+.langsw button:focus-visible { outline-offset: -3px; }
+
+/* hero */
+.hero { border-bottom: 1px solid var(--line);
+  background: radial-gradient(760px 420px at 8% 0%, rgba(61, 116, 255, .3), transparent 70%), radial-gradient(760px 420px at 96% 8%, rgba(31, 191, 106, .22), transparent 70%), linear-gradient(180deg, #0a1a3c 0%, #0a1624 55%, #0b0f14 100%); }
+.hero .wrap { padding-top: 1.4rem; padding-bottom: 3.2rem; }
+.back { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.6rem; padding: 0 .8rem 0 .5rem; margin-left: -.5rem; color: var(--text); text-decoration: none; font-size: .95rem; border: 1px solid transparent; border-radius: 9px; transition: background-color .15s, border-color .15s; }
+.back:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
+.kick { display: inline-flex; align-items: center; gap: .5rem; font: 600 .8rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--green-t); margin: 2rem 0 .9rem; }
+.kick .ic { width: 1.1rem; height: 1.1rem; color: var(--blue-t); }
+h1 { font-size: clamp(2.1rem, 1.3rem + 3.6vw, 3.4rem); line-height: 1.14; letter-spacing: -.015em; font-weight: 700; }
+h2 { font-size: clamp(1.7rem, 1.2rem + 2.2vw, 2.45rem); line-height: 1.18; letter-spacing: -.01em; font-weight: 700; }
+html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
+.lead { color: var(--mute); max-width: 56ch; margin: 1rem 0 0; font-size: 1.1rem; }
+.jump { list-style: none; padding: 0; margin: 1.6rem 0 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.jump a { display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 1rem; color: var(--text); text-decoration: none; font-size: .98rem; border: 1px solid #3a4b70; border-radius: 9px; transition: background-color .15s, border-color .15s; }
+.jump a:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
+
+/* sections */
+.blk { position: relative; padding: 4.5rem 0 5rem; background: var(--bg); }
+.blk::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(61, 116, 255, .55) 25%, rgba(31, 191, 106, .55) 75%, transparent); }
+.blk.alt { background: radial-gradient(900px 380px at 0% 0%, rgba(61, 116, 255, .13), transparent 70%), radial-gradient(900px 380px at 100% 100%, rgba(31, 191, 106, .11), transparent 70%), #0e151d; }
+.blk h2 { margin: 0 0 1rem; }
+.intro { color: var(--text); max-width: 62ch; margin: 0 0 2rem; font-size: 1.1rem; }
+.grp { margin: 2.4rem 0 .5rem; font-size: 1.3rem; line-height: 1.3; }
+.grp-note { color: var(--mute); margin: 0 0 1rem; font-size: 1rem; }
+
+/* plan: numbered cards */
+.plan { list-style: none; padding: 0; margin: 1rem 0 0; counter-reset: p; display: grid; gap: .7rem; }
+.plan li { counter-increment: p; position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: .85rem 1rem .85rem 3.5rem; font-size: 1rem; color: var(--mute); }
+.plan li::before { content: counter(p); position: absolute; left: .9rem; top: .8rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; font: 700 .95rem var(--mono); color: var(--btn-ink); background: var(--green); }
+.plan li.main { border-color: var(--green); box-shadow: 0 0 0 4px rgba(31, 191, 106, .12); color: var(--text); }
+.plan p, .ideas p { margin: 0; }
+
+/* ideas: dashed cards */
+.ideas { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .7rem; }
+.ideas li { position: relative; background: rgba(7, 10, 14, .72); border: 1px dashed #3a4b70; border-radius: 12px; padding: .85rem 1rem; font-size: 1rem; color: var(--mute); }
+
+.bd { display: inline-block; font: 700 .78rem var(--mono); border-radius: 99px; padding: .15rem .7rem; border: 1px solid; margin: 0 0 .5rem; }
+.bd.main { color: var(--green-t); border-color: var(--green); background: rgba(31, 191, 106, .12); }
+.bd.idea { color: var(--warn); border-color: var(--warn); background: rgba(251, 191, 36, .1); }
+.bd.rel { color: var(--blue-t); border-color: var(--blue); background: rgba(61, 116, 255, .14); }
+
+/* timeline */
+.tl { list-style: none; padding: 0; margin: 2rem 0 0; position: relative; }
+.tl::before { content: ""; position: absolute; left: .55rem; top: .4rem; bottom: .4rem; width: 2px; background: linear-gradient(180deg, var(--blue), var(--green)); opacity: .6; }
+.tl > li { position: relative; padding-left: 2.4rem; }
+.tl > li + li { margin-top: 1.6rem; }
+.tl > li::before { content: ""; position: absolute; left: 0; top: 1.15rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--bg); border: 3px solid var(--blue); }
+.tl > li.rel::before { border-color: var(--green); background: var(--green); }
+.card { background: rgba(7, 10, 14, .72); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.3rem 1.2rem; }
+.card h3 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 .2rem; }
+.when { margin: 0 0 .7rem; font: .88rem var(--mono); color: var(--mute); }
+.card ul { margin: .5rem 0 0; padding-left: 1.2rem; color: var(--mute); font-size: 1rem; }
+.card li + li { margin-top: .3rem; }
+.card p { margin: .7rem 0 0; color: var(--mute); font-size: 1rem; }
+.card p.t { color: var(--text); }
+.honest { margin: 1rem 0 0; padding: .9rem 1.1rem; border-left: 4px solid var(--warn); background: rgba(251, 191, 36, .08); border-radius: 0 10px 10px 0; font-size: 1rem; }
+.honest p { margin: 0; color: var(--text); }
+.honest p + p { margin-top: .5rem; color: var(--mute); }
+.links { list-style: none; padding: 0; margin: 2.2rem 0 0; display: flex; flex-wrap: wrap; gap: .8rem; }
+.ghost { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.9rem; padding: .6rem 1.1rem; color: var(--text); text-decoration: none; border: 1px solid #3a4b70; border-radius: 10px; font-size: 1rem; transition: background-color .15s, border-color .15s; }
+.ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
+
+footer { padding: 2.4rem 0 4rem; color: var(--mute); font-size: .9rem; border-top: 1px solid var(--line); }
+footer p { max-width: 70ch; margin: 0 0 .5rem; }
+
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  .wrap { padding: 0 16px; }
+  .brand { font-size: 1.15rem; }
+  .blk { padding: 3.2rem 0 3.6rem; }
+  .hero .wrap { padding-bottom: 2.4rem; }
+  .plan li { padding-left: 3.1rem; }
+  .plan li::before { left: .7rem; }
+  .card { padding: 1rem 1rem 1.1rem; }
+  .tl > li { padding-left: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .back, .jump a, .ghost { transition: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m5-5-5 5 5 5"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></symbol>
+<symbol id="i-gh" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
+</svg>
+
+<a class="skip" href="#next" data-t="skip"></a>
+
+<header class="top">
+  <div class="row">
+    <a class="brand" href="../" data-a="aria-label:backAria">
+      <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+        <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
+        <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
+        <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
+      </svg>
+      <span>synedria</span>
+    </a>
+    <div class="langsw" role="group" id="langsw" data-a="aria-label:langLabel">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
+      <button type="button" data-lang="el" lang="el" aria-pressed="false" title="Ελληνικά">EL</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<div class="hero">
+  <div class="wrap">
+    <a class="back" href="../"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span data-t="back"></span></a>
+    <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span data-t="kick"></span></div>
+    <h1 data-t="h1"></h1>
+    <p class="lead" data-t="lead"></p>
+    <ul class="jump">
+      <li><a href="#next" data-t="jumpNext"></a></li>
+      <li><a href="#history" data-t="jumpHistory"></a></li>
+    </ul>
+  </div>
+</div>
+
+<section class="blk" id="next" aria-labelledby="h-next"><div class="wrap">
+  <h2 id="h-next" data-t="n.h"></h2>
+  <p class="intro" data-t="n.intro"></p>
+
+  <h3 class="grp" data-t="a.h"></h3>
+  <p class="grp-note" data-t="a.note"></p>
+  <ol class="plan">
+    <li class="main"><span class="bd main" data-t="a.main"></span><p data-h="a.1"></p></li>
+    <li><p data-h="a.2"></p></li>
+    <li><p data-h="a.3"></p></li>
+    <li><p data-h="a.4"></p></li>
+    <li><p data-h="a.5"></p></li>
+    <li><p data-h="a.6"></p></li>
+    <li><p data-h="a.7"></p></li>
+    <li><p data-h="a.8"></p></li>
+    <li><p data-h="a.9"></p></li>
+  </ol>
+
+  <h3 class="grp" data-t="b.h"></h3>
+  <p class="grp-note" data-t="b.note"></p>
+  <ul class="ideas">
+    <li><p data-h="b.1"></p></li>
+    <li><p data-h="b.2"></p></li>
+    <li><p data-h="b.3"></p></li>
+    <li><p data-h="b.4"></p></li>
+  </ul>
+</div></section>
+
+<section class="blk alt" id="history" aria-labelledby="h-history"><div class="wrap">
+  <h2 id="h-history" data-t="v.h"></h2>
+  <p class="intro" data-t="v.intro"></p>
+
+  <ol class="tl">
+    <li>
+      <div class="card">
+        <span class="bd idea" data-t="m.badge"></span>
+        <h3 data-t="m.h"></h3>
+        <p class="when" data-t="m.when"></p>
+        <ul>
+          <li data-h="m.1"></li>
+          <li data-h="m.2"></li>
+          <li data-h="m.3"></li>
+          <li data-h="m.4"></li>
+          <li data-h="m.5"></li>
+        </ul>
+      </div>
+    </li>
+    <li class="rel">
+      <div class="card">
+        <span class="bd rel" data-t="r.badge"></span>
+        <h3 data-t="r.h"></h3>
+        <p class="when"><time datetime="2026-12-20" data-t="r.date"></time></p>
+        <p class="t" data-t="r.intro"></p>
+        <ul>
+          <li data-t="r.1"></li>
+          <li data-t="r.2"></li>
+          <li data-t="r.3"></li>
+          <li data-t="r.4"></li>
+          <li data-t="r.5"></li>
+          <li data-t="r.6"></li>
+          <li data-t="r.7"></li>
+          <li data-t="r.8"></li>
+        </ul>
+        <div class="honest">
+          <p data-t="r.ok"></p>
+          <p data-t="r.no"></p>
+        </div>
+      </div>
+    </li>
+  </ol>
+
+  <ul class="links">
+    <li><a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria/releases"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span data-t="l.rel"></span></a></li>
+    <li><a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md"><svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg><span data-t="l.log"></span></a></li>
+  </ul>
+</div></section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p data-t="f.license"></p>
+    <p data-t="f.indep"></p>
+    <p data-t="f.privacy"></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* All texts. Greek: plain literal short sentences, no dash, no hedging words. Names of tabs, files and settings stay as in the program. */
+  var T = {
+    en: {
+      title: "Synedria: roadmap and releases",
+      skip: "Skip to the content",
+      back: "Back to the site", backAria: "Synedria, back to the site", langLabel: "Language",
+      kick: "Roadmap",
+      h1: "Roadmap and releases",
+      lead: "What we plan for Synedria, and what each release brought.",
+      jumpNext: "What we plan", jumpHistory: "Version history",
+
+      "n.h": "What we plan",
+      "n.intro": "This is the plan, not a promise. Order and content can change.",
+      "a.h": "Planned for version 1.0",
+      "a.note": "The main goal is first.",
+      "a.main": "Main goal",
+      "a.1": "A Mac version of the Synedria window, so a person with a MacBook can use it. Today the window runs only on Windows.",
+      "a.2": "Move conversations from Mac to Mac, for example from a MacBook to a Mac mini server. Today there is a Terminal script from Mac to PC (<code>export-for-windows.py</code>) that is tested only with automatic tests.",
+      "a.3": "Move conversations from the server back to a computer, with a window.",
+      "a.4": "A field in the page for the folder that holds your projects, instead of editing <code>config.json</code> by hand.",
+      "a.5": "A warning about <code>cleanupPeriodDays</code> (30 days by default) on the server, because Claude Code can delete old conversations after that time.",
+      "a.6": "A read-only check program for a Mac server. It shows what is fine and what is not: sleep, restart after a power cut, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, wallpaper.",
+      "a.7": "Presence check for Mac. Today it is a PowerShell program and runs only on Windows.",
+      "a.8": "A \"Compatibility\" note: which Claude Code version was tested.",
+      "a.9": "Tests on a clean PC, on a Windows laptop, on a MacBook and on a Mac mini.",
+      "b.h": "Ideas, not decided yet",
+      "b.note": "Nothing here is decided. We do not promise any of it.",
+      "b.1": "Install the conversation server on the Mac mini from the program, with a test run and an undo button.",
+      "b.2": "A board page that shows all conversations of the server and which ones wait for you.",
+      "b.3": "Code signing for the Windows program, so Windows does not show a warning.",
+      "b.4": "Ready-made scripts for the server tools we use (alerts, backup, UPS), only for what we have tested.",
+
+      "v.h": "Version history",
+      "v.intro": "Newest first.",
+      "m.badge": "Not in a ZIP yet",
+      "m.h": "On main, after 0.9.0",
+      "m.when": "Changes in the code on GitHub. The 0.9.0 ZIP does not have them.",
+      "m.1": "New website with 15 languages (20 Dec 2026). New layout with alternating sections (21 Dec 2026).",
+      "m.2": "A \"If you have a Mac\" section in the README and a \"Which Mac\" note in the Mac server guide (20 Dec 2026).",
+      "m.3": "Remote access with Tailscale added to the Mac mini block of the website and the README (21 Dec 2026).",
+      "m.4": "A <a href=\"../presentation/\">presentation page</a> with 11 slides, in English and Greek (21 Dec 2026).",
+      "m.5": "Python and JavaScript tests run on Linux in GitHub Actions. Newer GitHub Actions, Dependabot for actions and a <code>SECURITY.md</code> file (20 Dec 2026).",
+      "r.badge": "First public release",
+      "r.h": "0.9.0 preview",
+      "r.date": "20 Dec 2026",
+      "r.intro": "The first public release. This is what it does:",
+      "r.1": "Six tabs: Status, Sessions, Server, Presence, Move history, Guide.",
+      "r.2": "It moves conversations, with their whole history, from a Windows PC to a Mac server over SSH.",
+      "r.3": "A test import first. A SHA-256 check on every file. A backup before every change.",
+      "r.4": "It never deletes conversations.",
+      "r.5": "A presence check with 4 hooks.",
+      "r.6": "15 languages. English and Greek are checked by a person.",
+      "r.7": "MIT license.",
+      "r.8": "A guide to run a Mac mini as a server.",
+      "r.ok": "Tested in real use: 104 conversations from a Windows 11 PC to a Mac mini; send and take between 2 PCs; presence between 2 PCs.",
+      "r.no": "Not tested yet: a clean PC that never had Synedria.",
+      "l.rel": "All releases on GitHub",
+      "l.log": "Changelog (CHANGELOG.md)",
+
+      "f.license": "MIT license. Copyright (c) 2026 Dimitris Papalexiou.",
+      "f.indep": "Independent program, not made by or affiliated with Anthropic.",
+      "f.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser."
+    },
+    el: {
+      title: "Synedria: σχέδιο και εκδόσεις",
+      skip: "Μετάβαση στο περιεχόμενο",
+      back: "Πίσω στο site", backAria: "Synedria, πίσω στο site", langLabel: "Γλώσσα",
+      kick: "Σχέδιο",
+      h1: "Σχέδιο και εκδόσεις",
+      lead: "Τι σχεδιάζουμε για το Synedria και τι έφερε κάθε έκδοση.",
+      jumpNext: "Τι σχεδιάζουμε", jumpHistory: "Ιστορικό εκδόσεων",
+
+      "n.h": "Τι σχεδιάζουμε",
+      "n.intro": "Αυτό είναι το σχέδιο, όχι υπόσχεση. Η σειρά και το περιεχόμενο δεν είναι οριστικά.",
+      "a.h": "Σχεδιάζεται για την έκδοση 1.0",
+      "a.note": "Πρώτα ο κύριος στόχος.",
+      "a.main": "Κύριος στόχος",
+      "a.1": "Μια έκδοση του παραθύρου του Synedria για Mac, ώστε να τη χρησιμοποιεί όποιος έχει MacBook. Σήμερα το παράθυρο τρέχει μόνο σε Windows.",
+      "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Σήμερα υπάρχει ένα script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
+      "a.3": "Μεταφορά συνομιλιών από τον server πίσω σε έναν υπολογιστή, με παράθυρο.",
+      "a.4": "Ένα πεδίο στη σελίδα για τον φάκελο που έχει τα project σου, αντί να αλλάζεις το <code>config.json</code> με το χέρι.",
+      "a.5": "Προειδοποίηση για το <code>cleanupPeriodDays</code> (30 ημέρες από προεπιλογή) στον server, επειδή το Claude Code σβήνει τις παλιές συνομιλίες μετά από αυτό το διάστημα.",
+      "a.6": "Πρόγραμμα ελέγχου, μόνο για ανάγνωση, για έναν Mac server. Δείχνει τι είναι σωστό και τι όχι: αναστολή λειτουργίας, επανεκκίνηση μετά από διακοπή ρεύματος, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, ταπετσαρία.",
+      "a.7": "Έλεγχος παρουσίας για Mac. Σήμερα είναι πρόγραμμα PowerShell και τρέχει μόνο σε Windows.",
+      "a.8": "Μια σημείωση «Συμβατότητα»: ποια έκδοση του Claude Code δοκιμάστηκε.",
+      "a.9": "Δοκιμές σε καθαρό PC, σε laptop με Windows, σε MacBook και σε Mac mini.",
+      "b.h": "Ιδέες, δεν έχουν αποφασιστεί ακόμα",
+      "b.note": "Τίποτα εδώ δεν έχει αποφασιστεί. Δεν υποσχόμαστε τίποτα από αυτά.",
+      "b.1": "Εγκατάσταση του server συνομιλιών στον Mac mini μέσα από το πρόγραμμα, με δοκιμαστική εκτέλεση και κουμπί αναίρεσης.",
+      "b.2": "Μια σελίδα-πίνακας που δείχνει όλες τις συνομιλίες του server και ποιες περιμένουν εσένα.",
+      "b.3": "Υπογραφή κώδικα για το πρόγραμμα των Windows, ώστε τα Windows να μη δείχνουν προειδοποίηση.",
+      "b.4": "Έτοιμα scripts για τα εργαλεία του server που χρησιμοποιούμε (ειδοποιήσεις, αντίγραφο, UPS), μόνο για ό,τι έχουμε δοκιμάσει.",
+
+      "v.h": "Ιστορικό εκδόσεων",
+      "v.intro": "Πρώτη η πιο πρόσφατη.",
+      "m.badge": "Δεν είναι ακόμα σε ZIP",
+      "m.h": "Στο main, μετά την 0.9.0",
+      "m.when": "Αλλαγές στον κώδικα στο GitHub. Το ZIP της 0.9.0 δεν τις έχει.",
+      "m.1": "Νέο site σε 15 γλώσσες (20 Δεκεμβρίου 2026). Νέα διάταξη με εναλλασσόμενες ενότητες (21 Δεκεμβρίου 2026).",
+      "m.2": "Ενότητα «Αν έχεις Mac» στο README και σημείωση «Which Mac» στον οδηγό Mac server (20 Δεκεμβρίου 2026).",
+      "m.3": "Απομακρυσμένη πρόσβαση με Tailscale, στο μπλοκ του Mac mini στο site και στο README (21 Δεκεμβρίου 2026).",
+      "m.4": "Μια <a href=\"../presentation/\">σελίδα παρουσίασης</a> με 11 διαφάνειες, στα αγγλικά και στα ελληνικά (21 Δεκεμβρίου 2026).",
+      "m.5": "Τα τεστ Python και JavaScript τρέχουν σε Linux στο GitHub Actions. Νεότερα GitHub Actions, Dependabot για τα actions και αρχείο <code>SECURITY.md</code> (20 Δεκεμβρίου 2026).",
+      "r.badge": "Πρώτη δημόσια έκδοση",
+      "r.h": "0.9.0 preview",
+      "r.date": "20 Δεκεμβρίου 2026",
+      "r.intro": "Η πρώτη δημόσια έκδοση. Αυτά κάνει:",
+      "r.1": "Έξι καρτέλες: Κατάσταση, Συνεδρίες, Server, Παρουσία, Μεταφορά ιστορικού, Οδηγός.",
+      "r.2": "Μεταφέρει συνομιλίες, με όλο το ιστορικό τους, από PC με Windows σε Mac server μέσω SSH.",
+      "r.3": "Πρώτα δοκιμαστική εισαγωγή. Έλεγχος SHA-256 σε κάθε αρχείο. Αντίγραφο πριν από κάθε αλλαγή.",
+      "r.4": "Δεν σβήνει ποτέ συνομιλίες.",
+      "r.5": "Έλεγχος παρουσίας με 4 hook.",
+      "r.6": "15 γλώσσες. Τα αγγλικά και τα ελληνικά τα έχει ελέγξει άνθρωπος.",
+      "r.7": "Άδεια MIT.",
+      "r.8": "Οδηγός για να τρέχεις έναν Mac mini ως server.",
+      "r.ok": "Ελέγχθηκε στην πράξη: 104 συνομιλίες από PC με Windows 11 σε Mac mini, αποστολή και λήψη ανάμεσα σε 2 PC, παρουσία ανάμεσα σε 2 PC.",
+      "r.no": "Δεν ελέγχθηκε ακόμα: καθαρό PC που δεν είχε ποτέ Synedria.",
+      "l.rel": "Όλες οι εκδόσεις στο GitHub",
+      "l.log": "Αρχείο αλλαγών (CHANGELOG.md, στα αγγλικά)",
+
+      "f.license": "Άδεια MIT. Copyright (c) 2026 Dimitris Papalexiou.",
+      "f.indep": "Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.",
+      "f.privacy": "Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου."
+    }
+  };
+
+  var root = document.documentElement;
+
+  function pickLang() {
+    var s = null;
+    try { s = localStorage.getItem("synedria-lang"); } catch (e) {}
+    if (s === "en" || s === "el") return s;
+    var n = String(navigator.language || "").toLowerCase();
+    return n.indexOf("el") === 0 ? "el" : "en";
+  }
+
+  function render(code) {
+    var d = T[code];
+    root.setAttribute("lang", code);
+    document.title = d.title;
+    [].forEach.call(document.querySelectorAll("[data-t]"), function (el) { var v = d[el.getAttribute("data-t")]; if (v != null) el.textContent = v; });
+    [].forEach.call(document.querySelectorAll("[data-h]"), function (el) { var v = d[el.getAttribute("data-h")]; if (v != null) el.innerHTML = v; });
+    [].forEach.call(document.querySelectorAll("[data-a]"), function (el) {
+      el.getAttribute("data-a").split(";").forEach(function (p) { var a = p.split(":"); if (d[a[1]] != null) el.setAttribute(a[0], d[a[1]]); });
+    });
+    [].forEach.call(document.querySelectorAll("#langsw button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === code ? "true" : "false"); });
+  }
+
+  /* language switch: saved only when the person clicks */
+  [].forEach.call(document.querySelectorAll("#langsw button"), function (b) {
+    b.addEventListener("click", function () {
+      var c = b.getAttribute("data-lang");
+      try { localStorage.setItem("synedria-lang", c); } catch (e) {}
+      render(c);
+    });
+  });
+
+  render(pickLang());
+})();
+</script>
+</body>
+</html>

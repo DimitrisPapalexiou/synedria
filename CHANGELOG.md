@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to Synedria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The versions are preview versions until 1.0.
+
+## Unreleased
+
+Changes on `main` after 0.9.0. They are not in a ZIP yet.
+
+### Added
+
+- New website with 15 languages (2026-12-20). New layout with alternating sections (2026-12-21).
+- "If you have a Mac" section in the README and a "Which Mac" note in the Mac server guide (2026-12-20).
+- Remote access with Tailscale, as a fifth item of the Mac mini block on the website and in the README (2026-12-21).
+- Presentation page with 11 slides, in English and Greek, at `/presentation/` on the website (2026-12-21).
+- Python and JavaScript tests run on Linux in GitHub Actions (2026-12-20).
+- `SECURITY.md` and Dependabot for GitHub Actions (2026-12-20).
+
+### Changed
+
+- Newer GitHub Actions (Node 24) (2026-12-20).
+
+## 0.9.0 preview, 2026-12-20
+
+The first public release.
+
+### Added
+
+- Six tabs: Status, Sessions, Server, Presence, Move history, Guide.
+- Moves conversations, with their whole history, from a Windows PC to a Mac server over SSH.
+- Test import first, SHA-256 check on every file, backup before every change.
+- Never deletes conversations.
+- Presence check with 4 hooks in Claude Code.
+- 15 languages. English and Greek are checked by a person, the other 13 are machine translations.
+- MIT license.
+- Mac mini server guide (`docs/MAC-SERVER-GUIDE.md`).
+
+### Tested
+
+- Tested in real use: 104 conversations from a Windows 11 PC to a Mac mini; send and take between 2 PCs; presence between 2 PCs.
+- Not tested yet: a clean PC that never had Synedria.
+
+## Plans
+
+What we plan for version 1.0 and what is only an idea is on the website: <https://synedria.dev/roadmap/>. It is a plan, not a promise. There are no dates.
