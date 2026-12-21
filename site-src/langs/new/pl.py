@@ -36,7 +36,7 @@ N = {
 "get.h2": "Przenieś swoją pierwszą konwersację już dziś.",
 "get.p1": "Windows 10 lub 11. Bezpłatna, licencja MIT.",
 "get.p2": "Za pierwszym razem Windows pokazuje ostrzeżenie, bo nie ma płatnego certyfikatu podpisu. Cztery kroki, jeden raz.",
-"get.how": "Jak otworzyć (4 kroki)",
+"get.how": "Jak mam to zainstalować (4 kroki)",
 "footer.privacy": "Ta strona nie ma ciasteczek, trackerów ani zewnętrznych żądań. Zapisuje tylko Twój język w przeglądarce.",
 "footer.langs": "Angielski i grecki sprawdził człowiek. Pozostałe 13 języków to tłumaczenie maszynowe.",
 "get.mac": "Aplikacja działa w systemie Windows. Mac działa jako serwer, który odbiera Twoje konwersacje. Aplikacji na Maca jeszcze nie ma. To główny cel wersji 1.0.",

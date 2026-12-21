@@ -36,7 +36,7 @@ N = {
 "get.h2": "Verplaats vandaag uw eerste gesprek.",
 "get.p1": "Windows 10 of 11. Gratis, MIT-licentie.",
 "get.p2": "De eerste keer toont Windows een waarschuwing, omdat er geen betaald ondertekeningscertificaat is. Vier stappen, één keer.",
-"get.how": "Zo opent u het (4 stappen)",
+"get.how": "Hoe installeer ik het (4 stappen)",
 "footer.privacy": "Deze pagina heeft geen cookies, geen trackers en geen externe verzoeken. Ze bewaart alleen uw taal in uw browser.",
 "footer.langs": "Engels en Grieks zijn door een mens nagekeken. De andere 13 talen zijn automatisch vertaald.",
 "get.mac": "De app draait op Windows. Een Mac werkt als de server die uw gesprekken ontvangt. Er is nog geen Mac-app. Dit is het hoofddoel van versie 1.0.",

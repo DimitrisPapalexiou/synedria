@@ -36,7 +36,7 @@ N = {
 "get.h2": "İlk konuşmanızı bugün taşıyın.",
 "get.p1": "Windows 10 veya 11. Ücretsiz, MIT lisansı.",
 "get.p2": "İlk seferde Windows bir uyarı gösterir, çünkü ücretli bir imza sertifikası yoktur. Dört adım, bir kez.",
-"get.how": "Nasıl açılır (4 adım)",
+"get.how": "Nasıl kurarım (4 adım)",
 "footer.privacy": "Bu sayfada çerez, izleyici ve dış istek yoktur. Tarayıcınızda yalnızca dilinizi kaydeder.",
 "footer.langs": "İngilizce ve Yunanca bir insan tarafından gözden geçirildi. Diğer 13 dil makine çevirisidir.",
 "get.mac": "Uygulama Windows'ta çalışır. Bir Mac, konuşmalarınızı alan sunucu olarak çalışır. Mac için henüz bir uygulama yoktur. Bu, 1.0 sürümünün ana hedefidir.",

@@ -36,7 +36,7 @@ N = {
 "get.h2": "Déplacez votre première conversation aujourd'hui.",
 "get.p1": "Windows 10 ou 11. Gratuit, licence MIT.",
 "get.p2": "La première fois, Windows affiche un avertissement, car il n'y a pas de certificat de signature payant. Quatre étapes, une seule fois.",
-"get.how": "Comment l'ouvrir (4 étapes)",
+"get.how": "Comment faire l'installation (4 étapes)",
 "footer.privacy": "Cette page n'a ni cookies, ni traqueurs, ni requêtes externes. Elle enregistre uniquement votre langue dans votre navigateur.",
 "footer.langs": "L'anglais et le grec sont relus par une personne. Les 13 autres langues sont traduites automatiquement.",
 "get.mac": "L'application fonctionne sous Windows. Un Mac sert de serveur qui reçoit vos conversations. Il n'existe pas encore d'application pour Mac. C'est l'objectif principal de la version 1.0.",

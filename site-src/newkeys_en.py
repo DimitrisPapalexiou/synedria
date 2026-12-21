@@ -36,7 +36,7 @@ N = {
 "get.h2": "Move your first conversation today.",
 "get.p1": "Windows 10 or 11. Free, MIT license.",
 "get.p2": "The first time, Windows shows a warning, because there is no paid signing certificate. Four steps, once.",
-"get.how": "How to open it (4 steps)",
+"get.how": "How do I install it (4 steps)",
 "footer.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser.",
 "footer.langs": "English and Greek are reviewed by a person. The other 13 languages are machine translated.",
 "get.mac": "The app runs on Windows. A Mac works as the server that receives your conversations. A Mac app does not exist yet. It is the main goal of version 1.0.",

@@ -36,7 +36,7 @@ N = {
 "get.h2": "Pindahkan percakapan pertama Anda hari ini.",
 "get.p1": "Windows 10 atau 11. Gratis, lisensi MIT.",
 "get.p2": "Pertama kali, Windows menampilkan peringatan karena tidak ada sertifikat penandatanganan berbayar. Empat langkah, sekali saja.",
-"get.how": "Cara membukanya (4 langkah)",
+"get.how": "Bagaimana cara menginstalnya (4 langkah)",
 "footer.privacy": "Halaman ini tidak memakai cookie, pelacak, atau permintaan eksternal. Halaman ini hanya menyimpan bahasa Anda di browser.",
 "footer.langs": "Bahasa Inggris dan Yunani ditinjau oleh manusia. 13 bahasa lainnya diterjemahkan mesin.",
 "get.mac": "Aplikasi ini berjalan di Windows. Sebuah Mac berfungsi sebagai server yang menerima percakapan Anda. Aplikasi untuk Mac belum ada. Itu adalah tujuan utama versi 1.0.",
