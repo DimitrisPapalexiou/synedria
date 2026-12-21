@@ -39,21 +39,22 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 
 /* header */
 .top { position: sticky; top: 0; z-index: 30; background: linear-gradient(90deg, rgba(9, 22, 56, .96), rgba(9, 28, 46, .96)); backdrop-filter: blur(8px); border-bottom: 0; }
-.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--blue), var(--green)); }
 .top .wrap { display: flex; align-items: center; gap: .5rem; min-height: 4rem; }
 .top .wrap > * { flex-shrink: 0; white-space: nowrap; }
 .brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); text-decoration: none; font: 500 1.4rem var(--mono); letter-spacing: -.01em; }
-.ver { font: .72rem var(--mono); color: var(--green-t); border: 1px solid #2b3a5a; border-radius: 99px; padding: .15rem .55rem; margin: 0 0 0 .2rem; background: rgba(16, 22, 29, .6); }
 .nav { display: flex; gap: .15rem; margin: 0 0 0 1rem; }
-.top.fit1 .ver, .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
+.top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
 .nav a { color: var(--mute); text-decoration: none; font-size: .92rem; padding: .45rem .6rem; border-radius: 8px; transition: color .15s, background-color .15s; }
 .nav a:hover { color: #fff; background: rgba(61, 116, 255, .18); }
 .brand svg { width: 2.45rem; height: 2.45rem; display: block; }
 .hbtn { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .75rem; font: inherit; font-size: .9rem; color: var(--text); background: transparent; border: 1px solid #2b3a5a; border-radius: 9px; text-decoration: none; cursor: pointer; }
 .hbtn { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s; }
 .hbtn:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); color: #fff; }
-.hbtn.pri { background: var(--green); border-color: var(--green); color: var(--btn-ink); font-weight: 600; }
-.hbtn.pri:hover { background: #3be38a; border-color: #3be38a; color: var(--btn-ink); box-shadow: 0 0 0 3px rgba(31, 191, 106, .3), 0 8px 20px rgba(31, 191, 106, .4); transform: translateY(-1px); }
+.hbtn.pri { padding: 0 1rem; background: var(--blue-t); border-color: var(--blue-t); color: #0a1430; font-weight: 600; }
+.hbtn.pri .ic { width: 1.05rem; height: 1.05rem; }
+.hbtn.pri:hover { background: var(--green-t); border-color: var(--green-t); color: var(--btn-ink); box-shadow: 0 0 0 3px rgba(31, 191, 106, .28), 0 8px 20px rgba(31, 191, 106, .35); transform: translateY(-1px); }
+.hbtn.pri:focus-visible { background: var(--green-t); border-color: var(--green-t); color: var(--btn-ink); outline: 2px solid var(--text); outline-offset: 3px; }
 .lang { position: relative; margin-left: auto; }
 .lang summary { list-style: none; }
 .lang summary::-webkit-details-marker { display: none; }
@@ -163,41 +164,47 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
 
-footer { position: relative; background: var(--bg2); color: var(--mute); font-size: .92rem; }
-footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
+footer { position: relative; overflow: hidden; color: var(--mute); font-size: .92rem; background: radial-gradient(700px 300px at 0% 0%, rgba(61, 116, 255, .13), transparent 70%), radial-gradient(700px 300px at 100% 0%, rgba(31, 191, 106, .09), transparent 70%), var(--bg); }
+footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--blue), var(--green)); }
 footer p { margin: 0; }
 footer a { color: var(--mute); text-decoration: none; }
 footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.fmain { padding: 3.5rem 0 2.2rem; background: radial-gradient(640px 260px at 0% 0%, rgba(61, 116, 255, .12), transparent 70%), radial-gradient(640px 260px at 100% 0%, rgba(31, 191, 106, .08), transparent 70%); }
-.fgrid { display: grid; grid-template-columns: minmax(0, 2.3fr) repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+.fmain { padding: 3.6rem 0 0; }
+.fgrid { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
 .fbrand { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; }
 .fbrand .fname { display: inline-flex; align-items: center; gap: .75rem; font: 500 1.85rem var(--mono); letter-spacing: -.01em; color: var(--text); }
 .fbrand .fname:hover { text-decoration: none; color: #fff; }
 .fbrand .fname svg { width: 3rem; height: 3rem; flex: none; }
-.fbrand .ftag { font-size: 1.02rem; line-height: 1.45; color: var(--text); max-width: 22ch; }
+.fbrand .ftag { font-size: 1.02rem; line-height: 1.45; color: var(--text); max-width: 20ch; }
 footer a.fmit { display: inline-flex; align-items: center; gap: .5rem; margin-top: .2rem; padding: .3rem .8rem .3rem .35rem; font-size: .84rem; line-height: 1.35; color: var(--text); background: rgba(31, 191, 106, .08); border: 1px solid rgba(31, 191, 106, .45); border-radius: 99px; }
 footer a.fmit:hover { background: rgba(31, 191, 106, .16); border-color: var(--green-t); text-decoration: none; }
 .fmit b { font: 600 .72rem var(--mono); letter-spacing: .04em; color: var(--btn-ink); background: var(--green-t); border-radius: 99px; padding: .12rem .5rem; flex: none; }
 .fcol h3 { margin: .35rem 0 .9rem; font: 600 .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
 .fcol ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
-.flangs { margin-top: 2.6rem; padding-top: 1.8rem; border-top: 1px solid var(--line); }
-.flangs h3 { margin: 0 0 .9rem; font: 600 .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
-ul.langs { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .15rem .5rem; }
-ul.langs a { display: flex; align-items: center; gap: .45rem; font-size: .86rem; color: var(--mute); padding: .35rem .4rem; border-radius: 7px; }
+.fbot { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem 2rem; margin-top: 2.8rem; padding-top: 1.4rem; border-top: 1px solid var(--line); font-size: .84rem; }
+.fsmall { display: grid; gap: .35rem; max-width: 60ch; }
+.fsmall .fcopy { color: var(--text); }
+.fver { font: .76rem var(--mono); color: var(--green-t); border: 1px solid #24403a; border-radius: 99px; padding: .05rem .45rem; margin-left: .35rem; }
+.fsmall .fpriv { font-size: .8rem; }
+.flang { flex: none; position: relative; }
+.flang summary { list-style: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid #2b3a5a; border-radius: 9px; color: var(--text); background: rgba(16, 22, 29, .6); cursor: pointer; font-size: .88rem; }
+.flang summary::-webkit-details-marker { display: none; }
+.flang summary:hover, .flang[open] summary { border-color: var(--blue-t); }
+.flang summary .ic { width: 1rem; height: 1rem; }
+.flang[open] summary .chev { transform: rotate(180deg); }
+ul.langs { list-style: none; margin: .6rem 0 0; padding: .4rem; width: 31rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .1rem .4rem; background: var(--bg2); border: 1px solid #2b3a5a; border-radius: 12px; }
+ul.langs a { display: flex; align-items: center; gap: .45rem; font-size: .86rem; color: var(--mute); padding: .4rem .5rem; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ul.langs a:hover { color: var(--text); background: rgba(255, 255, 255, .05); text-decoration: none; }
 ul.langs a[aria-current="true"] { color: var(--green-t); background: rgba(31, 191, 106, .1); }
 ul.langs a.human { color: var(--text); }
 ul.langs a .flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
 ul.langs a .ic { display: none; }
-.flangs .note { margin-top: .9rem; font-size: .85rem; }
-.fbar { border-top: 1px solid var(--line); background: var(--bg); padding: 1.2rem 0 1.8rem; font-size: .82rem; }
-.fbar .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem 2rem; }
-.fbar .fcopy { grid-column: 1 / -1; color: var(--text); }
+.flang .note { margin-top: .6rem; width: 31rem; font-size: .78rem; }
+.fwm { margin: 1.6rem 0 -.18em; font: 600 min(19vw, 12.5rem)/1 var(--mono); letter-spacing: -.045em; text-align: center; white-space: nowrap; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .22; -webkit-mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); user-select: none; pointer-events: none; }
 
 @media (max-width: 960px) {
   .fgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fbrand { grid-column: 1 / -1; margin-bottom: .6rem; }
-  ul.langs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .steps { grid-template-columns: 1fr; }
   .nav { display: none; }
   .split { display: block; }
@@ -205,17 +212,18 @@ ul.langs a .ic { display: none; }
   .blk { padding: 3.5rem 0; }
 }
 @media (max-width: 600px) {
-  ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fmain { padding-top: 2.6rem; }
+  .fcol li a { display: block; padding: .4rem 0; }
+  .fcol ul { gap: 0; }
+  .fmain { padding-top: 2.8rem; }
   .fbrand .fname { font-size: 1.6rem; }
   .fbrand .fname svg { width: 2.6rem; height: 2.6rem; }
-  .fbar .wrap { grid-template-columns: 1fr; }
-  .ver { display: none; }
+  .fbot { flex-direction: column-reverse; }
+  ul.langs, .flang .note { width: auto; }
+  ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body { font-size: 17px; }
   .checks { grid-template-columns: 1fr; }
-  .hbtn.dl { display: none; }
-  .hbtn.sl { display: none; }
+  .hbtn.pri { padding: 0 .8rem; }
   .brand { font-size: 1.25rem; }
   .brand svg { width: 2.2rem; height: 2.2rem; }
   .lang summary .lname { display: none; }
@@ -223,7 +231,7 @@ ul.langs a .ic { display: none; }
   .hero .wrap { padding-top: 2.6rem; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
-@media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.gh { display: none; } }
+@media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 </head>
@@ -283,9 +291,7 @@ ul.langs a .ic { display: none; }
           <li><a href="?lang=id" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
       </ul>
     </details>
-    <a class="hbtn gh" href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a>
-    <a class="hbtn sl" href="presentation/" translate="no">Slides</a>
-    <a class="hbtn pri dl" href="#download" data-i18n="nav.download">Download</a>
+    <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.download">Download</span></a>
   </div>
 </header>
 <div class="mt" id="mt" hidden role="note"><div class="wrap"><span data-i18n="mt.note">This page is a machine translation.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" data-i18n="mt.link">Improve it</a></div></div>
@@ -456,9 +462,15 @@ ul.langs a .ic { display: none; }
         </ul>
       </nav>
     </div>
-    <div class="flangs">
-      <h3 translate="no">Language</h3>
-      <ul class="langs" id="lang-grid">
+    <div class="fbot">
+      <div class="fsmall">
+        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
+        <p data-i18n="footer.indep">Independent program, not made by or affiliated with Anthropic.</p>
+        <p class="fpriv"><span data-i18n="footer.privacy">This page has no cookies, no trackers and no external requests. It saves only your language in your browser.</span> <a href="flags/LICENSE" translate="no">flag-icons (MIT)</a></p>
+      </div>
+      <details class="flang">
+        <summary><img class="flag" id="flang-flag" src="flags/us.svg" alt="" width="20" height="15"><span data-i18n="lang.label">Language</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <ul class="langs" id="lang-grid">
       <li><a class="human" href="?lang=en" data-lang="en" lang="en" hreflang="en" aria-current="true"><img class="flag" src="flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
       <li><a class="human" href="?lang=el" data-lang="el" lang="el" hreflang="el"><img class="flag" src="flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
       <li><a href="?lang=es" data-lang="es" lang="es" hreflang="es"><img class="flag" src="flags/es.svg" alt="" width="20" height="15" loading="lazy"><span>Español</span></a></li>
@@ -474,15 +486,12 @@ ul.langs a .ic { display: none; }
       <li><a href="?lang=tr" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
       <li><a href="?lang=pl" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
       <li><a href="?lang=id" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
-      </ul>
-      <p class="note" data-i18n="footer.langs">English and Greek are reviewed by a person. The other 13 languages are machine translated.</p>
+        </ul>
+        <p class="note" data-i18n="footer.langs">English and Greek are reviewed by a person. The other 13 languages are machine translated.</p>
+      </details>
     </div>
   </div></div>
-  <div class="fbar"><div class="wrap">
-    <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou</p>
-    <p data-i18n="footer.indep">Independent program, not made by or affiliated with Anthropic.</p>
-    <p><span data-i18n="footer.privacy">This page has no cookies, no trackers and no external requests. It saves only your language in your browser.</span> <a href="flags/LICENSE" translate="no">flag-icons (MIT)</a></p>
-  </div></div>
+  <div class="fwm" aria-hidden="true" translate="no">synedria</div>
   <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
 </footer>
 <div class="sr" id="live" aria-live="polite"></div>
@@ -600,6 +609,7 @@ ul.langs a .ic { display: none; }
     current = code;
     root.setAttribute("lang", code);
     flagImg.src = "flags/" + FLAGS[code] + ".svg";
+    var fflag = document.getElementById("flang-flag"); if (fflag) fflag.src = flagImg.src;
     nameEl.textContent = NAMES[code];
     nameEl.setAttribute("lang", code);
     [].forEach.call(document.querySelectorAll("[data-lang]"), function (a) {
