@@ -161,17 +161,36 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
 
-footer { padding: 2.4rem 0 4rem; color: var(--mute); font-size: .9rem; }
-footer p { max-width: 70ch; margin: 0 0 .5rem; }
-footer ul.links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; list-style: none; padding: 0; margin: 1rem 0 0; }
-ul.langs { list-style: none; padding: 0; margin: 1.2rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem .5rem; }
-ul.langs a { display: inline-flex; align-items: center; gap: .45rem; font-size: .82rem; color: var(--mute); text-decoration: none; border: 1px solid var(--line); border-radius: 7px; padding: .25rem .55rem; }
-ul.langs a:hover { color: var(--text); border-color: var(--mute); }
-ul.langs a[aria-current="true"] { color: var(--green-t); border-color: var(--green); }
+footer { margin-top: 2rem; background: var(--bg2); border-top: 1px solid var(--line); color: var(--mute); font-size: .92rem; }
+footer p { margin: 0; }
+footer a { color: var(--mute); text-decoration: none; }
+footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.fmain { padding: 3rem 0 2.2rem; }
+.fgrid { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr); gap: 2rem 1.5rem; }
+.fbrand .fname { display: inline-flex; align-items: center; gap: .6rem; font: 700 1.25rem var(--mono); color: var(--text); }
+.fbrand .fname:hover { text-decoration: none; }
+.fbrand .fname svg { width: 2rem; height: 2rem; }
+.fbrand p { margin-top: .8rem; max-width: 26ch; }
+.fcol h3 { margin: 0 0 .8rem; font: 600 .78rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+.fcol ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.flangs { margin-top: 2.4rem; padding-top: 1.8rem; border-top: 1px solid var(--line); }
+.flangs h3 { margin: 0 0 .9rem; font: 600 .78rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+ul.langs { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .2rem 1rem; }
+ul.langs a { display: flex; align-items: center; gap: .6rem; font-size: .9rem; color: var(--mute); padding: .35rem .4rem; border-radius: 7px; }
+ul.langs a:hover { color: var(--text); background: rgba(255, 255, 255, .05); text-decoration: none; }
+ul.langs a[aria-current="true"] { color: var(--green-t); background: rgba(31, 191, 106, .1); }
 ul.langs a.human { color: var(--text); }
+ul.langs a .flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
 ul.langs a .ic { display: none; }
+.flangs .note { margin-top: .9rem; font-size: .85rem; }
+.fbar { border-top: 1px solid var(--line); background: var(--bg); padding: 1.3rem 0 2rem; font-size: .84rem; }
+.fbar .wrap { display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; }
+.fbar p { max-width: 62ch; }
 
 @media (max-width: 960px) {
+  .fgrid { grid-template-columns: repeat(2, 1fr); }
+  .fbrand { grid-column: 1 / -1; }
+  ul.langs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .steps { grid-template-columns: 1fr; }
   .nav { display: none; }
   .ver { margin-left: auto; }
@@ -180,6 +199,8 @@ ul.langs a .ic { display: none; }
   .blk { padding: 4rem 0; }
 }
 @media (max-width: 600px) {
+  ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fmain { padding-top: 2.2rem; }
   .ver { display: none; }
   .brand { margin-right: auto; }
   body { font-size: 17px; }
@@ -371,24 +392,60 @@ ul.langs a .ic { display: none; }
 </main>
 
 <footer>
-  <div class="wrap">
-    <p data-i18n="footer.license">{{footer.license}}</p>
+  <div class="fmain"><div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
+        <p data-i18n="footer.license">{{footer.license}}</p>
+      </div>
+      <nav class="fcol" aria-label="Project" translate="no">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">Download</a></li>
+          <li><a href="presentation/">Slides</a></li>
+          <li><a href="roadmap/">Roadmap</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Changelog</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Guides" translate="no">
+        <h3>Guides</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">Mac server guide</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria#readme">README</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Community" translate="no">
+        <h3>Community</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">Issues</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" translate="yes" data-i18n="langs.improve">{{langs.improve}}</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Source" translate="no">
+        <h3>Source</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE">MIT license</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CONTRIBUTING.md">Contributing</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="flangs">
+      <h3 translate="no">Language</h3>
+      <ul class="langs" id="lang-grid">
+@@LANGGRID@@
+      </ul>
+      <p class="note" data-i18n="footer.langs">{{footer.langs}}</p>
+    </div>
+  </div></div>
+  <div class="fbar"><div class="wrap">
     <p data-i18n="footer.indep">{{footer.indep}}</p>
     <p data-i18n="footer.privacy">{{footer.privacy}}</p>
-    <ul class="langs" id="lang-grid">
-@@LANGGRID@@
-    </ul>
-    <p style="margin-top:.8rem" data-i18n="footer.langs">{{footer.langs}}</p>
-    <ul class="links">
-      <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
-      <li><a href="presentation/">Slides</a></li>
-      <li><a href="roadmap/">Roadmap</a></li>
-      <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
-      <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" data-i18n="langs.improve">{{langs.improve}}</a></li>
-      <li><a href="flags/LICENSE">flag-icons (MIT)</a></li>
-    </ul>
-    <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
-  </div>
+    <p translate="no"><a href="flags/LICENSE">flag-icons (MIT)</a></p>
+  </div></div>
+  <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
 </footer>
 <div class="sr" id="live" aria-live="polite"></div>
 <span id="copied-msg" hidden data-i18n="copy.done">{{copy.done}}</span>
