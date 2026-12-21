@@ -130,6 +130,40 @@ class PushTransferBranches(unittest.TestCase):
         self.assertIn('not a git folder', r.stdout)
         self.assertNotIn('RESULT', r.stdout)
 
+    def test_root_is_required(self):
+        # There is no default folder any more (it used to be /c/dev): without --root the script stops.
+        env = dict(os.environ, TMP=self.tmp)
+        r = subprocess.run(['bash', SCRIPT, '--tag', 'transfer/test-1', 'proj'], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('--root is required', r.stderr)
+        self.assertNotIn('RESULT', r.stdout)
+        self.assertEqual(self.remote_refs(), {'refs/heads/main'})
+
+    def test_root_without_a_value_or_not_a_folder(self):
+        env = dict(os.environ, TMP=self.tmp)
+        r = subprocess.run(['bash', SCRIPT, '--tag', 'transfer/test-1', '--root'], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('--root needs a folder', r.stderr)
+        r = subprocess.run(['bash', SCRIPT, '--root', os.path.join(self.tmp, 'no-such-folder')],
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('--root is not a folder', r.stderr)
+
+    def test_root_of_the_disk_is_refused_with_its_own_message(self):
+        env = dict(os.environ, TMP=self.tmp)
+        for value in ('/', '//'):
+            r = subprocess.run(['bash', SCRIPT, '--root', value], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn('not the root of the disk', r.stderr)
+            self.assertNotIn('is required', r.stderr)
+
+    def test_big_file_is_skipped(self):
+        # A sparse file over 50 MB: the size must be read with the stat of this system (GNU or BSD).
+        with open(os.path.join(self.proj, 'big.bin'), 'wb') as f:
+            f.truncate(51000000)
+        out = self.run_script()
+        self.assertIn('skip big file (51000000 bytes): main/big.bin', out)
+
 
 if __name__ == '__main__':
     unittest.main()

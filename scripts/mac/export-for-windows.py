@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: ascii -*-
-"""Synedria "Export Mac -> Import Windows".
+"""Synedria "Export Mac -> Import Windows" (and Mac -> Mac).
 
 Packs every Claude Code conversation, the Claude Desktop records and the .env
-files of the projects of one Mac, so that another computer (a Windows PC) can
-take them. It is the Mac -> PC direction of scripts/windows/export-for-mac.ps1
+files of the projects of one Mac, so that another computer can take them: a
+Windows PC (default) or another Mac or a Mac server (--target-style posix).
+It is the Mac -> PC direction of scripts/windows/export-for-mac.ps1
 and makes a package in EXACTLY the same format ("synedria-migration",
-version 1), only with source pathStyle "posix" and target pathStyle "windows":
+version 1), with source pathStyle "posix" and target pathStyle "windows"
+(default) or "posix" (--target-style posix, target os "macos"):
 
   manifest.json
   projects/<history folder>/...          (original bytes)
@@ -19,6 +21,9 @@ version 1), only with source pathStyle "posix" and target pathStyle "windows":
     python3 scripts/mac/export-for-windows.py --execute --staging-only
   Real run (needs 7-Zip, "brew install sevenzip"; 7-Zip asks for the password):
     python3 scripts/mac/export-for-windows.py --execute
+  For another Mac (no Windows rules; the folder of the package, no archive):
+    python3 scripts/mac/export-for-windows.py --target-style posix \\
+        --target-home /Users/name --target-root /Users/name/dev --execute --staging-only
 
 Options (defaults in brackets):
   --source-root DIR        projects of this Mac [~/dev]
@@ -26,9 +31,17 @@ Options (defaults in brackets):
   --desktop-dir DIR        Claude Desktop data, repeatable [~/Library/Application
                            Support/Claude/claude-code-sessions and
                            ~/Library/Application Support/Claude-Data/*/claude-code-sessions]
-  --target-user NAME       user on the PC [the user name of this Mac]
-  --target-home PATH       home on the PC [C:\\Users\\<target-user>]
-  --target-root PATH       projects on the PC [C:\\dev]
+  --target-style STYLE     windows (default) or posix. posix = the target is a
+                           Mac: absolute paths with "/", none of the rules of
+                           Windows (names with a colon, a dot or a space at the
+                           end, con, aux ... are kept). Case is still not told
+                           apart (APFS), so names that differ only in case stop
+                           the export.
+  --target-user NAME       user on the target [the user name of this Mac]
+  --target-home PATH       home on the target [windows: C:\\Users\\<target-user>,
+                           posix: /Users/<target-user>]
+  --target-root PATH       projects on the target [windows: C:\\dev,
+                           posix: <target-home>/dev]
   --out-dir DIR            folder of the archive [~/dev/_transfer]
   --name-map NAME=WINNAME  target folder name of one project, repeatable
   --map-file FILE          JSON object {"mac name": "windows name"}; --name-map wins.
@@ -43,9 +56,14 @@ Options (defaults in brackets):
                            the two roots as Claude Code writes them in the
                            transcripts (default: the folders themselves). Only
                            needed for tests on another system.
+  --source-os OS           macos or linux: what the manifest says about
+                           this computer [detected]. Only for tests on another
+                           system (the importer compares paths without case only
+                           when the source is "macos").
 
 Without a map the target name of a project is the name of its git repository
-(from the origin URL), else its folder name. The receiver decides in the end:
+(from the origin URL), else its folder name. (Posix target: the importer
+keeps names as they are; it never changes the form of a Greek letter.) The receiver decides in the end:
 the importer can map every project again.
 
 What it reads: directory listings and sizes, the first part of each transcript
@@ -85,6 +103,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import uuid
 
 FORMAT_NAME = 'synedria-migration'
@@ -120,6 +139,7 @@ CWD_TEXT_RX = re.compile(r'"cwd":\s*"((?:[^"\\]|\\.)*)"')
 WIN_BAD_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 WIN_BAD_IN_NAME = re.compile(r'[<>:"|?*\x00-\x1f]')
 WIN_RESERVED = re.compile(r'^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?$', re.IGNORECASE)
+POSIX_BAD_CHARS = re.compile(r'[/\x00]')
 WIN_ABS = re.compile(r'^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+)')
 _LONE_SURROGATE = re.compile(r'[\ud800-\udfff]')
 
@@ -608,6 +628,24 @@ def valid_target_name(n):
     return True
 
 
+POSIX_RESERVED_NAMES = frozenset(['.claude', 'library'])
+
+
+def valid_posix_name(n):
+    """One folder name that a Mac can hold: not empty, not . or .., no slash, no NUL.
+
+    The names .claude and Library (any case) are refused too: a project must never go into
+    the folders where Claude keeps its own data.
+    """
+    if not n or not isinstance(n, str):
+        return False
+    if n in ('.', '..'):
+        return False
+    if n.casefold() in POSIX_RESERVED_NAMES:
+        return False
+    return not POSIX_BAD_CHARS.search(n)
+
+
 def bad_windows_name(part):
     return bool(WIN_BAD_IN_NAME.search(part)) or part.endswith('.') or part.endswith(' ') \
         or bool(WIN_RESERVED.match(part))
@@ -633,6 +671,37 @@ def join_target(base, rest):
     if base.endswith('\\'):
         return base + r
     return base + '\\' + r
+
+
+def join_posix(base, rest):
+    if not rest:
+        return base
+    r = rest.strip('/')
+    if not r:
+        return base
+    if base.endswith('/'):
+        return base + r
+    return base + '/' + r
+
+
+def case_key(path, posix):
+    """The key for "same name": Windows folds case; a posix target (APFS) also ignores the form of a letter."""
+    if posix:
+        return unicodedata.normalize('NFC', path).casefold()
+    return path.lower()
+
+
+def first_path_collision(paths, posix):
+    """The first two paths that are one path for the target (case, and for a Mac the form of a letter), or None.
+
+    The paths are sorted by the same key before they are compared, so that paths which are far apart in the
+    plain order ('m/B', 'm/a', 'm/b') are still found.
+    """
+    keyed = sorted(paths, key=lambda x: (case_key(x, posix), x))
+    for i in range(1, len(keyed)):
+        if case_key(keyed[i], posix) == case_key(keyed[i - 1], posix):
+            return keyed[i - 1], keyed[i]
+    return None
 
 
 def is_mapped(value, froms, fold=False):
@@ -1028,7 +1097,8 @@ class DeskRec(object):
 
 def build_parser():
     p = _Parser(prog='export-for-windows.py', add_help=True,
-                description='Synedria: pack the Claude Code conversations of this Mac for a Windows PC. '
+                description='Synedria: pack the Claude Code conversations of this Mac for a Windows PC '
+                            '(or, with --target-style posix, for another Mac). '
                             'Default is a dry run that writes nothing.')
     p.add_argument('--source-root', default='~/dev')
     p.add_argument('--source-root-as', default='')
@@ -1040,7 +1110,9 @@ def build_parser():
     p.add_argument('--source-computer', default='')
     p.add_argument('--target-user', default=getpass.getuser())
     p.add_argument('--target-home', default='')
-    p.add_argument('--target-root', default='C:\\dev')
+    p.add_argument('--target-root', default=None)
+    p.add_argument('--target-style', choices=('windows', 'posix'), default='windows')
+    p.add_argument('--source-os', choices=('macos', 'linux'), default=None)
     p.add_argument('--out-dir', default='~/dev/_transfer')
     p.add_argument('--name-map', action='append', default=[], metavar='NAME=WINDOWSNAME')
     p.add_argument('--map-file', default='')
@@ -1150,16 +1222,37 @@ class Run(object):
             except Exception:
                 source_user = os.environ.get('USER', '')
         source_computer = args.source_computer or re.sub(r'\.local$', '', platform.node() or '')
-        source_os = _source_os()
+        source_os = args.source_os or _source_os()
+        posix = (args.target_style == 'posix')
+        join_t = join_posix if posix else join_target
 
         target_user = (args.target_user or '').strip()
-        if not target_user or WIN_BAD_CHARS.search(target_user):
+        if not target_user or (POSIX_BAD_CHARS if posix else WIN_BAD_CHARS).search(target_user) \
+                or (posix and target_user in ('.', '..')):
             raise Stop(EXIT_INPUT, '--target-user is empty or not a valid user name: ' + target_user)
-        target_home = normalize_win(args.target_home or ('C:\\Users\\' + target_user))
-        target_root = normalize_win(args.target_root)
-        if not WIN_ABS.match(target_home) or not WIN_ABS.match(target_root):
-            raise Stop(EXIT_INPUT, '--target-home and --target-root must be absolute Windows paths '
-                                   '(for example C:\\dev).')
+        if posix:
+            target_home = posix_trim(args.target_home or ('/Users/' + target_user))
+            if args.target_root is not None:
+                target_root = posix_trim(args.target_root)
+            else:
+                target_root = posix_trim(posix_join(target_home, 'dev'))
+            for opt, val in (('--target-home', target_home), ('--target-root', target_root)):
+                parts = val.split('/')[1:] if val != '/' else []
+                if (not val.startswith('/') or '\\' in val or '\x00' in val
+                        or any(x in ('', '.', '..') for x in parts)):
+                    raise Stop(EXIT_INPUT, opt + ' must be an absolute posix path that starts with "/" and has no '
+                                           'empty part, no "." and no ".." (for example /Users/name/dev): ' + val)
+            if target_root == '/':
+                raise Stop(EXIT_INPUT, '--target-root must not be the root of the disk.')
+            if target_home == '/' or target_root == target_home or posix_trim(target_home).startswith(target_root + '/'):
+                raise Stop(EXIT_INPUT, '--target-root must be a folder inside the home (not the home itself, '
+                                       'not a parent of it): root ' + target_root + ', home ' + target_home)
+        else:
+            target_home = normalize_win(args.target_home or ('C:\\Users\\' + target_user))
+            target_root = normalize_win(args.target_root if args.target_root is not None else 'C:\\dev')
+            if not WIN_ABS.match(target_home) or not WIN_ABS.match(target_root):
+                raise Stop(EXIT_INPUT, '--target-home and --target-root must be absolute Windows paths '
+                                       '(for example C:\\dev).')
 
         only_names = []
         for o in args.only:
@@ -1189,9 +1282,13 @@ class Run(object):
             if not eq or not k or not v:
                 raise Stop(EXIT_INPUT, '--name-map must be NAME=WINDOWSNAME: ' + item)
             overrides[k.lower()] = (k, v)
+        valid_name = valid_posix_name if posix else valid_target_name
         for k, v in overrides.values():
-            if not valid_target_name(v):
-                raise Stop(EXIT_INPUT, 'Not a valid Windows folder name for ' + k + ': "' + v + '"')
+            if not valid_name(v):
+                raise Stop(EXIT_INPUT, 'Not a valid ' + ('folder' if posix else 'Windows folder')
+                           + ' name for ' + k + ': "' + v + '"'
+                           + (' (empty, "." , "..", a slash, and the names .claude and Library are refused)'
+                              if posix else ''))
 
         report_path = ''
         if args.report:
@@ -1472,21 +1569,21 @@ class Run(object):
                 tn = ov[1]
             if not tn and p.git['origin']:
                 tn = repo_name(p.git['origin'])
-            if not valid_target_name(tn):
+            if not valid_name(tn):
                 tn = p.name
-            if not valid_target_name(tn):
-                raise Stop(EXIT_INPUT, 'Project ' + p.name + ' has no name that Windows can hold. Give one with '
-                                       '--name-map ' + p.name + '=NAME or --map-file.')
+            if not valid_name(tn):
+                raise Stop(EXIT_INPUT, 'Project ' + p.name + ' has no name that ' + ('a Mac' if posix else 'Windows')
+                           + ' can hold. Give one with --name-map ' + p.name + '=NAME or --map-file.')
             p.target_name = tn
-            p.target_path = join_target(target_root, tn)
-            tk = p.target_path.lower()
+            p.target_path = join_t(target_root, tn)
+            tk = case_key(p.target_path, posix)
             if tk in seen_targets:
                 raise Stop(EXIT_INPUT, 'Two projects would go to the same target folder ' + p.target_path + ': '
                            + seen_targets[tk] + ' and ' + p.name + '. Give another name with --name-map or --map-file.')
             seen_targets[tk] = p.name
             for h in p.history:
                 if h.cwd:
-                    h.target_cwd = join_target(p.target_path, h.cwd[len(p.path):])
+                    h.target_cwd = join_t(p.target_path, h.cwd[len(p.path):])
                     h.target_name = enc_path(h.target_cwd)
                 else:
                     # New project folder name + the rest of the old name after the project part.
@@ -1496,7 +1593,7 @@ class Run(object):
         seen_hist = {}
         for p in selected:
             for h in p.history:
-                hk = h.target_name.lower()
+                hk = case_key(h.target_name, posix)
                 if hk in seen_hist:
                     warn('History folders ' + seen_hist[hk] + ' and ' + h.name + ' get the same folder name on the '
                          'target (' + h.target_name + '). The importer never writes over a file, so files with the '
@@ -1518,7 +1615,10 @@ class Run(object):
         for p in selected:
             map_rows.append((p.path, p.target_path))
             for h in p.history:
-                map_rows.append((h.path, join_target(target_home, '.claude\\projects\\' + h.target_name)))
+                if posix:
+                    map_rows.append((h.path, join_posix(target_home, '.claude/projects/' + h.target_name)))
+                else:
+                    map_rows.append((h.path, join_target(target_home, '.claude\\projects\\' + h.target_name)))
         map_rows.sort(key=lambda r: (-len(r[0]), r[0].lower(), r[0]))
         froms = [r[0] for r in map_rows]
         unmapped = set()
@@ -1553,13 +1653,15 @@ class Run(object):
         plan.sort(key=lambda f: f['path'])
         # A name that Windows cannot hold (: \ ? * < > | " a trailing dot or space, con, aux, ...) would make
         # the importer on Windows refuse the WHOLE package: such files are left out and listed instead.
+        # A posix target has none of these rules (a colon is a normal letter); only a backslash is left out,
+        # because the importer refuses a backslash in a path of the package on every system.
         bad_names = []
         kept = []
         for f in plan:
             fp = f['path']
             if fp.startswith('/') or '/../' in ('/' + fp + '/'):
                 raise Stop(EXIT_INPUT, 'A file would get a path that is not allowed in the package: ' + fp)
-            if '\\' in fp or any(bad_windows_name(part) for part in fp.split('/')):
+            if '\\' in fp or (not posix and any(bad_windows_name(part) for part in fp.split('/'))):
                 bad_names.append(fp)
                 continue
             kept.append(f)
@@ -1571,10 +1673,12 @@ class Run(object):
                 p.desktop = [d for d in p.desktop if d.rel not in bad_set]
                 for h in p.history:
                     h.files = [x for x in h.files if 'projects/' + h.name + '/' + x.rel not in bad_set]
-        for i in range(1, len(plan)):
-            if plan[i]['path'].lower() == plan[i - 1]['path'].lower():
-                raise Stop(EXIT_INPUT, 'Two files of the package have the same path (Windows does not tell case '
-                                       'apart): ' + plan[i]['path'])
+        # Sorted by the same key, so that paths that differ only in case (or in the form of a letter) are next to
+        # each other. Windows and a Mac (APFS) do not tell them apart: the second file would be lost.
+        clash = first_path_collision([f['path'] for f in plan], posix)
+        if clash:
+            raise Stop(EXIT_INPUT, 'Two files of the package have the same path (' + ('a Mac' if posix else 'Windows')
+                       + ' does not tell case apart): ' + clash[1] + ' (and ' + clash[0] + ')')
 
         # ----- warnings that go into the manifest -----
         for p in selected:
@@ -1607,8 +1711,9 @@ class Run(object):
             warn(str(len(unmapped)) + ' cwd values in the transcripts have no row in the path map; they stay as '
                  'they are on the target.')
         if bad_names:
-            warn(str(len(bad_names)) + ' files were left out of the package: Windows cannot hold their names '
-                 '(for example: ' + bad_names[0] + '). Rename them on this Mac and export again if they are needed.')
+            warn(str(len(bad_names)) + ' files were left out of the package: ' + ('the package cannot hold a '
+                 'backslash in a name' if posix else 'Windows cannot hold their names') + ' (for example: '
+                 + bad_names[0] + '). Rename them on this Mac and export again if they are needed.')
 
         # ----- totals -----
         tot = {'projects': len(selected), 'historyFolders': 0, 'sessions': 0, 'files': len(plan), 'bytes': 0,
@@ -1728,8 +1833,8 @@ class Run(object):
             'createdAt': created_at, 'tool': TOOL_NAME,
             'source': {'os': source_os, 'pathStyle': 'posix', 'computer': source_computer, 'user': source_user,
                        'home': source_home, 'projectsRoot': proj_l, 'root': root_l},
-            'target': {'os': 'windows', 'pathStyle': 'windows', 'user': target_user, 'home': target_home,
-                       'root': target_root},
+            'target': {'os': 'macos' if posix else 'windows', 'pathStyle': 'posix' if posix else 'windows',
+                       'user': target_user, 'home': target_home, 'root': target_root},
             'projects': m_projects,
             'pathMap': [{'from': f, 'to': t} for f, t in map_rows],
             'files': m_files,
@@ -1808,7 +1913,7 @@ class Run(object):
             + '`, history `' + proj_l + '`')
         if source_root.replace(os.sep, '/') != root_l or projects_root.replace(os.sep, '/') != proj_l:
             add('- Source folders on this computer: `' + source_root + '`, `' + projects_root + '`')
-        add('- Target: windows, user ' + target_user + ', home `' + target_home + '`, root `' + target_root + '`')
+        add('- Target: ' + ('macos' if posix else 'windows') + ', user ' + target_user + ', home `' + target_home + '`, root `' + target_root + '`')
         if desk_roots:
             add('- Claude Desktop data: %d folder(s), %d records read' % (len(desk_roots), len(desk_all)))
         else:
@@ -1936,14 +2041,17 @@ class Run(object):
                 add('- ... and %d more' % (len(unmapped) - 40))
         add('')
         if bad_names:
-            add('## Files left out: names that Windows cannot hold')
+            add('## Files left out: ' + ('names with a backslash' if posix else 'names that Windows cannot hold'))
             add('')
             for fp in bad_names[:40]:
                 add('- `' + fp + '`')
             if len(bad_names) > 40:
                 add('- ... and %d more' % (len(bad_names) - 40))
-            add('- Rename them on this Mac (no : \\ ? * < > | " , no dot or space at the end, not con, aux, nul, '
-                'com1, lpt1 ...) and export again if they are needed.')
+            if posix:
+                add('- Rename them on this Mac (no backslash) and export again if they are needed.')
+            else:
+                add('- Rename them on this Mac (no : \\ ? * < > | " , no dot or space at the end, not con, aux, nul, '
+                    'com1, lpt1 ...) and export again if they are needed.')
             add('')
         add('## Folders of the source root with nothing to move')
         add('')
@@ -1968,13 +2076,14 @@ class Run(object):
             add('- Runs that did not end, or runs with --staging-only. They hold copies of conversations and of '
                 '.env files in clear form. Remove them yourself when you do not need them any more.')
         add('')
-        add('## 7-Zip')
-        add('')
-        if seven:
-            add('- found: `' + seven + '`')
-        else:
-            add('- NOT found. It is needed for the real run. Install it with: `brew install sevenzip`')
-        add('')
+        if not posix or (self.execute and not self.staging_only):
+            add('## 7-Zip')
+            add('')
+            if seven:
+                add('- found: `' + seven + '`')
+            else:
+                add('- NOT found. It is needed for the real run. Install it with: `brew install sevenzip`')
+            add('')
         add('## Warnings')
         add('')
         if not self.warnings:
@@ -1987,8 +2096,12 @@ class Run(object):
         add('')
         if not self.execute:
             add('- DRY RUN: nothing was copied, packed or changed.')
-            add('- Real run: the same command with `--execute` (7-Zip asks for the password). A look first: '
-                '`--execute --staging-only`.')
+            if posix:
+                add('- Real run: the same command with `--execute`. For a Mac to Mac move add `--staging-only`: '
+                    'the package stays a folder (no archive is made).')
+            else:
+                add('- Real run: the same command with `--execute` (7-Zip asks for the password). A look first: '
+                    '`--execute --staging-only`.')
         elif self.staging_only:
             add('- The staging folder was built by copying: `' + self.staging + '` (' + str(staged)
                 + ' files and manifest.json).')

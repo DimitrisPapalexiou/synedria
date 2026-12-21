@@ -57,6 +57,7 @@ import contextlib
 import datetime
 import glob
 import hashlib
+import inspect
 import json
 import ntpath
 import os
@@ -1578,9 +1579,26 @@ def build_plan(manifest, layout, name_map=None, only=None):
     for name in name_map:
         if name not in known:
             raise ArgsError('--map: the package has no project named "%s"' % name)
+    spelling_notes = []
+    stored = {}
+    if tstyle == 'posix':
+        # APFS keeps the spelling a folder was created with and finds it in any form of a letter (composed or
+        # decomposed). Claude Code makes the history folder name from the spelling that the system returns, so a
+        # project folder that exists already is named as the disk spells it. Read only: a listing.
+        try:
+            for entry in os.listdir(layout.dev_root):
+                stored.setdefault(unicodedata.normalize('NFC', entry), []).append(entry)
+        except OSError:
+            stored = {}
     for p in projects:
         if p.name.lower() in name_map:
             p.target_name = name_map[p.name.lower()]
+        same = stored.get(unicodedata.normalize('NFC', p.target_name), [])
+        if same and p.target_name not in same and len(same) == 1:
+            spelling_notes.append('Project %s: the folder %s is spelled on this disk with other letter forms than in '
+                                  'the package. The disk spelling is used, because Claude Code makes the history '
+                                  'folder name from it.' % (p.name, os.path.join(layout.dev_root, same[0])))
+            p.target_name = same[0]
         p.target_logical = layout.join(layout.dev_root_logical, p.target_name)
         p.target_phys = os.path.join(layout.dev_root, p.target_name)
     # Two projects in one folder would mix their conversations and put the .env
@@ -1607,7 +1625,7 @@ def build_plan(manifest, layout, name_map=None, only=None):
     project_mapper = PathMapper(rows, sstyle, tstyle, fold)
     projects_root = (source.get('projectsRoot') or '').rstrip('/\\')
     new_projects_root = layout.join(layout.home_logical, '.claude', 'projects')
-    warnings = []
+    warnings = list(spelling_notes)
     for p in projects:
         for hf in p.folders:
             hf.target_cwd = project_mapper.map_whole(hf.cwd) or ''
@@ -1836,10 +1854,28 @@ def backup_desktop_org(org, backup_dir):
 # Claude Desktop (test on one project)
 # ---------------------------------------------------------------------------
 
-def claude_app_running(platform=None):
+def home_owner_uid(home):
+    """The user id that owns the home folder of this import (macOS and other POSIX systems), or None.
+
+    The import may run as root (sudo) into the home of another user: the Claude app that matters is the
+    one of the owner of that home. When the home cannot be looked at, the user who runs the script.
+    """
+    if not hasattr(os, 'getuid'):
+        return None
+    if home:
+        try:
+            return os.stat(home).st_uid
+        except OSError:
+            pass
+    return os.getuid()
+
+
+def claude_app_running(platform=None, uid=None):
     """True while the Claude app runs on this computer.
 
-    macOS: pgrep -x Claude. Windows: tasklist, image name claude.exe (the
+    macOS: pgrep -u <uid> -x Claude, where uid is the owner of the home that is imported into (default: the
+    user who runs the import). Only the Claude of that user counts: on a shared Mac, such as a server, the
+    Claude of another user neither blocks nor is confused with it. Windows: tasklist, image name claude.exe (the
     Desktop app; the command line Claude Code has the same name, so a Claude
     Code window that runs also counts: the safe side). Other systems: not checked.
     When the check itself fails on Windows, the answer is "running" (safe side).
@@ -1847,7 +1883,10 @@ def claude_app_running(platform=None):
     platform = sys.platform if platform is None else platform
     if platform == 'darwin':
         try:
-            result = subprocess.run(['pgrep', '-x', 'Claude'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if uid is None:
+                uid = os.getuid()
+            result = subprocess.run(['pgrep', '-u', str(uid), '-x', 'Claude'],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError:
             return False
         return result.returncode == 0
@@ -2173,7 +2212,16 @@ def check_app(run):
     desk = run.desk
     if desk is None or desk.stop:
         return
-    run.app_running = claude_app_running()
+    check = claude_app_running
+    try:
+        takes_uid = 'uid' in inspect.signature(check).parameters
+    except (TypeError, ValueError):
+        takes_uid = False
+    if takes_uid:
+        # the owner of the home that is imported into (the import can run as root into another user's home)
+        run.app_running = check(uid=home_owner_uid(run.layout.home))
+    else:
+        run.app_running = check()                      # a stand-in of a test
     if run.execute and run.app_running:
         desk.stop = APP_RUNNING
 

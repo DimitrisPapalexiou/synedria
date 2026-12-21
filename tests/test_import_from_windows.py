@@ -1518,8 +1518,81 @@ class Desktop(TempCase):
         with self.assertRaises(ValueError):
             imp.convert_desktop_record(b'{"cwd":', m)
 
+    def test_macos_check_is_scoped_to_the_user_who_runs_the_import(self):
+        """On a shared Mac (a server) the Claude of another user must neither block nor be confused with ours."""
+        calls = []
+
+        class Result(object):
+            returncode = 0
+
+        class FakeSubprocess(object):
+            DEVNULL = subprocess.DEVNULL
+            PIPE = subprocess.PIPE
+
+            @staticmethod
+            def run(cmd, **kwargs):
+                calls.append(list(cmd))
+                return Result()
+        self.patch('subprocess', FakeSubprocess)
+        with mock.patch.object(os, 'getuid', create=True, return_value=501):
+            self.assertTrue(self._running(platform='darwin'))
+        with mock.patch.object(os, 'getuid', create=True, return_value=502):
+            self.assertTrue(self._running(platform='darwin'))
+        self.assertEqual(calls, [['pgrep', '-u', '501', '-x', 'Claude'], ['pgrep', '-u', '502', '-x', 'Claude']])
+        # an explicit user id (the owner of the home) wins over the user who runs the script, also for root
+        del calls[:]
+        with mock.patch.object(os, 'getuid', create=True, return_value=0):
+            self.assertTrue(self._running(platform='darwin', uid=503))
+            self.assertTrue(self._running(platform='darwin'))
+        self.assertEqual(calls, [['pgrep', '-u', '503', '-x', 'Claude'], ['pgrep', '-u', '0', '-x', 'Claude']])
+
+    def test_the_user_id_is_the_owner_of_the_home_that_is_imported_into(self):
+        """Run as root (sudo) into the home of another user: the app of THAT user decides."""
+        home = os.path.join(self.base, 'home-of-another-user')
+        os.makedirs(home)
+
+        class FakeStat(object):
+            st_uid = 502
+        with mock.patch.object(os, 'getuid', create=True, return_value=0):
+            with mock.patch.object(imp.os, 'stat', return_value=FakeStat()) as stat_call:
+                self.assertEqual(imp.home_owner_uid(home), 502)
+                stat_call.assert_called_once_with(home)
+            # the home cannot be looked at (not made yet in a dry run): the user who runs the script
+            self.assertEqual(imp.home_owner_uid(os.path.join(home, 'not-there')), 0)
+            self.assertEqual(imp.home_owner_uid(''), 0)
+            self.assertEqual(imp.home_owner_uid(None), 0)
+        # a real folder of this test belongs to this user
+        if hasattr(os, 'getuid'):
+            self.assertEqual(imp.home_owner_uid(home), os.stat(home).st_uid)
+        else:
+            self.assertIsNone(imp.home_owner_uid(home))
+
+    def test_check_app_passes_the_owner_of_the_home(self):
+        seen = []
+
+        def fake_check(platform=None, uid=None):
+            seen.append(uid)
+            return True
+
+        class Namespace(object):
+            def __init__(self, **kw):
+                self.__dict__.update(kw)
+        imp.claude_app_running = fake_check              # setUp/tearDown put the original back
+        self.patch('home_owner_uid', lambda home: 502)
+        run = Namespace(desk=Namespace(stop=''), execute=True, layout=Namespace(home='/x'), app_running=False)
+        imp.check_app(run)
+        self.assertEqual(seen, [502])
+        self.assertTrue(run.app_running)
+        self.assertEqual(run.desk.stop, imp.APP_RUNNING)
+        # a stand-in that takes no argument (the other tests use one) still works
+        imp.claude_app_running = lambda: False
+        run = Namespace(desk=Namespace(stop=''), execute=True, layout=Namespace(home='/x'), app_running=True)
+        imp.check_app(run)
+        self.assertFalse(run.app_running)
+        self.assertEqual(run.desk.stop, '')
+
     def test_check_of_the_running_app_on_each_system(self):
-        """macOS: pgrep -x Claude. Windows: tasklist, image name claude.exe. Other systems: not checked."""
+        """macOS: pgrep -u <this user> -x Claude. Windows: tasklist, image name claude.exe. Other systems: not checked."""
         calls = []
         answers = {}
 
@@ -1541,10 +1614,11 @@ class Desktop(TempCase):
         self.patch('subprocess', FakeSubprocess)
         check = self._running
         answers['pgrep'] = Result(0, None)
-        self.assertTrue(check(platform='darwin'))
-        self.assertEqual(calls[-1], ['pgrep', '-x', 'Claude'])
-        answers['pgrep'] = Result(1, None)
-        self.assertFalse(check(platform='darwin'))
+        with mock.patch.object(os, 'getuid', create=True, return_value=501):     # no getuid on Windows
+            self.assertTrue(check(platform='darwin'))
+            self.assertEqual(calls[-1], ['pgrep', '-u', '501', '-x', 'Claude'])
+            answers['pgrep'] = Result(1, None)
+            self.assertFalse(check(platform='darwin'))
         answers['tasklist'] = Result(0, b'"Claude.exe","4242","Console","1","200,000 K"\r\n')
         self.assertTrue(check(platform='win32'))
         self.assertEqual(calls[-1], ['tasklist', '/FI', 'IMAGENAME eq claude.exe', '/FO', 'CSV', '/NH'])

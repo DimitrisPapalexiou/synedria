@@ -3,23 +3,38 @@
 # Never touches main/master on GitHub, the working trees, the real index or the current branch.
 # Uncommitted files of each working folder go as ONE snapshot commit made through a temporary index.
 # .env files are never included (also when .gitignore misses them); files over 50 MB are skipped.
-# Usage (Git Bash): bash push-transfer-branches.sh [--execute] [--tag transfer/<computer>-YYYYMMDD] [--root C:/dev] [project ...]
-#   no --execute = dry run; no project = every git folder directly under --root; --root = folder of the projects.
+# Usage: bash push-transfer-branches.sh --root <folder of the projects> [--execute] [--tag transfer/<computer>-YYYYMMDD] [project ...]
+#   Windows (Git Bash): --root C:/dev   Mac: --root ~/dev (use the full path; bash 3.2 of macOS is enough)
+#   --root is required (there is no default folder; without it the script stops with exit code 2).
+#   no --execute = dry run; no project = every git folder directly under --root.
 # The Synedria app runs it in the prepare step of a move to the server (app/tools/server-job.ps1) and counts the
 # lines that start with RESULT: pushed / kept / failed, followed by the branch name.
 TAG=transfer/manual-$(date +%Y%m%d-%H%M)
 EXEC=0
-ROOT=/c/dev
+ROOT=""
 PROJECTS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --execute) EXEC=1 ;;
     --tag) TAG="$2"; shift ;;
-    --root) ROOT="${2%/}"; shift ;;
+    --root)
+      if [ $# -lt 2 ] || [ -z "$2" ]; then echo "ERROR: --root needs a folder (the folder of the projects)." >&2; exit 2; fi
+      ROOT="$2"
+      while [ "${ROOT%/}" != "$ROOT" ]; do ROOT="${ROOT%/}"; done
+      if [ -z "$ROOT" ]; then echo "ERROR: --root must be the folder of the projects, not the root of the disk (/)." >&2; exit 2; fi
+      shift ;;
     *) PROJECTS+=("$1") ;;
   esac
   shift
 done
+if [ -z "$ROOT" ]; then
+  echo "ERROR: --root is required: give the folder of the projects, for example --root ~/dev (Mac) or --root C:/dev (Git Bash)." >&2
+  exit 2
+fi
+if [ ! -d "$ROOT" ]; then
+  echo "ERROR: --root is not a folder: $ROOT" >&2
+  exit 2
+fi
 if [ ${#PROJECTS[@]} -eq 0 ]; then for d in "$ROOT"/*/; do [ -e "$d.git" ] && PROJECTS+=("$(basename "$d")"); done; fi
 echo "tag: $TAG   execute: $EXEC   projects: ${PROJECTS[*]}"
 SCR="${TMP:-/tmp}"
@@ -50,7 +65,8 @@ for p in "${PROJECTS[@]}"; do
     ex=(':(exclude)video-work' ':(exclude).claude/worktrees' ':(exclude,glob)**/.env' ':(exclude,glob)**/.env.*')
     while IFS= read -r -d '' f; do
       [ -z "$f" ] && continue
-      s=$(stat -c %s "$w/$f" 2>/dev/null || echo 0)
+      # GNU stat (Linux, Git Bash) takes -c %s, the stat of macOS takes -f %z
+      s=$(stat -c %s "$w/$f" 2>/dev/null || stat -f %z "$w/$f" 2>/dev/null || echo 0)
       if [ "$s" -gt $MAXBYTES ]; then ex+=(":(exclude,literal)$f"); echo "  skip big file ($s bytes): $name/$f"; fi
     done < <(git -C "$w" ls-files -z --others --exclude-standard -- . ':(exclude)video-work' ':(exclude).claude/worktrees')
     echo "  snapshot $name: $n changed entries -> $TAG/wip/$name"
