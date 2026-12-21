@@ -26,6 +26,7 @@
  "hero.hook": "実際の職場の PC で動きましたか。",
  "hero.l1": "Claude Desktop の Claude Code は、会話を始めたコンピューターに保存します。Synedria は、会話を履歴ごと別の PC や、電源を入れたままにする Mac に移します。",
  "hero.l2": "その後は、どのコンピューターからでも、スマートフォンからでも、Claude の Remote Control を使って続けられます。",
+ "hero.tagline": "セッションは同期、作業は協調。",
  "hero.version": "バージョン 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "<code>synedria-0.9.0.zip</code> と <code>SHA256SUMS.txt</code> をダウンロードします。PowerShell で <code>Get-FileHash</code> を実行します (下記)。結果は、<code>SHA256SUMS.txt</code> の ZIP の行と同じになる必要があります。",
  "howopen.2": "ZIP を右クリックし、<strong>Properties</strong> を選びます。<strong>General</strong> タブで <strong>Unblock</strong> をオンにし、<strong>OK</strong> をクリックします。",
@@ -75,6 +76,7 @@
  "srv.hook": "だれが作ったのですか。",
  "srv.p1": "ガイドでは、Mac mini を会話用の 24 時間稼働のサーバーにする方法を説明します。",
  "srv.p2": "ガイドには、テストした環境(Apple Silicon の Mac mini、24 GB)と、見つかった問題を記載しています。",
+ "stat.license": "無料のオープンソース",
  "term.example": "例",
  "term.label": "サーバーへの転送の出力例 (プログラムの出力、英語)"
 }
