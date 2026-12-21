@@ -41,4 +41,5 @@ N = {
 "footer.langs": "Bahasa Inggris dan Yunani ditinjau oleh manusia. 13 bahasa lainnya diterjemahkan mesin.",
 "get.mac": "Aplikasi ini berjalan di Windows. Sebuah Mac berfungsi sebagai server yang menerima percakapan Anda. Aplikasi untuk Mac belum ada. Itu adalah tujuan utama versi 1.0.",
 "srv.p2": "Panduan ini mencantumkan apa yang kami uji, yaitu Mac mini dengan Apple Silicon dan 24 GB, serta masalah yang kami temukan.",
+"mac.5": "Akses jarak jauh (Tailscale)",
 }

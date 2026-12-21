@@ -41,4 +41,5 @@ N = {
 "footer.langs": "English and Greek are reviewed by a person. The other 13 languages are machine translated.",
 "get.mac": "The app runs on Windows. A Mac works as the server that receives your conversations. A Mac app does not exist yet. It is the main goal of version 1.0.",
 "srv.p2": "The guide lists what we tested, an Apple Silicon Mac mini with 24 GB, and the problems we found.",
+"mac.5": "Remote access (Tailscale)",
 }

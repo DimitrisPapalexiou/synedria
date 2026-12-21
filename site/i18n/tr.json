@@ -39,6 +39,7 @@
  "mac.2": "Otomatik yeniden başlatma",
  "mac.3": "Gece yedeği",
  "mac.4": "Telefon uyarıları",
+ "mac.5": "Uzaktan erişim (Tailscale)",
  "mac.link": "Mac sunucu kılavuzunu okuyun",
  "mac.note": "Kılavuz İngilizcedir.",
  "meta.description": "Claude Code konuşmalarınız tek bir PC'de takılı kaldı. Synedria onları tüm geçmişleriyle birlikte başka bir PC'ye ya da açık kalan bir Mac'e taşır. Windows için ücretsiz ve açık kaynaklı (MIT).",

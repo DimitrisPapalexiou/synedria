@@ -39,6 +39,7 @@
  "mac.2": "Automatische herstart",
  "mac.3": "Nachtelijke back-up",
  "mac.4": "Meldingen op uw telefoon",
+ "mac.5": "Toegang op afstand (Tailscale)",
  "mac.link": "Lees de gids voor de Mac-server",
  "mac.note": "De gids is in het Engels.",
  "meta.description": "Uw Claude Code-gesprekken zitten vast op één pc. Synedria verplaatst ze, met hun hele geschiedenis, naar een andere pc of naar een Mac die aan blijft. Gratis en open source (MIT) voor Windows.",

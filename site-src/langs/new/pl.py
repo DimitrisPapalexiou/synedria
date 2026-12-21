@@ -41,4 +41,5 @@ N = {
 "footer.langs": "Angielski i grecki sprawdził człowiek. Pozostałe 13 języków to tłumaczenie maszynowe.",
 "get.mac": "Aplikacja działa w systemie Windows. Mac działa jako serwer, który odbiera Twoje konwersacje. Aplikacji na Maca jeszcze nie ma. To główny cel wersji 1.0.",
 "srv.p2": "Przewodnik wymienia, co testowaliśmy, czyli Mac mini z Apple Silicon i 24 GB, oraz problemy, które znaleźliśmy.",
+"mac.5": "Dostęp zdalny (Tailscale)",
 }

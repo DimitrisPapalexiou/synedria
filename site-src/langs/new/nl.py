@@ -41,4 +41,5 @@ N = {
 "footer.langs": "Engels en Grieks zijn door een mens nagekeken. De andere 13 talen zijn automatisch vertaald.",
 "get.mac": "De app draait op Windows. Een Mac werkt als de server die uw gesprekken ontvangt. Er is nog geen Mac-app. Dit is het hoofddoel van versie 1.0.",
 "srv.p2": "De gids vermeldt wat we hebben getest, een Mac mini met Apple Silicon en 24 GB, en de problemen die we hebben gevonden.",
+"mac.5": "Toegang op afstand (Tailscale)",
 }

@@ -39,6 +39,7 @@
  "mac.2": "自动重启",
  "mac.3": "夜间备份",
  "mac.4": "手机提醒",
+ "mac.5": "远程访问 (Tailscale)",
  "mac.link": "阅读 Mac 服务器指南",
  "mac.note": "该指南是英文的。",
  "meta.description": "你的 Claude Code 对话被困在一台 PC 上。Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。免费开源 (MIT)，适用于 Windows。",

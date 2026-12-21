@@ -39,6 +39,7 @@
  "mac.2": "Automatyczny restart",
  "mac.3": "Nocna kopia zapasowa",
  "mac.4": "Powiadomienia na telefonie",
+ "mac.5": "Dostęp zdalny (Tailscale)",
  "mac.link": "Przeczytaj przewodnik po serwerze Mac",
  "mac.note": "Przewodnik jest po angielsku.",
  "meta.description": "Twoje konwersacje z Claude Code utknęły na jednym komputerze. Synedria przenosi je, razem z całą historią, na inny komputer albo na Maca, który zostaje włączony. Bezpłatna i o otwartym kodzie (MIT), dla Windows.",

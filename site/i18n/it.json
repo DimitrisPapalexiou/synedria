@@ -39,6 +39,7 @@
  "mac.2": "Riavvio automatico",
  "mac.3": "Backup notturno",
  "mac.4": "Avvisi sul telefono",
+ "mac.5": "Accesso remoto (Tailscale)",
  "mac.link": "Leggi la guida al server Mac",
  "mac.note": "La guida è in inglese.",
  "meta.description": "Le tue conversazioni di Claude Code sono bloccate su un PC. Synedria le sposta, con tutta la loro cronologia, su un altro PC o su un Mac che resta acceso. Gratuito e open source (MIT) per Windows.",

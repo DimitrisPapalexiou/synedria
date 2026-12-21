@@ -39,6 +39,7 @@
  "mac.2": "자동 재시작",
  "mac.3": "야간 백업",
  "mac.4": "휴대폰 알림",
+ "mac.5": "원격 접속 (Tailscale)",
  "mac.link": "Mac 서버 가이드 읽기",
  "mac.note": "가이드는 영어로 되어 있습니다.",
  "meta.description": "Claude Code 대화가 PC 한 대에 묶여 있습니다. Synedria는 대화를 전체 기록과 함께 다른 PC나 계속 켜 두는 Mac으로 옮깁니다. Windows용 무료 오픈 소스(MIT)입니다.",

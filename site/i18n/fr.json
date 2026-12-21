@@ -39,6 +39,7 @@
  "mac.2": "Redémarrage automatique",
  "mac.3": "Sauvegarde nocturne",
  "mac.4": "Alertes sur le téléphone",
+ "mac.5": "Accès à distance (Tailscale)",
  "mac.link": "Lire le guide du serveur Mac",
  "mac.note": "Le guide est en anglais.",
  "meta.description": "Vos conversations Claude Code sont bloquées sur un PC. Synedria les déplace, avec tout leur historique, vers un autre PC ou vers un Mac qui reste allumé. Gratuit et open source (MIT) pour Windows.",

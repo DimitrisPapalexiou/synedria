@@ -8,7 +8,7 @@ Claude Code in Claude Desktop keeps each conversation on the computer where it s
 
 I am a civil engineer, not a programmer. I built Synedria with Claude because I needed it. It moved all 104 conversations of my office PC to a Mac mini, together with the files that are not in git.
 
-Free and open source (MIT). The app runs on Windows. It is in 15 languages. It comes with a [guide to run a Mac mini as a 24/7 server](docs/MAC-SERVER-GUIDE.md): UPS, automatic restart, nightly backup, phone alerts.
+Free and open source (MIT). The app runs on Windows. It is in 15 languages. It comes with a [guide to run a Mac mini as a 24/7 server](docs/MAC-SERVER-GUIDE.md): UPS, automatic restart, nightly backup, phone alerts, remote access with Tailscale.
 
 > **Version 0.9.0, preview.** Synedria reads files of Claude Desktop and Claude Code whose format is not published. A Claude update can change them, and then Synedria needs a fix. Feedback and translation corrections are welcome.
 >

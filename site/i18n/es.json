@@ -39,6 +39,7 @@
  "mac.2": "Reinicio automático",
  "mac.3": "Copia de seguridad nocturna",
  "mac.4": "Avisos al móvil",
+ "mac.5": "Acceso remoto (Tailscale)",
  "mac.link": "Leer la guía del servidor Mac",
  "mac.note": "La guía está en inglés.",
  "meta.description": "Tus conversaciones de Claude Code están atrapadas en un PC. Synedria las mueve, con todo su historial, a otro PC o a un Mac que se queda encendido. Gratis y de código abierto (MIT) para Windows.",

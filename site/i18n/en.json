@@ -39,6 +39,7 @@
  "mac.2": "Automatic restart",
  "mac.3": "Nightly backup",
  "mac.4": "Phone alerts",
+ "mac.5": "Remote access (Tailscale)",
  "mac.link": "Read the Mac server guide",
  "mac.note": "The guide is in English.",
  "meta.description": "Your Claude Code conversations are stuck on one PC. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Free and open source (MIT) for Windows.",

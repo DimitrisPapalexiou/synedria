@@ -39,6 +39,7 @@
  "mac.2": "Automatischer Neustart",
  "mac.3": "Nächtliche Sicherung",
  "mac.4": "Warnungen aufs Smartphone",
+ "mac.5": "Fernzugriff (Tailscale)",
  "mac.link": "Die Anleitung für den Mac-Server lesen",
  "mac.note": "Die Anleitung ist auf Englisch.",
  "meta.description": "Ihre Claude-Code-Unterhaltungen stecken auf einem PC fest. Synedria verschiebt sie mit ihrem gesamten Verlauf auf einen anderen PC oder auf einen Mac, der eingeschaltet bleibt. Kostenlos und Open Source (MIT) für Windows.",

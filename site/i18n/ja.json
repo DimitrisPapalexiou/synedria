@@ -39,6 +39,7 @@
  "mac.2": "自動再起動",
  "mac.3": "夜間バックアップ",
  "mac.4": "スマートフォンへの通知",
+ "mac.5": "リモートアクセス (Tailscale)",
  "mac.link": "Mac サーバーのガイドを読む",
  "mac.note": "ガイドは英語です。",
  "meta.description": "Claude Code の会話は 1 台の PC に閉じ込められています。Synedria は、会話を履歴ごと別の PC や、電源を入れたままにする Mac に移します。無料のオープンソース (MIT)、Windows 用です。",

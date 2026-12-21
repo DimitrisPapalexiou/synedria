@@ -39,6 +39,7 @@
  "mac.2": "Mulai ulang otomatis",
  "mac.3": "Cadangan malam hari",
  "mac.4": "Peringatan di ponsel",
+ "mac.5": "Akses jarak jauh (Tailscale)",
  "mac.link": "Baca panduan server Mac",
  "mac.note": "Panduan ini dalam bahasa Inggris.",
  "meta.description": "Percakapan Claude Code Anda terkunci di satu PC. Synedria memindahkannya, lengkap dengan seluruh riwayatnya, ke PC lain atau ke Mac yang tetap menyala. Gratis dan sumber terbuka (MIT) untuk Windows.",
