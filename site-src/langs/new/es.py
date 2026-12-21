@@ -7,7 +7,7 @@ N = {
 "hero.free": "Gratis · MIT · versión 0.9.0 preview",
 "hero.hook": "¿Funcionó en un PC de oficina real?",
 "term.example": "ejemplo",
-"proof.h2": "Movió las 104 mías.",
+"proof.h2": "Movió todas mis 104 conversaciones.",
 "proof.p1": "El PC de mi oficina tenía 104 conversaciones de Claude Code. Synedria las movió todas a un Mac mini, con los archivos del proyecto que no están en git.",
 "proof.p2": "Un traslado así puede salir mal. Esto es lo que hace primero.",
 "proof.cap": "PC de oficina → Mac mini",

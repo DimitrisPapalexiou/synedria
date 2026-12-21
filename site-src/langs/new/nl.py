@@ -7,7 +7,7 @@ N = {
 "hero.free": "Gratis · MIT · versie 0.9.0 preview",
 "hero.hook": "Werkte het op een echte kantoor-pc?",
 "term.example": "voorbeeld",
-"proof.h2": "Het heeft al mijn 104 verplaatst.",
+"proof.h2": "Het heeft al mijn 104 gesprekken verplaatst.",
 "proof.p1": "Mijn kantoor-pc had 104 Claude Code-gesprekken. Synedria heeft ze allemaal naar een Mac mini verplaatst, met de projectbestanden die niet in git staan.",
 "proof.p2": "Zo'n verhuizing kan misgaan. Dit doet Synedria eerst.",
 "proof.cap": "kantoor-pc → Mac mini",

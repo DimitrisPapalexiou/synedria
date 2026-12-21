@@ -7,7 +7,7 @@ N = {
 "hero.free": "免费 · MIT · 版本 0.9.0 preview",
 "hero.hook": "它在真实的办公室 PC 上成功了吗？",
 "term.example": "示例",
-"proof.h2": "它移动了我的全部 104 个。",
+"proof.h2": "它移动了我的全部 104 个对话。",
 "proof.p1": "我办公室的 PC 上有 104 个 Claude Code 对话。Synedria 把它们全部移到了一台 Mac mini，连同不在 git 中的项目文件。",
 "proof.p2": "这样的移动可能出错。下面是它首先做的事。",
 "proof.cap": "办公室 PC → Mac mini",

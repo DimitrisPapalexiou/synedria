@@ -8,7 +8,7 @@ def load(path,name):
 tpl=open(f'{HERE}/index.src.html',encoding='utf-8').read()
 used=set(re.findall(r'\{\{\{?([a-zA-Z0-9_.]+)\}\}\}?',tpl))
 newkeys=set(load(f'{HERE}/newkeys_en.py','N'))
-derived={'pres.warn'}
+derived={'pres.warn','nav.presence'}
 old_needed=used-newkeys-derived
 def newdict(c):
     if c=='en': return load(f'{HERE}/newkeys_en.py','N')
@@ -26,7 +26,7 @@ for c in CODES:
     assert not miss,(c,miss)
     for k in old_needed: d[k]=old[k]
     n=newdict(c); assert set(n)==newkeys,(c,set(n)^newkeys)
-    d.update(n); d['pres.warn']=warn(c)
+    d.update(n); d['pres.warn']=warn(c); d['nav.presence']=json.load(open(f'{ROOT}/locales/{c}.json',encoding='utf-8'))['tab.presence']
     out[c]=d
 en=out['en']
 order=['meta.language','machineTranslated']+sorted(k for k in en if k not in ('meta.language','machineTranslated'))

@@ -7,7 +7,7 @@ N = {
 "hero.free": "Ücretsiz · MIT · sürüm 0.9.0 preview",
 "hero.hook": "Gerçek bir ofis PC'sinde çalıştı mı?",
 "term.example": "örnek",
-"proof.h2": "Benim 104 konuşmamın hepsini taşıdı.",
+"proof.h2": "104 konuşmamın hepsini taşıdı.",
 "proof.p1": "Ofis PC'mde 104 Claude Code konuşması vardı. Synedria hepsini, git'te olmayan proje dosyalarıyla birlikte bir Mac mini'ye taşıdı.",
 "proof.p2": "Böyle bir taşıma ters gidebilir. Synedria önce şunu yapar.",
 "proof.cap": "ofis PC'si → Mac mini",
