@@ -42,4 +42,5 @@ N = {
 "get.mac": "La aplicación funciona en Windows. Un Mac funciona como el servidor que recibe tus conversaciones. Todavía no existe una aplicación para Mac. Es el objetivo principal de la versión 1.0.",
 "srv.p2": "La guía enumera lo que probamos, un Mac mini con Apple Silicon y 24 GB, y los problemas que encontramos.",
 "mac.5": "Acceso remoto (Tailscale)",
+"about.kick": "Quién lo hizo",
 }

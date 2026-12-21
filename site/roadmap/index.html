@@ -108,8 +108,25 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .ghost { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.9rem; padding: .6rem 1.1rem; color: var(--text); text-decoration: none; border: 1px solid #3a4b70; border-radius: 10px; font-size: 1rem; transition: background-color .15s, border-color .15s; }
 .ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 
-footer { padding: 2.4rem 0 4rem; color: var(--mute); font-size: .9rem; border-top: 1px solid var(--line); }
-footer p { max-width: 70ch; margin: 0 0 .5rem; }
+footer { position: relative; margin-top: 2rem; background: var(--bg2); color: var(--mute); font-size: .9rem; }
+footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
+footer p { margin: 0; }
+footer a { color: var(--mute); text-decoration: none; }
+footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.sf-main { padding: 2.8rem 0 2rem; background: radial-gradient(560px 220px at 0% 0%, rgba(61, 116, 255, .12), transparent 70%); }
+.sf-main .wrap { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1.6rem 2rem; }
+.sf-brand { display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
+footer a.sf-name { display: inline-flex; align-items: center; gap: .7rem; font: 500 1.6rem var(--mono); color: var(--text); }
+footer a.sf-name:hover { text-decoration: none; color: #fff; }
+.sf-name svg { width: 2.6rem; height: 2.6rem; flex: none; }
+.sf-tag { color: var(--text); max-width: 24ch; }
+footer a.sf-mit { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .8rem .3rem .35rem; font-size: .84rem; color: var(--text); background: rgba(31, 191, 106, .08); border: 1px solid rgba(31, 191, 106, .45); border-radius: 99px; }
+footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: none; }
+.sf-mit b { font: 600 .72rem var(--mono); letter-spacing: .04em; color: var(--btn-ink); background: var(--green-t); border-radius: 99px; padding: .12rem .5rem; }
+.sf-links { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: .55rem 2rem; }
+.sf-bar { border-top: 1px solid var(--line); background: var(--bg); padding: 1.1rem 0 1.8rem; font-size: .82rem; }
+.sf-bar .wrap { display: grid; gap: .45rem; }
+.sf-bar .sf-copy { color: var(--text); }
 
 @media (max-width: 640px) {
   body { font-size: 17px; }
@@ -250,11 +267,26 @@ footer p { max-width: 70ch; margin: 0 0 .5rem; }
 </main>
 
 <footer>
-  <div class="wrap">
-    <p data-t="f.license"></p>
+  <div class="sf-main"><div class="wrap">
+    <div class="sf-brand">
+      <a class="sf-name" href="../" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
+      <p class="sf-tag" data-t="f.tag"></p>
+      <a class="sf-mit" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE"><b translate="no">MIT</b><span data-t="f.oss"></span></a>
+    </div>
+    <ul class="sf-links" translate="no">
+      <li><a href="../">synedria.dev</a></li>
+      <li><a href="../presentation/">Slides</a></li>
+      <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">Download</a></li>
+      <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
+      <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
+    </ul>
+  </div></div>
+  <div class="sf-bar"><div class="wrap">
+    <p class="sf-copy" translate="no">&copy; 2026 Dimitris Papalexiou</p>
     <p data-t="f.indep"></p>
     <p data-t="f.privacy"></p>
-  </div>
+  </div></div>
 </footer>
 
 <script>
@@ -322,7 +354,9 @@ footer p { max-width: 70ch; margin: 0 0 .5rem; }
 
       "f.license": "MIT license. Copyright (c) 2026 Dimitris Papalexiou.",
       "f.indep": "Independent program, not made by or affiliated with Anthropic.",
-      "f.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser."
+      "f.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser.",
+      "f.tag": "Sessions in sync. Work in synergy.",
+      "f.oss": "free and open source"
     },
     el: {
       title: "Synedria: σχέδιο και εκδόσεις",
@@ -383,7 +417,9 @@ footer p { max-width: 70ch; margin: 0 0 .5rem; }
 
       "f.license": "Άδεια MIT. Copyright (c) 2026 Dimitris Papalexiou.",
       "f.indep": "Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.",
-      "f.privacy": "Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου."
+      "f.privacy": "Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου.",
+      "f.tag": "Συνεδρίες σε συγχρονισμό. Δουλειά σε συνέργεια.",
+      "f.oss": "δωρεάν, ανοιχτός κώδικας"
     }
   };
 

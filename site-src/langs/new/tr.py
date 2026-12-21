@@ -42,4 +42,5 @@ N = {
 "get.mac": "Uygulama Windows'ta çalışır. Bir Mac, konuşmalarınızı alan sunucu olarak çalışır. Mac için henüz bir uygulama yoktur. Bu, 1.0 sürümünün ana hedefidir.",
 "srv.p2": "Kılavuz, neyi test ettiğimizi, yani Apple Silicon'lı ve 24 GB'lı bir Mac mini'yi, ve bulduğumuz sorunları listeler.",
 "mac.5": "Uzaktan erişim (Tailscale)",
+"about.kick": "Kim yaptı",
 }

@@ -42,4 +42,5 @@ N = {
 "get.mac": "Die App läuft unter Windows. Ein Mac dient als Server, der Ihre Unterhaltungen empfängt. Eine Mac-App gibt es noch nicht. Sie ist das Hauptziel von Version 1.0.",
 "srv.p2": "Die Anleitung listet auf, was wir getestet haben, einen Mac mini mit Apple Silicon und 24 GB, und die Probleme, die wir gefunden haben.",
 "mac.5": "Fernzugriff (Tailscale)",
+"about.kick": "Wer es gemacht hat",
 }

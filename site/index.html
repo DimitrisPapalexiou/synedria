@@ -42,7 +42,7 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
 .top .wrap { display: flex; align-items: center; gap: .5rem; min-height: 4rem; }
 .top .wrap > * { flex-shrink: 0; white-space: nowrap; }
-.brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); text-decoration: none; font: 600 1.4rem var(--mono); letter-spacing: -.01em; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); text-decoration: none; font: 500 1.4rem var(--mono); letter-spacing: -.01em; }
 .ver { font: .72rem var(--mono); color: var(--green-t); border: 1px solid #2b3a5a; border-radius: 99px; padding: .15rem .55rem; margin: 0 0 0 .2rem; background: rgba(16, 22, 29, .6); }
 .nav { display: flex; gap: .15rem; margin: 0 0 0 1rem; }
 .top.fit1 .ver, .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
@@ -130,7 +130,7 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .blk p.t { color: var(--text); }
 .art { margin-top: 1.9rem; }
 .big { display: flex; flex-direction: column; gap: .4rem; padding: 1.4rem 1.6rem 1.2rem; background: rgba(7, 10, 14, .7); border: 1px solid var(--line); border-radius: 16px; }
-.big b { font: 600 clamp(5rem, 14vw, 8rem)/.95 var(--mono); letter-spacing: -.05em; color: var(--green-t); }
+.big b { font: 500 clamp(5rem, 14vw, 8rem)/.95 var(--mono); letter-spacing: -.05em; color: var(--green-t); }
 .big span { font: 1rem var(--mono); color: var(--mute); }
 .checks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .checks li { display: flex; gap: .7rem; align-items: center; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .85rem; font-size: .95rem; }
@@ -157,7 +157,7 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .steps li { display: flex; gap: 1rem; align-items: flex-start; background: rgba(7, 10, 14, .55); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
 .steps li.wide { grid-column: 1 / -1; }
-.steps .n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; font: 600 1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
+.steps .n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; font: 500 1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
 .steps .st { min-width: 0; flex: 1; }
 .steps p { margin: .15rem 0 0; color: var(--text); max-width: none; }
 .steps .cmd { margin-top: .9rem; max-width: none; }
@@ -171,7 +171,7 @@ footer a:hover { color: var(--text); text-decoration: underline; text-underline-
 .fmain { padding: 3.5rem 0 2.2rem; background: radial-gradient(640px 260px at 0% 0%, rgba(61, 116, 255, .12), transparent 70%), radial-gradient(640px 260px at 100% 0%, rgba(31, 191, 106, .08), transparent 70%); }
 .fgrid { display: grid; grid-template-columns: minmax(0, 2.3fr) repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
 .fbrand { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; }
-.fbrand .fname { display: inline-flex; align-items: center; gap: .75rem; font: 600 1.85rem var(--mono); letter-spacing: -.01em; color: var(--text); }
+.fbrand .fname { display: inline-flex; align-items: center; gap: .75rem; font: 500 1.85rem var(--mono); letter-spacing: -.01em; color: var(--text); }
 .fbrand .fname:hover { text-decoration: none; color: #fff; }
 .fbrand .fname svg { width: 3rem; height: 3rem; flex: none; }
 .fbrand .ftag { font-size: 1.02rem; line-height: 1.45; color: var(--text); max-width: 22ch; }
@@ -258,7 +258,6 @@ ul.langs a .ic { display: none; }
       </svg>
       <span>synedria</span>
     </a>
-    <span class="ver">v0.9.0</span>
     <nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.label">
       <a href="#safe" data-i18n="nav.safety">Safety</a>
       <a href="#pres" data-i18n="nav.presence">Presence</a>
@@ -383,7 +382,7 @@ ul.langs a .ic { display: none; }
 </div></section>
 
 <section class="blk" id="about" aria-labelledby="h-about"><div class="wrap">
-  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span data-i18n="nav.limits">Limits</span></div>
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span data-i18n="about.kick">Who made it</span></div>
   <h2 id="h-about" data-i18n="about.h2">Built by a civil engineer, with Claude.</h2>
   <p class="quote" data-i18n="about.q">I am not a programmer. I built Synedria because I needed it.</p>
   <p data-i18n="about.p">It is a preview. It reads Claude files whose format is not published, so a Claude update can break it, and then it needs a fix. Free, MIT, 15 languages.</p>
@@ -405,7 +404,6 @@ ul.langs a .ic { display: none; }
   <div class="cmd"><code id="c-git">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" data-copy="c-git" aria-label="Copy the command" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">Copy</span></button></div>
   <div class="how" id="how">
     <h3 class="how-t" data-i18n="get.how">How do I install it (4 steps)</h3>
-    <p class="how-intro" data-i18n="howopen.intro">Synedria has no paid code-signing certificate, so Windows shows a warning. Do these steps once.</p>
     <ol class="steps">
       <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p data-i18n-html="howopen.1">Download <code>synedria-0.9.0.zip</code> and <code>SHA256SUMS.txt</code>. In PowerShell, run <code>Get-FileHash</code> (below). The result must match the line of the ZIP in <code>SHA256SUMS.txt</code>.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="Copy the command" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">Copy</span></button></div></div></li>
       <li><span class="n" aria-hidden="true">2</span><div class="st"><p data-i18n-html="howopen.2">Right-click the ZIP > <strong>Properties</strong>. On the <strong>General</strong> tab, select <strong>Unblock</strong> and click <strong>OK</strong>.</p></div></li>
@@ -481,7 +479,7 @@ ul.langs a .ic { display: none; }
     </div>
   </div></div>
   <div class="fbar"><div class="wrap">
-    <p class="fcopy"><span data-i18n="footer.license">MIT license. Copyright (c) 2026 Dimitris Papalexiou.</span></p>
+    <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou</p>
     <p data-i18n="footer.indep">Independent program, not made by or affiliated with Anthropic.</p>
     <p><span data-i18n="footer.privacy">This page has no cookies, no trackers and no external requests. It saves only your language in your browser.</span> <a href="flags/LICENSE" translate="no">flag-icons (MIT)</a></p>
   </div></div>
