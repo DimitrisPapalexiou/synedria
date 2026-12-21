@@ -8,6 +8,7 @@ Changes on `main` after 0.9.0. They are not in a ZIP yet.
 
 ### Added
 
+- Mac to Mac, phase 1 (Terminal only): `scripts/mac/move-to-server.py` moves the conversations of a MacBook to a Mac server over SSH. Dry run by default; `--execute`, `--desktop`, `--files`, `--push`, `--check`. New: automatic tests pass, but it is not yet tested on two real Macs (2026-12-21).
 - New website with 15 languages (2026-12-20). New layout with alternating sections (2026-12-21).
 - "If you have a Mac" section in the README and a "Which Mac" note in the Mac server guide (2026-12-20).
 - Remote access with Tailscale, as a fifth item of the Mac mini block on the website and in the README (2026-12-21).
@@ -18,6 +19,10 @@ Changes on `main` after 0.9.0. They are not in a ZIP yet.
 ### Changed
 
 - Newer GitHub Actions (Node 24) (2026-12-20).
+
+### Fixed
+
+- Moving from Windows to a Mac server: files now keep their original modification date on the server (`scp -p`), so the order of conversations in the list stays the same.
 
 ## 0.9.0 preview, 2026-12-20
 

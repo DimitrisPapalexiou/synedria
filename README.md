@@ -49,10 +49,18 @@ Words you will see:
 
 ## If you have a Mac
 
-- The Synedria window (`Synedria.cmd`) runs only on Windows. There is no Mac app yet. A Mac version, with moves from Mac to Mac, is the main goal of version 1.0.
+- The Synedria window (`Synedria.cmd`) runs only on Windows. There is no Mac app yet. A Mac version of the window is the main goal of version 1.0.
 - A Mac can be the **server** that holds your conversations. PC to Mac is the main use and is tested in real use (104 conversations). The Mac receives them with `scripts/mac/import-from-windows.py`. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md), which also says which Mac we tested.
 - Mac to PC: the script `scripts/mac/export-for-windows.py` packs the conversations and `.env` files of a Mac in the same format, so a Windows PC can take them. It runs in the Terminal and has no window. It has automatic tests. It is not yet tested in a real move.
-- Not available yet: Mac to Mac, and presence on a Mac (the presence check is a PowerShell program, so it runs only on Windows).
+- Not available yet: presence on a Mac (the presence check is a PowerShell program, so it runs only on Windows).
+- **Mac to Mac (new, phase 1, Terminal only).** The script `scripts/mac/move-to-server.py` moves the conversations of a MacBook to a Mac server over SSH. It is NEW and it is NOT yet tested on two real Macs. The automatic tests pass, but the real tests are still pending: on a clean test user on the Mac mini and from a MacBook. So run the dry run first, and before the first `--desktop` run keep a Time Machine copy or a `ditto` copy of your Desktop folder. The commands (the server needs SSH key or agent login, and Python 3.8 or newer):
+  - `python3 scripts/mac/move-to-server.py --host user@macmini.local` is a **dry run** by default. It exports here, copies the package to the server, runs a test import there, shows the report and removes the package again. Nothing is imported. The report shows the projects, the conversations and the bytes, the SHA-256 of each file, paths that have no place on the server, the Desktop records, and the exact command for the real run.
+  - `--execute` does the real import. It makes a backup first (`~/synedria-backups` on the server), never overwrites a file, never deletes one, checks everything with SHA-256 and removes the package copies.
+  - `--desktop all` (or some names) also imports the Claude Desktop records. The Claude app on the server must be closed. The script never closes it, because the Claude app of the server carries Remote Control for all your conversations.
+  - `--files` also moves the files outside git (never over an existing file; a different existing file gets a copy in a side folder).
+  - `--push` first pushes work that is not saved to `transfer/...` branches on GitHub, never to `main`.
+  - `--check` only reads and prints the state of the server (sleep, FileVault, login, Python), and changes nothing.
+  - `--only name1,name2` limits the move to some projects, and `--report file.md` also writes the report to a new file.
 - To continue a conversation from any computer or phone after the move, use Claude's Remote Control or claude.ai/code. The guide explains how.
 
 ## Install

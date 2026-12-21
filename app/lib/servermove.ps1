@@ -105,7 +105,7 @@ function Invoke-SynScp([string[]]$argList) {
   $out = @()
   $code = -1
   try {
-    $a = @('-B', '-q') + $script:SynSshOpts + $argList
+    $a = @('-B', '-q', '-p') + $script:SynSshOpts + $argList
     $out = @(& $scp @a 2>&1 | ForEach-Object { [string]$_ })
     $code = $LASTEXITCODE
   } catch {

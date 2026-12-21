@@ -1244,9 +1244,22 @@ class Run(object):
                                            'empty part, no "." and no ".." (for example /Users/name/dev): ' + val)
             if target_root == '/':
                 raise Stop(EXIT_INPUT, '--target-root must not be the root of the disk.')
-            if target_home == '/' or target_root == target_home or posix_trim(target_home).startswith(target_root + '/'):
+            # The comparison ignores the case (APFS is case-insensitive by default): /users is a parent of
+            # /Users/b, and /users/b/dev is the same folder as /Users/b/dev. It goes folder by folder with
+            # lower(), never casefold() (casefold changes the length of a name: straSSe, and the slicing
+            # below would cut in the wrong place).
+            home_segs = target_home.split('/')[1:] if target_home != '/' else []
+            root_segs = target_root.split('/')[1:]
+            t_home_lc = [x.lower() for x in home_segs]
+            t_root_lc = [x.lower() for x in root_segs]
+            if target_home == '/' or t_root_lc == t_home_lc or t_home_lc[:len(t_root_lc)] == t_root_lc:
                 raise Stop(EXIT_INPUT, '--target-root must be a folder inside the home (not the home itself, '
-                                       'not a parent of it): root ' + target_root + ', home ' + target_home)
+                                       'not a parent of it): root ' + target_root + ', home ' + target_home
+                                       + '   (upper and lower case do not make a difference)')
+            if t_root_lc[:len(t_home_lc)] == t_home_lc and root_segs[:len(home_segs)] != home_segs:
+                # a child of the home spelled with other letter case: the spelling of the home is used, so the
+                # path map and the name of the history folder agree with the real folder
+                target_root = target_home + ''.join('/' + x for x in root_segs[len(home_segs):])
         else:
             target_home = normalize_win(args.target_home or ('C:\\Users\\' + target_user))
             target_root = normalize_win(args.target_root if args.target_root is not None else 'C:\\dev')

@@ -21,7 +21,7 @@
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 5rem; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: var(--blue-t); }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--green-t); outline-offset: 3px; border-radius: 6px; }
 code { font-family: var(--mono); font-size: .92em; color: var(--text); overflow-wrap: anywhere; }
@@ -37,10 +37,10 @@ h1, h2, h3 { text-wrap: balance; hyphens: manual; margin: 0; overflow-wrap: brea
 .top { position: sticky; top: 0; z-index: 30; background: linear-gradient(90deg, rgba(9, 22, 56, .98), rgba(9, 28, 46, .98)); }
 .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
 .top .row { display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; padding: 0 clamp(.75rem, 3vw, 1.5rem); }
-.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; font: 700 1.3rem var(--mono); margin-right: auto; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; font: 600 1.3rem var(--mono); margin-right: auto; }
 .brand svg { width: 2.2rem; height: 2.2rem; display: block; }
 .langsw { display: inline-flex; border: 1px solid #3a4b70; border-radius: 9px; overflow: hidden; }
-.langsw button { font: 700 .85rem var(--mono); min-height: 2.5rem; min-width: 2.6rem; padding: 0 .55rem; color: var(--text); background: transparent; border: 0; cursor: pointer; }
+.langsw button { font: 600 .85rem var(--mono); min-height: 2.5rem; min-width: 2.6rem; padding: 0 .55rem; color: var(--text); background: transparent; border: 0; cursor: pointer; }
 .langsw button + button { border-left: 1px solid #3a4b70; }
 .langsw button[aria-pressed="true"] { background: var(--green); color: var(--btn-ink); }
 .langsw button:not([aria-pressed="true"]):hover { background: rgba(61, 116, 255, .25); }
@@ -54,8 +54,8 @@ h1, h2, h3 { text-wrap: balance; hyphens: manual; margin: 0; overflow-wrap: brea
 .back:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 .kick { display: inline-flex; align-items: center; gap: .5rem; font: 600 .8rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--green-t); margin: 2rem 0 .9rem; }
 .kick .ic { width: 1.1rem; height: 1.1rem; color: var(--blue-t); }
-h1 { font-size: clamp(2.1rem, 1.3rem + 3.6vw, 3.4rem); line-height: 1.14; letter-spacing: -.015em; font-weight: 700; }
-h2 { font-size: clamp(1.7rem, 1.2rem + 2.2vw, 2.45rem); line-height: 1.18; letter-spacing: -.01em; font-weight: 700; }
+h1 { font-size: clamp(1.95rem, 1.25rem + 3vw, 2.9rem); line-height: 1.14; letter-spacing: -.015em; font-weight: 600; }
+h2 { font-size: clamp(1.6rem, 1.15rem + 1.8vw, 2.1rem); line-height: 1.18; letter-spacing: -.01em; font-weight: 600; }
 html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .lead { color: var(--mute); max-width: 56ch; margin: 1rem 0 0; font-size: 1.1rem; }
 .jump { list-style: none; padding: 0; margin: 1.6rem 0 0; display: flex; flex-wrap: wrap; gap: .6rem; }
@@ -68,13 +68,13 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .blk.alt { background: radial-gradient(900px 380px at 0% 0%, rgba(61, 116, 255, .13), transparent 70%), radial-gradient(900px 380px at 100% 100%, rgba(31, 191, 106, .11), transparent 70%), #0e151d; }
 .blk h2 { margin: 0 0 1rem; }
 .intro { color: var(--text); max-width: 62ch; margin: 0 0 2rem; font-size: 1.1rem; }
-.grp { margin: 2.4rem 0 .5rem; font-size: 1.3rem; line-height: 1.3; }
+.grp { margin: 2.4rem 0 .5rem; font-size: 1.2rem; font-weight: 600; line-height: 1.3; }
 .grp-note { color: var(--mute); margin: 0 0 1rem; font-size: 1rem; }
 
 /* plan: numbered cards */
 .plan { list-style: none; padding: 0; margin: 1rem 0 0; counter-reset: p; display: grid; gap: .7rem; }
 .plan li { counter-increment: p; position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: .85rem 1rem .85rem 3.5rem; font-size: 1rem; color: var(--mute); }
-.plan li::before { content: counter(p); position: absolute; left: .9rem; top: .8rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; font: 700 .95rem var(--mono); color: var(--btn-ink); background: var(--green); }
+.plan li::before { content: counter(p); position: absolute; left: .9rem; top: .8rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; font: 600 .95rem var(--mono); color: var(--btn-ink); background: var(--green); }
 .plan li.main { border-color: var(--green); box-shadow: 0 0 0 4px rgba(31, 191, 106, .12); color: var(--text); }
 .plan p, .ideas p { margin: 0; }
 
@@ -82,7 +82,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .ideas { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .7rem; }
 .ideas li { position: relative; background: rgba(7, 10, 14, .72); border: 1px dashed #3a4b70; border-radius: 12px; padding: .85rem 1rem; font-size: 1rem; color: var(--mute); }
 
-.bd { display: inline-block; font: 700 .78rem var(--mono); border-radius: 99px; padding: .15rem .7rem; border: 1px solid; margin: 0 0 .5rem; }
+.bd { display: inline-block; font: 600 .78rem var(--mono); border-radius: 99px; padding: .15rem .7rem; border: 1px solid; margin: 0 0 .5rem; }
 .bd.main { color: var(--green-t); border-color: var(--green); background: rgba(31, 191, 106, .12); }
 .bd.idea { color: var(--warn); border-color: var(--warn); background: rgba(251, 191, 36, .1); }
 .bd.rel { color: var(--blue-t); border-color: var(--blue); background: rgba(61, 116, 255, .14); }
@@ -95,7 +95,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .tl > li::before { content: ""; position: absolute; left: 0; top: 1.15rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--bg); border: 3px solid var(--blue); }
 .tl > li.rel::before { border-color: var(--green); background: var(--green); }
 .card { background: rgba(7, 10, 14, .72); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.3rem 1.2rem; }
-.card h3 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 .2rem; }
+.card h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; margin: 0 0 .2rem; }
 .when { margin: 0 0 .7rem; font: .88rem var(--mono); color: var(--mute); }
 .card ul { margin: .5rem 0 0; padding-left: 1.2rem; color: var(--mute); font-size: 1rem; }
 .card li + li { margin-top: .3rem; }
@@ -278,7 +278,7 @@ footer p { max-width: 70ch; margin: 0 0 .5rem; }
       "a.note": "The main goal is first.",
       "a.main": "Main goal",
       "a.1": "A Mac version of the Synedria window, so a person with a MacBook can use it. Today the window runs only on Windows.",
-      "a.2": "Move conversations from Mac to Mac, for example from a MacBook to a Mac mini server. Today there is a Terminal script from Mac to PC (<code>export-for-windows.py</code>) that is tested only with automatic tests.",
+      "a.2": "Move conversations from Mac to Mac, for example from a MacBook to a Mac mini server. Phase 1 is built: a Terminal script, <code>move-to-server.py</code>. Real-machine tests are pending, so it is not yet tested on two real Macs. Mac to PC has a Terminal script too (<code>export-for-windows.py</code>), tested only with automatic tests.",
       "a.3": "Move conversations from the server back to a computer, with a window.",
       "a.4": "A field in the page for the folder that holds your projects, instead of editing <code>config.json</code> by hand.",
       "a.5": "A warning about <code>cleanupPeriodDays</code> (30 days by default) on the server, because Claude Code can delete old conversations after that time.",
@@ -339,7 +339,7 @@ footer p { max-width: 70ch; margin: 0 0 .5rem; }
       "a.note": "Πρώτα ο κύριος στόχος.",
       "a.main": "Κύριος στόχος",
       "a.1": "Μια έκδοση του παραθύρου του Synedria για Mac, ώστε να τη χρησιμοποιεί όποιος έχει MacBook. Σήμερα το παράθυρο τρέχει μόνο σε Windows.",
-      "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Σήμερα υπάρχει ένα script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
+      "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Η φάση 1 είναι χτισμένη: ένα script στο Terminal, το <code>move-to-server.py</code>. Οι δοκιμές σε πραγματικούς υπολογιστές εκκρεμούν, άρα δεν έχει δοκιμαστεί ακόμα σε δύο πραγματικούς Mac. Υπάρχει και script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
       "a.3": "Μεταφορά συνομιλιών από τον server πίσω σε έναν υπολογιστή, με παράθυρο.",
       "a.4": "Ένα πεδίο στη σελίδα για τον φάκελο που έχει τα project σου, αντί να αλλάζεις το <code>config.json</code> με το χέρι.",
       "a.5": "Προειδοποίηση για το <code>cleanupPeriodDays</code> (30 ημέρες από προεπιλογή) στον server, επειδή το Claude Code σβήνει τις παλιές συνομιλίες μετά από αυτό το διάστημα.",

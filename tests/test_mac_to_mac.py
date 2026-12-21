@@ -582,6 +582,44 @@ class ExporterPosixRules(unittest.TestCase):
             code, out, err = self.export(args, '--target-style', 'posix', '--target-home', home, '--target-root', root)
             self.assertEqual(code, 0, (home, root, err))
 
+    def test_the_root_is_compared_without_case(self):
+        # APFS ignores the case: /users is a parent of /Users/b, /users/b/dev is a folder of the home
+        args = self.small_mac()
+        inside = '--target-root must be a folder inside the home (not the home itself, not a parent of it)'
+        for home, root in (('/Users/b', '/users'), ('/Users/b', '/USERS/B'), ('/Users/b', '/users/b/'),
+                           ('/Users/b/x', '/users/B')):
+            self.refused(args, inside, '--target-style', 'posix', '--target-home', home, '--target-root', root)
+        # a child with another spelling of the home: the spelling of the home is used (not refused)
+        code, out, err = self.export(args, '--target-style', 'posix', '--target-home', '/Users/b',
+                                     '--target-root', '/users/B/dev')
+        self.assertEqual(code, 0, err)
+        self.assertIn('home `/Users/b`, root `/Users/b/dev`', out)
+        self.assertNotIn('/users/B', out)
+
+    def test_case_comparison_does_not_use_casefold(self):
+        # casefold() turns the sharp s into "ss": the name gets longer and a slice by length would cut wrongly
+        args = self.small_mac()
+        sharp = 'stra\u00dfe'
+        home = '/Users/' + sharp
+        # spelled with "SS" it is another folder name for the file system: a folder elsewhere, not a child
+        code, out, err = self.export(args, '--target-style', 'posix', '--target-home', home,
+                                     '--target-root', '/USERS/STRASSE/dev')
+        self.assertEqual(code, 0, err)
+        self.assertIn('root `/USERS/STRASSE/dev`', out)
+        # the same letters in capitals: a child of the home, the spelling of the home is used
+        code, out, err = self.export(args, '--target-style', 'posix', '--target-home', home,
+                                     '--target-root', '/USERS/STRA\u00dfE/dev')
+        self.assertEqual(code, 0, err)
+        self.assertIn('home `' + home + '`, root `' + home + '/dev`', out)
+        # a name whose lower case is longer than the name (a capital I with a dot): no garbage, no crash
+        dot = '\u0130'
+        code, out, err = self.export(args, '--target-style', 'posix', '--target-home', '/Users/' + dot,
+                                     '--target-root', '/users/' + dot.lower() + '/dev')
+        self.assertEqual(code, 0, err)
+        self.assertNotIn('Traceback', err)
+        self.refused(args, '--target-root must be a folder inside the home (not the home itself, not a parent of it)',
+                     '--target-style', 'posix', '--target-home', home, '--target-root', '/users')
+
     def test_a_project_never_goes_into_claude_or_library(self):
         args = self.small_mac()
         for name in ('.claude', 'Library', 'LIBRARY', '.Claude'):
