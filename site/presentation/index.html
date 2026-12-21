@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synedria: slides</title>
+<meta name="description" content="Slides about Synedria: it moves your Claude Code conversations, with their whole history, from a Windows PC to another PC or to a Mac that stays on. Free and open source (MIT).">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a1a3c">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+/* Plan: one slide at a time, same dark blue/green look as the site. System fonts only, no external files.
+   Each slide scrolls vertically if it is taller than the screen. Slides are shown/hidden with the .active class. */
+:root {
+  --bg: #0b0f14; --bg2: #10161d; --line: #1f2933; --text: #e6edf3; --mute: #a3afbc;
+  --green: #1fbf6a; --green-t: #41d98b; --blue: #3d74ff; --blue-t: #7aa2ff; --warn: #fbbf24; --red-t: #ff9a9a; --btn-ink: #02180c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --h: clamp(2rem, 1rem + 3.4vw, 4.5rem);
+  --lead: clamp(1.05rem, .92rem + .55vw, 1.5rem);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+a { color: var(--blue-t); }
+a:focus-visible, button:focus-visible, code:focus-visible, .slide:focus-visible { outline: 3px solid var(--green-t); outline-offset: 3px; border-radius: 6px; }
+code { font-family: var(--mono); font-size: .92em; color: var(--text); overflow-wrap: anywhere; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ic { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic-fill { fill: currentColor; stroke: none; }
+h1, h2, .quote { text-wrap: balance; hyphens: manual; margin: 0; }
+
+/* header */
+.top { position: relative; z-index: 5; flex: none; background: linear-gradient(90deg, rgba(9, 22, 56, .98), rgba(9, 28, 46, .98)); }
+.top .row { display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; padding: 0 clamp(.75rem, 3vw, 1.5rem); }
+.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; font: 700 1.3rem var(--mono); margin-right: auto; }
+.brand svg { width: 2.2rem; height: 2.2rem; display: block; }
+.prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .12); }
+.prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width .35s ease; }
+.btn, .hbtn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.6rem; min-width: 2.6rem; padding: 0 .8rem; font: inherit; font-size: .95rem; color: var(--text); background: transparent; border: 1px solid #3a4b70; border-radius: 9px; text-decoration: none; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.btn:hover, .hbtn:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled:hover { border-color: #3a4b70; background: transparent; }
+.langsw { display: inline-flex; border: 1px solid #3a4b70; border-radius: 9px; overflow: hidden; }
+.langsw button { font: 700 .85rem var(--mono); min-height: 2.5rem; min-width: 2.6rem; padding: 0 .55rem; color: var(--text); background: transparent; border: 0; cursor: pointer; }
+.langsw button + button { border-left: 1px solid #3a4b70; }
+.langsw button[aria-pressed="true"] { background: var(--green); color: var(--btn-ink); }
+.langsw button:not([aria-pressed="true"]):hover { background: rgba(61, 116, 255, .25); }
+.langsw button:focus-visible { outline-offset: -3px; }
+.fs[hidden] { display: none; }
+
+/* stage */
+.stage { position: relative; flex: 1; min-height: 0;
+  background: radial-gradient(760px 420px at 8% 0%, rgba(61, 116, 255, .3), transparent 70%), radial-gradient(760px 420px at 96% 8%, rgba(31, 191, 106, .22), transparent 70%), linear-gradient(180deg, #0a1a3c 0%, #0a1624 45%, #0b0f14 100%); }
+.slide { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; opacity: 0; visibility: hidden; transform: translateX(28px); transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s; }
+.slide.before { transform: translateX(-28px); }
+.slide.active { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.slide.final { background: radial-gradient(900px 420px at 15% 0%, rgba(61, 116, 255, .22), transparent 70%), radial-gradient(900px 420px at 90% 100%, rgba(31, 191, 106, .2), transparent 70%); }
+.inner { margin: auto; width: 100%; max-width: 1180px; padding: clamp(1.1rem, 3vh, 2.2rem) clamp(1rem, 4vw, 3rem); }
+.kick { display: inline-flex; align-items: center; gap: .5rem; font: 600 .82rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--green-t); margin: 0 0 1rem; }
+h1 { font-size: var(--h); line-height: 1.1; letter-spacing: -.015em; font-weight: 700; }
+h2 { font-size: var(--h); line-height: 1.12; letter-spacing: -.012em; font-weight: 700; }
+h2.dense { font-size: clamp(2rem, .8rem + 2.3vw, 3.2rem); }
+html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
+.lead { font-size: var(--lead); color: var(--mute); max-width: 44ch; margin: 1.2rem 0 0; }
+.lead.t { color: var(--text); }
+.lead + .lead { margin-top: .8rem; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+.cols > * { min-width: 0; }
+.pill { display: inline-flex; gap: .5rem; align-items: center; font: .85rem var(--mono); color: var(--green-t); border: 1px solid #2b3a5a; background: rgba(16, 22, 29, .7); border-radius: 99px; padding: .25rem .85rem; margin-bottom: 1.2rem; }
+.pill i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--green); display: inline-block; }
+.hint { margin: 1.8rem 0 0; font: .85rem var(--mono); color: var(--mute); }
+.hint b { color: var(--text); }
+.logo-big { display: flex; justify-content: center; }
+.logo-big svg { width: min(100%, 22rem); height: auto; filter: drop-shadow(0 0 40px rgba(61, 116, 255, .35)); }
+
+/* generic cards */
+.card { background: rgba(7, 10, 14, .72); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.3rem; }
+.card h3 { margin: 0 0 .4rem; font-size: 1.1rem; }
+.card p, .card ul { margin: 0; color: var(--mute); font-size: 1rem; }
+.card ul { padding-left: 1.2rem; }
+.card li + li { margin-top: .25rem; }
+
+/* slide 2 devices */
+.devs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; }
+.dev { text-align: center; padding: 1.2rem .8rem; background: rgba(7, 10, 14, .72); border: 1px dashed #3a4b70; border-radius: 14px; }
+.dev .ic { width: 3rem; height: 3rem; color: var(--mute); stroke-width: 1.5; }
+.dev b { display: block; font: 700 1.05rem var(--mono); margin-top: .4rem; }
+.dev span { display: block; font-size: .95rem; color: var(--mute); margin-top: .2rem; }
+.dev.has { border: 1px solid var(--green); border-style: solid; box-shadow: 0 0 0 4px rgba(31, 191, 106, .12); }
+.dev.has .ic { color: var(--green-t); }
+.dev.has span { color: var(--green-t); }
+
+/* slide 3 */
+.big { display: flex; flex-direction: column; gap: .4rem; padding: 1.2rem 1.6rem 1.2rem; background: rgba(7, 10, 14, .72); border: 1px solid var(--line); border-radius: 18px; }
+.big b { font: 700 clamp(6rem, 17vw, 13rem)/.92 var(--mono); letter-spacing: -.05em; color: var(--green-t); }
+.big span { font: clamp(1rem, .9rem + .4vw, 1.3rem) var(--mono); color: var(--mute); }
+
+/* slide 4 */
+.steps { list-style: none; padding: 0; margin: 1rem 0 0; counter-reset: s; display: grid; gap: .5rem; }
+.steps li { counter-increment: s; position: relative; padding-left: 2.8rem; font-size: clamp(1rem, .92rem + .25vw, 1.15rem); }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: .05rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; font: 700 .95rem var(--mono); color: var(--btn-ink); background: var(--green); }
+.term { background: #070a0e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); font-family: var(--mono); }
+.term-bar { display: flex; align-items: center; gap: .45rem; padding: .65rem .9rem; border-bottom: 1px solid var(--line); font-size: .78rem; color: var(--mute); }
+.term-bar i { width: .65rem; height: .65rem; border-radius: 50%; background: #2a3541; display: inline-block; }
+.term-bar span { margin-left: auto; }
+.term-body { padding: 1rem 1.1rem 1.2rem; font-size: clamp(.82rem, .75rem + .25vw, .95rem); line-height: 1.75; overflow-wrap: anywhere; }
+.term .p, .term .ok { color: var(--green-t); }
+.term .dim { color: var(--mute); }
+@keyframes tl-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.slide.active .tl { animation: tl-in .35s ease backwards; animation-delay: calc(var(--i) * .22s + .15s); }
+
+/* slide 5 */
+.checks { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.checks li { display: flex; gap: .7rem; align-items: center; background: rgba(16, 22, 29, .85); border: 1px solid var(--line); border-radius: 12px; padding: .85rem 1rem; font-size: clamp(1rem, .92rem + .3vw, 1.2rem); }
+.checks .ic { color: var(--green-t); stroke-width: 3; width: 1.4rem; height: 1.4rem; }
+.branch { margin-top: .9rem; background: #070a0e; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; font: clamp(.85rem, .8rem + .25vw, 1rem)/1.9 var(--mono); color: var(--mute); overflow-wrap: anywhere; }
+.branch .y { color: var(--green-t); }
+.branch .no { text-decoration: line-through; }
+.note { margin: 1.1rem 0 0; font-size: 1rem; color: var(--mute); max-width: 70ch; }
+
+/* slide 6 */
+.tag { display: inline-block; font: .8rem var(--mono); color: var(--warn); border: 1px dashed var(--warn); border-radius: 6px; padding: 3px 9px; margin-bottom: .8rem; }
+.banner { background: #070a0e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.banner .row { padding: .85rem 1.1rem; font: .88rem var(--mono); color: var(--mute); border-bottom: 1px solid var(--line); }
+.banner .warn { margin: 1rem; padding: .9rem 1rem; border-left: 4px solid var(--warn); background: rgba(251, 191, 36, .1); color: var(--text); font: clamp(.9rem, .85rem + .3vw, 1.05rem)/1.6 var(--mono); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
+.chips { list-style: none; padding: 0; margin: 1.2rem 0 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.chips li { display: inline-flex; align-items: center; gap: .55rem; font: .92rem var(--mono); border: 1px solid var(--line); background: rgba(16, 22, 29, .85); border-radius: 9px; padding: .55rem .85rem; }
+.chips .ic { color: var(--blue-t); width: 1.15rem; height: 1.15rem; }
+
+/* slide 7 */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-top: 1.3rem; }
+.tile { background: rgba(7, 10, 14, .72); border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; }
+.tile b { display: block; font: 700 clamp(1.7rem, 1.2rem + 1.6vw, 2.6rem)/1.05 var(--mono); color: var(--green-t); letter-spacing: -.02em; }
+.tile span { display: block; margin-top: .35rem; font-size: .95rem; color: var(--mute); }
+.honest { margin-top: 1rem; padding: .9rem 1.1rem; border-left: 4px solid var(--warn); background: rgba(251, 191, 36, .08); border-radius: 0 10px 10px 0; font-size: 1rem; color: var(--text); }
+.honest p { margin: 0; }
+.honest p + p { margin-top: .5rem; color: var(--mute); }
+
+/* slide 8 */
+.rows { display: grid; gap: .65rem; margin-top: 1.4rem; }
+.rrow { display: grid; grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.5fr); gap: 1rem; align-items: center; background: rgba(16, 22, 29, .85); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1.1rem; }
+.rrow .nm { font-size: clamp(1rem, .92rem + .3vw, 1.2rem); font-weight: 600; }
+.rrow .ds { color: var(--mute); font-size: 1rem; }
+.badge { display: inline-block; font: 700 .85rem var(--mono); border-radius: 99px; padding: .25rem .8rem; border: 1px solid; white-space: nowrap; justify-self: start; }
+.b-ok { color: var(--green-t); border-color: var(--green); background: rgba(31, 191, 106, .12); }
+.b-win { color: var(--blue-t); border-color: var(--blue); background: rgba(61, 116, 255, .14); }
+.b-test { color: var(--warn); border-color: var(--warn); background: rgba(251, 191, 36, .1); }
+.b-no { color: var(--red-t); border-color: #8a4a4a; background: rgba(255, 154, 154, .08); }
+
+/* slide 9 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: 1.4rem; }
+.card.ok h3 { color: var(--green-t); }
+.card.no h3 { color: var(--warn); }
+
+/* slides 10, 11 */
+.cta { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: 1.4rem 0 0; }
+.dl { display: inline-flex; align-items: center; gap: .8rem; background: var(--green); color: var(--btn-ink); text-decoration: none; font-weight: 700; font-size: 1.15rem; padding: .85rem 1.5rem; border-radius: 10px; transition: background-color .15s, box-shadow .15s; }
+.dl:hover { background: #3be38a; box-shadow: 0 0 0 3px rgba(31, 191, 106, .3), 0 10px 26px rgba(31, 191, 106, .4); }
+.dl small { display: block; font: 500 .78rem var(--mono); opacity: .85; margin-top: 2px; }
+.dl:focus-visible { outline-color: #fff; }
+.ghost { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; border: 1px solid #3a4b70; border-radius: 10px; padding: .85rem 1.2rem; font-size: 1rem; transition: background-color .15s, border-color .15s; }
+.ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
+.four { list-style: none; padding: 0; margin: 0; counter-reset: f; display: grid; gap: .7rem; }
+.four li { counter-increment: f; position: relative; background: rgba(16, 22, 29, .85); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem .8rem 3.4rem; font-size: 1rem; color: var(--mute); }
+.four li::before { content: counter(f); position: absolute; left: .9rem; top: .75rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; font: 700 .95rem var(--mono); color: var(--btn-ink); background: var(--green); }
+.four strong { color: var(--text); }
+.cmd { display: flex; gap: .6rem; align-items: stretch; margin-top: 1.4rem; max-width: 52rem; }
+.cmd code { flex: 1; min-width: 0; background: #070a0e; border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; font-size: clamp(.7rem, .45rem + .6vw, .92rem); overflow-wrap: anywhere; display: flex; align-items: center; }
+.copy { display: inline-flex; align-items: center; gap: .4rem; font: inherit; font-size: .9rem; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 0 .9rem; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.copy:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
+.quote { font-size: clamp(1.3rem, 1rem + 1.2vw, 2rem); line-height: 1.35; max-width: 32ch; margin: 1.8rem 0 .8rem; }
+.small { font-size: .95rem; color: var(--mute); max-width: 62ch; margin: .5rem 0 0; }
+
+/* bottom bar */
+.bar { position: relative; z-index: 5; flex: none; display: flex; align-items: center; gap: .6rem; padding: .5rem clamp(.75rem, 3vw, 1.5rem); min-height: 3.6rem; background: rgba(8, 12, 18, .96); border-top: 1px solid var(--line); }
+.bar .back { margin-right: auto; }
+.count { font: 700 1rem var(--mono); min-width: 4.6rem; text-align: center; }
+
+@media (max-width: 860px) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .rrow { grid-template-columns: 1fr; gap: .4rem; }
+  .logo-big svg { width: 9rem; }
+}
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  .checks, .grid2, .devs { grid-template-columns: 1fr; }
+  .devs { gap: .6rem; }
+  .dev { display: flex; align-items: center; gap: .9rem; text-align: left; padding: .7rem 1rem; }
+  .dev .ic { width: 2.2rem; height: 2.2rem; }
+  .dev b { margin-top: 0; }
+  .lbl { display: none; }
+  .btn.pn { padding: 0; width: 2.9rem; }
+  .brand { font-size: 1.15rem; }
+  .count { min-width: 3.8rem; }
+  .kick { margin-bottom: .7rem; }
+  .hint { display: none; }
+  .cmd { flex-direction: column; }
+  .copy { min-height: 2.6rem; justify-content: center; }
+  .bar .back { padding: 0 .6rem; font-size: .88rem; }
+}
+@media (max-height: 520px) and (min-width: 641px) {
+  .inner { padding-top: .8rem; padding-bottom: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide.before { transition: none; transform: none; }
+  .slide.active .tl { animation: none; }
+  .prog i, .btn, .hbtn, .dl, .ghost, .copy { transition: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.1 8 7.5 9.5 4.4-1.5 7.5-5 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.2c2.4.2 4 2.2 4 4.8"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.8"/><rect x="3" y="14" width="18" height="7" rx="1.8"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-ups" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/></symbol>
+<symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
+<symbol id="i-backup" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+<symbol id="i-gh" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
+<symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M9 20h6M12 16v4"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-hook" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-fulloff" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m5-5-5 5 5 5"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="row">
+    <a class="brand" href="../" data-a="aria-label:backAria">
+      <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+        <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
+        <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
+        <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
+      </svg>
+      <span>synedria</span>
+    </a>
+    <div class="langsw" role="group" id="langsw" data-a="aria-label:langLabel">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
+      <button type="button" data-lang="el" lang="el" aria-pressed="false" title="Ελληνικά">EL</button>
+    </div>
+    <button type="button" class="hbtn fs" id="fs" hidden data-a="aria-label:full;title:full"><svg class="ic" aria-hidden="true"><use href="#i-full" id="fs-use"/></svg><span class="lbl" id="fs-lbl" data-t="full"></span></button>
+  </div>
+  <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+</header>
+
+<main class="stage" id="stage">
+
+<!-- 1 title -->
+<section class="slide" aria-roledescription="slide" data-slide="1"><div class="inner cols">
+  <div>
+    <span class="pill"><i></i><span data-t="s1.pill"></span></span>
+    <h1 data-t="s1.h"></h1>
+    <p class="lead t" data-t="s1.p"></p>
+    <p class="lead" data-t="s1.tag"></p>
+    <p class="hint" data-h="s1.hint"></p>
+  </div>
+  <div class="logo-big" aria-hidden="true">
+    <svg viewBox="0 0 64 64">
+      <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
+      <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
+      <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
+    </svg>
+  </div>
+</div></section>
+
+<!-- 2 problem -->
+<section class="slide" aria-roledescription="slide" data-slide="2"><div class="inner cols">
+  <div>
+    <div class="kick" data-t="s2.kick"></div>
+    <h2 class="dense" data-t="s2.h"></h2>
+    <p class="lead t" data-t="s2.p1"></p>
+    <p class="lead" data-t="s2.p2"></p>
+  </div>
+  <div class="devs">
+    <div class="dev has"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg><div><b data-t="s2.d1"></b><span data-t="s2.d1s"></span></div></div>
+    <div class="dev"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg><div><b data-t="s2.d2"></b><span data-t="s2.d2s"></span></div></div>
+    <div class="dev"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><div><b data-t="s2.d3"></b><span data-t="s2.d3s"></span></div></div>
+  </div>
+</div></section>
+
+<!-- 3 proof -->
+<section class="slide" aria-roledescription="slide" data-slide="3"><div class="inner cols">
+  <div>
+    <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-t="s3.kick"></span></div>
+    <h2 data-t="s3.h"></h2>
+    <p class="lead t" data-t="s3.p1"></p>
+    <p class="lead" data-t="s3.p2"></p>
+  </div>
+  <div class="big" role="img" aria-label="104"><b aria-hidden="true">104</b><span data-t="s3.cap"></span></div>
+</div></section>
+
+<!-- 4 how a move works -->
+<section class="slide" aria-roledescription="slide" data-slide="4"><div class="inner cols">
+  <div>
+    <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><span data-t="s4.kick"></span></div>
+    <h2 class="dense" data-t="s4.h"></h2>
+    <p class="lead" style="margin-top:.8rem;font-size:1.05rem" data-h="s4.sub"></p>
+    <ol class="steps">
+      <li data-h="s4.1"></li>
+      <li data-h="s4.2"></li>
+      <li data-h="s4.3"></li>
+      <li data-h="s4.4"></li>
+      <li data-h="s4.5"></li>
+    </ol>
+  </div>
+  <div>
+    <span class="tag" data-t="s4.tag"></span>
+    <div class="term" role="img" data-a="aria-label:s4.termLabel" translate="no">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span lang="en">synedria · Server</span></div>
+      <div class="term-body" aria-hidden="true" lang="en">
+        <div class="tl" style="--i:0"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
+        <div class="tl" style="--i:1"><span class="p">&gt;</span> read <b>104</b> conversations</div>
+        <div class="tl" style="--i:2"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl" style="--i:3"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
+        <div class="tl" style="--i:4"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
+        <div class="tl" style="--i:5"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
+        <div class="tl" style="--i:6"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- 5 safety -->
+<section class="slide" aria-roledescription="slide" data-slide="5"><div class="inner">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-t="s5.kick"></span></div>
+  <h2 data-t="s5.h"></h2>
+  <ul class="checks">
+    <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-t="s5.c1"></span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-t="s5.c2"></span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-t="s5.c3"></span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-t="s5.c4"></span></li>
+  </ul>
+  <div class="branch"><span data-t="s5.b1"></span> &rarr; <span class="y">transfer/…</span><br><span class="no">main</span> <span data-t="s5.b2"></span></div>
+  <p class="note" data-h="s5.p"></p>
+</div></section>
+
+<!-- 6 presence -->
+<section class="slide" aria-roledescription="slide" data-slide="6"><div class="inner cols">
+  <div>
+    <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span data-t="s6.kick"></span></div>
+    <h2 data-t="s6.h"></h2>
+    <p class="lead t" data-t="s6.p1"></p>
+    <ul class="chips">
+      <li><svg class="ic" aria-hidden="true"><use href="#i-hook"/></svg><span data-t="s6.c1"></span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span data-t="s6.c2"></span></li>
+    </ul>
+  </div>
+  <div>
+    <span class="tag" data-t="s6.tag"></span>
+    <div class="banner">
+      <div class="row" translate="no" lang="en">session start · project: my-app</div>
+      <div class="warn" data-t="s6.warn"></div>
+    </div>
+    <p class="small" data-t="s6.p2"></p>
+  </div>
+</div></section>
+
+<!-- 7 mac mini -->
+<section class="slide" aria-roledescription="slide" data-slide="7"><div class="inner">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><span data-t="s7.kick"></span></div>
+  <h2 class="dense" data-t="s7.h"></h2>
+  <div class="tiles">
+    <div class="tile"><b data-t="s7.t1"></b><span data-t="s7.t1s"></span></div>
+    <div class="tile"><b data-t="s7.t2"></b><span data-t="s7.t2s"></span></div>
+    <div class="tile"><b data-t="s7.t3"></b><span data-t="s7.t3s"></span></div>
+    <div class="tile"><b data-t="s7.t4"></b><span data-t="s7.t4s"></span></div>
+  </div>
+  <ul class="chips">
+    <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><span data-t="s7.f1"></span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg><span data-t="s7.f2"></span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><span data-t="s7.f3"></span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span data-t="s7.f4"></span></li>
+  </ul>
+  <div class="honest"><p data-t="s7.n1"></p><p data-t="s7.n2"></p></div>
+</div></section>
+
+<!-- 8 what works on a Mac -->
+<section class="slide" aria-roledescription="slide" data-slide="8"><div class="inner">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><span data-t="s8.kick"></span></div>
+  <h2 class="dense" data-t="s8.h"></h2>
+  <div class="rows">
+    <div class="rrow"><div class="nm" data-t="s8.r1"></div><span class="badge b-win" data-t="s8.b1"></span><div class="ds" data-t="s8.d1"></div></div>
+    <div class="rrow"><div class="nm" data-t="s8.r2"></div><span class="badge b-ok" data-t="s8.b2"></span><div class="ds" data-t="s8.d2"></div></div>
+    <div class="rrow"><div class="nm" data-h="s8.r3"></div><span class="badge b-test" data-t="s8.b3"></span><div class="ds" data-t="s8.d3"></div></div>
+    <div class="rrow"><div class="nm" data-t="s8.r4"></div><span class="badge b-no" data-t="s8.b4"></span><div class="ds" data-t="s8.d4"></div></div>
+    <div class="rrow"><div class="nm" data-t="s8.r5"></div><span class="badge b-no" data-t="s8.b4"></span><div class="ds" data-t="s8.d5"></div></div>
+  </div>
+</div></section>
+
+<!-- 9 limits -->
+<section class="slide" aria-roledescription="slide" data-slide="9"><div class="inner">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-t="s9.kick"></span></div>
+  <h2 data-t="s9.h"></h2>
+  <div class="grid2">
+    <div class="card"><h3 data-t="s9.c1h"></h3><p data-t="s9.c1"></p></div>
+    <div class="card"><h3 data-t="s9.c2h"></h3><p data-h="s9.c2"></p></div>
+    <div class="card ok"><h3 data-t="s9.c3h"></h3><ul><li data-t="s9.c3a"></li><li data-t="s9.c3b"></li><li data-t="s9.c3c"></li></ul></div>
+    <div class="card no"><h3 data-t="s9.c4h"></h3><ul><li data-t="s9.c4a"></li><li data-t="s9.c4b"></li></ul></div>
+  </div>
+  <p class="note" data-h="s9.p"></p>
+</div></section>
+
+<!-- 10 download -->
+<section class="slide" aria-roledescription="slide" data-slide="10"><div class="inner cols">
+  <div>
+    <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-t="s10.kick"></span></div>
+    <h2 class="dense" data-t="s10.h"></h2>
+    <p class="lead t" data-t="s10.p1"></p>
+    <p class="lead" data-t="s10.p2"></p>
+    <div class="cta">
+      <a class="dl" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+        <span><span data-t="s10.dl"></span><small data-t="s10.dls"></small></span>
+      </a>
+    </div>
+  </div>
+  <ol class="four">
+    <li data-h="s10.1"></li>
+    <li data-h="s10.2"></li>
+    <li data-h="s10.3"></li>
+    <li data-h="s10.4"></li>
+  </ol>
+</div></section>
+
+<!-- 11 git -->
+<section class="slide final" aria-roledescription="slide" data-slide="11"><div class="inner">
+  <div class="kick"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span data-t="s11.kick"></span></div>
+  <h2 class="dense" data-t="s11.h"></h2>
+  <p class="lead" data-t="s11.p1"></p>
+  <div class="cmd"><code id="c-git" tabindex="0">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" id="copy-git" data-a="aria-label:copyLabel"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-t="copy"></span></button></div>
+  <p class="small" data-t="s11.p2"></p>
+  <p class="quote" data-t="s11.q"></p>
+  <p class="small" data-t="s11.p3"></p>
+  <div class="cta">
+    <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span data-t="s11.gh"></span></a>
+    <a class="ghost" href="../"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span data-t="back"></span></a>
+  </div>
+</div></section>
+
+</main>
+
+<nav class="bar" aria-label="Slides" data-a="aria-label:navLabel">
+  <a class="hbtn back" href="../"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span data-t="back"></span></a>
+  <button type="button" class="btn pn" id="prev" data-a="aria-label:prev;title:prev"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg><span class="lbl" data-t="prev"></span></button>
+  <span class="count" id="count" aria-live="polite">1 / 11</span>
+  <button type="button" class="btn pn" id="next" data-a="aria-label:next;title:next"><span class="lbl" data-t="next"></span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+</nav>
+
+<script>
+(function () {
+  "use strict";
+  var TOTAL = 11;
+
+  /* All texts. Greek: short literal sentences, no dash, no hedging words. Program output (terminal) stays English. */
+  var T = {
+    en: {
+      title: "Synedria: slides",
+      back: "Back to the site", backAria: "Synedria, back to the site", full: "Fullscreen", fullOff: "Exit fullscreen",
+      prev: "Previous", next: "Next", langLabel: "Language", navLabel: "Slides", copy: "Copy", copied: "Copied", copyLabel: "Copy the command",
+      "s1.pill": "v0.9.0 · preview",
+      "s1.h": "Your conversations are stuck on one PC.",
+      "s1.p": "Synedria moves them, with their whole history, to another PC or to a Mac that stays on.",
+      "s1.tag": "Free and open source (MIT). The app runs on Windows.",
+      "s1.hint": "Move with <b>←</b> <b>→</b>, Space, or swipe.",
+      "s2.kick": "The problem",
+      "s2.h": "Each conversation stays on the computer where it started.",
+      "s2.p1": "Claude Code in Claude Desktop keeps each conversation on the computer where it started.",
+      "s2.p2": "Synedria moves it, with its whole history, to another PC or to a Mac that stays on. Then you continue from any computer or from your phone, through Claude's Remote Control.",
+      "s2.d1": "This PC", "s2.d1s": "all your conversations",
+      "s2.d2": "Another PC", "s2.d2s": "nothing here",
+      "s2.d3": "Phone", "s2.d3s": "nothing here",
+      "s3.kick": "Proof",
+      "s3.h": "It moved all 104 of my conversations.",
+      "s3.p1": "My office PC had 104 Claude Code conversations. Synedria moved all of them to a Mac mini, with the project files that are not in git.",
+      "s3.p2": "Tested in real use: a Windows 11 PC to a Mac mini, with the Server tab.",
+      "s3.cap": "office PC → Mac mini",
+      "s4.kick": "How a move works",
+      "s4.h": "The Server tab moves it in five steps.",
+      "s4.sub": "It takes the whole history of each conversation, the project files that are not in git, and the <code>.env</code> files.",
+      "s4.1": "Connect to your server over SSH, with your own key.",
+      "s4.2": "Push work that exists only on this PC to GitHub, to <code>transfer/...</code> branches, never to <code>main</code>.",
+      "s4.3": "Copy the conversations. Check every file with SHA-256.",
+      "s4.4": "Test import on the server. Nothing changes. You read the report.",
+      "s4.5": "Import. A backup is saved before every change.",
+      "s4.tag": "example output, in English",
+      "s4.termLabel": "Example output of a transfer to a server (program output, in English)",
+      "s5.kick": "Safety",
+      "s5.h": "It tests first. It never deletes a conversation.",
+      "s5.c1": "Test import first",
+      "s5.c2": "SHA-256 check on every file",
+      "s5.c3": "Backup before every change",
+      "s5.c4": "Never deletes conversations",
+      "s5.b1": "work only on the PC", "s5.b2": "not touched",
+      "s5.p": "The originals stay on your PC. It changes something only when you click a button. It never reads or copies <code>.credentials.json</code> or <code>~/.claude.json</code>.",
+      "s6.kick": "Presence",
+      "s6.h": "Someone is already in this project.",
+      "s6.p1": "When you open a session, Synedria checks if someone else, or you on another PC, already works in the same project. If yes, it writes a warning inside the session.",
+      "s6.c1": "4 small hooks in Claude Code",
+      "s6.c2": "One shared folder that all computers see, for example a cloud drive",
+      "s6.tag": "example, the computer name is made up",
+      "s6.warn": "Synedria: You also have an open session in this project on the computer LAPTOP (last activity 3 minutes ago). Close the session there before you continue here.",
+      "s6.p2": "All computers need one shared folder, for example on a cloud drive.",
+      "s7.kick": "The server",
+      "s7.h": "A Mac mini that never sleeps.",
+      "s7.t1": "24 GB", "s7.t1s": "Mac mini with Apple Silicon",
+      "s7.t2": "about 26 W", "s7.t2s": "power draw, no screen",
+      "s7.t3": "up to 32", "s7.t3s": "open conversations, about 0.3 GB each",
+      "s7.t4": "about 2.5 h", "s7.t4s": "on the author's UPS: Mac, router and switch",
+      "s7.f1": "UPS and power cuts", "s7.f2": "Automatic restart", "s7.f3": "Nightly backup", "s7.f4": "Phone alerts",
+      "s7.n1": "Tested on one Mac: the author's, a Mac mini with Apple Silicon and 24 GB, a server since November 2026. Not tested: other Mac models, Intel Macs, 8 GB or 16 GB.",
+      "s7.n2": "We do not claim that a Mac mini is the most stable choice. It is the one we used and measured. One serious problem so far: a kernel panic on 3 December 2026, caused by an animated wallpaper. The guide explains the fix.",
+      "s8.kick": "Mac today",
+      "s8.h": "What works on a Mac today.",
+      "s8.r1": "The Synedria window", "s8.b1": "Windows only", "s8.d1": "There is no Mac app yet.",
+      "s8.r2": "A Mac as the server (PC to Mac)", "s8.b2": "Works", "s8.d2": "Tested in real use: 104 conversations.",
+      "s8.r3": "Mac to PC: the script <code>export-for-windows.py</code>", "s8.b3": "Tests only", "s8.d3": "It runs in the Terminal. It has automatic tests. It is not tested in a real move.",
+      "s8.r4": "Mac to Mac, and a Mac app", "s8.b4": "Not yet", "s8.d4": "The main goal of version 1.0.",
+      "s8.r5": "Presence check on a Mac", "s8.d5": "It is a PowerShell program, so it runs only on Windows.",
+      "s9.kick": "Limits",
+      "s9.h": "It is a preview.",
+      "s9.c1h": "A format that is not published",
+      "s9.c1": "Synedria reads files of Claude Desktop and Claude Code whose format Anthropic does not publish. After a Claude update, read the release notes of Synedria before you move conversations.",
+      "s9.c2h": "The list on the left",
+      "s9.c2": "After a move, the list on the left in Claude Desktop does not always show every moved conversation at once. They are on the disk and open with <code>claude --resume</code>.",
+      "s9.c3h": "Tested in real use",
+      "s9.c3a": "104 conversations, a Windows 11 PC to a Mac mini",
+      "s9.c3b": "Send and take between 2 PCs",
+      "s9.c3c": "Presence between 2 PCs",
+      "s9.c4h": "Not tested yet",
+      "s9.c4a": "A clean PC that never had Synedria",
+      "s9.c4b": "Other people's setups",
+      "s9.p": "Synedria reads your projects from <code>C:\\dev</code>. For another folder, change <code>\"codeRoot\"</code> in <code>config.json</code>.",
+      "s10.kick": "Get it",
+      "s10.h": "Move your first conversation today.",
+      "s10.p1": "Windows 10 or 11. Free, MIT license.",
+      "s10.p2": "The first time, Windows shows a warning, because there is no paid signing certificate. Four steps, once.",
+      "s10.dl": "Download for Windows", "s10.dls": "Version 0.9.0 preview · ZIP + SHA-256",
+      "s10.1": "<strong>Check the file.</strong> Download <code>synedria-0.9.0.zip</code> and <code>SHA256SUMS.txt</code>. In PowerShell run <code>Get-FileHash</code>. The result must match the line of the ZIP.",
+      "s10.2": "<strong>Unblock.</strong> Right-click the ZIP > <strong>Properties</strong>. On the <strong>General</strong> tab, select <strong>Unblock</strong> and click <strong>OK</strong>.",
+      "s10.3": "<strong>Extract.</strong> Right-click the ZIP > <strong>Extract All...</strong> and choose <code>C:\\dev</code>. Double-click <code>C:\\dev\\synedria\\Synedria.cmd</code>.",
+      "s10.4": "<strong>Run anyway.</strong> If Windows shows \"Windows protected your PC\", click <strong>More info</strong> > <strong>Run anyway</strong>.",
+      "s11.kick": "With git",
+      "s11.h": "Or install with git. It updates itself.",
+      "s11.p1": "Open PowerShell and type:",
+      "s11.p2": "Each time Synedria starts, it takes the new version from GitHub, only when you did not change its files. A copy from the ZIP does not update itself.",
+      "s11.q": "I am not a programmer. I built Synedria because I needed it.",
+      "s11.p3": "Built by a civil engineer, with Claude. Free, MIT, 15 languages. An independent program, not made by or affiliated with Anthropic.",
+      "s11.gh": "View on GitHub"
+    },
+    el: {
+      title: "Synedria: διαφάνειες",
+      back: "Πίσω στο site", backAria: "Synedria, πίσω στο site", full: "Πλήρης οθόνη", fullOff: "Έξοδος από πλήρη οθόνη",
+      prev: "Προηγούμενη", next: "Επόμενη", langLabel: "Γλώσσα", navLabel: "Διαφάνειες", copy: "Αντιγραφή", copied: "Αντιγράφηκε", copyLabel: "Αντιγραφή της εντολής",
+      "s1.pill": "v0.9.0 · preview",
+      "s1.h": "Οι συνομιλίες σου είναι κολλημένες σε ένα PC.",
+      "s1.p": "Το Synedria τις μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό.",
+      "s1.tag": "Δωρεάν, ανοιχτός κώδικας (MIT). Η εφαρμογή τρέχει σε Windows.",
+      "s1.hint": "Προχώρα με <b>←</b> <b>→</b>, Space ή σύρε.",
+      "s2.kick": "Το πρόβλημα",
+      "s2.h": "Κάθε συνομιλία μένει στον υπολογιστή όπου ξεκίνησε.",
+      "s2.p1": "Το Claude Code στο Claude Desktop κρατά κάθε συνομιλία στον υπολογιστή όπου ξεκίνησε.",
+      "s2.p2": "Το Synedria τη μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό. Έτσι συνεχίζεις από όποιον υπολογιστή θέλεις ή από το κινητό, μέσω του Remote Control του Claude.",
+      "s2.d1": "Αυτό το PC", "s2.d1s": "όλες οι συνομιλίες σου",
+      "s2.d2": "Άλλο PC", "s2.d2s": "τίποτα εδώ",
+      "s2.d3": "Κινητό", "s2.d3s": "τίποτα εδώ",
+      "s3.kick": "Απόδειξη",
+      "s3.h": "Μετέφερε όλες τις 104 συνομιλίες μου.",
+      "s3.p1": "Το PC του γραφείου μου είχε 104 συνομιλίες με το Claude Code. Το Synedria τις μετέφερε όλες σε έναν Mac mini, μαζί με τα αρχεία των project που δεν είναι στο git.",
+      "s3.p2": "Ελέγχθηκε στην πράξη: PC με Windows 11 σε Mac mini, με την καρτέλα Server.",
+      "s3.cap": "PC γραφείου → Mac mini",
+      "s4.kick": "Πώς γίνεται μια μεταφορά",
+      "s4.h": "Η καρτέλα Server μεταφέρει σε πέντε βήματα.",
+      "s4.sub": "Παίρνει όλο το ιστορικό κάθε συνομιλίας, τα αρχεία των project που δεν είναι στο git και τα αρχεία <code>.env</code>.",
+      "s4.1": "Συνδέεται στον server σου μέσω SSH, με το δικό σου κλειδί.",
+      "s4.2": "Στέλνει τη δουλειά που υπάρχει μόνο σε αυτό το PC στο GitHub, σε branch <code>transfer/...</code>, ποτέ στο <code>main</code>.",
+      "s4.3": "Αντιγράφει τις συνομιλίες. Ελέγχει κάθε αρχείο με SHA-256.",
+      "s4.4": "Δοκιμαστική εισαγωγή στον server. Τίποτα δεν αλλάζει. Διαβάζεις την αναφορά.",
+      "s4.5": "Εισαγωγή. Πριν από κάθε αλλαγή φυλάγεται αντίγραφο.",
+      "s4.tag": "παράδειγμα εξόδου, στα αγγλικά",
+      "s4.termLabel": "Παράδειγμα εξόδου μιας μεταφοράς σε server (έξοδος προγράμματος, στα αγγλικά)",
+      "s5.kick": "Ασφάλεια",
+      "s5.h": "Πρώτα δοκιμάζει. Δεν σβήνει ποτέ συνομιλία.",
+      "s5.c1": "Δοκιμαστική εισαγωγή πρώτα",
+      "s5.c2": "Έλεγχος SHA-256 σε κάθε αρχείο",
+      "s5.c3": "Αντίγραφο πριν από κάθε αλλαγή",
+      "s5.c4": "Δεν σβήνει συνομιλίες",
+      "s5.b1": "δουλειά μόνο στο PC", "s5.b2": "δεν αγγίζεται",
+      "s5.p": "Τα αρχικά μένουν στο PC σου. Αλλάζει κάτι μόνο όταν πατήσεις κουμπί. Δεν διαβάζει και δεν αντιγράφει ποτέ τα <code>.credentials.json</code> και <code>~/.claude.json</code>.",
+      "s6.kick": "Παρουσία",
+      "s6.h": "Κάποιος είναι ήδη σε αυτό το project.",
+      "s6.p1": "Όταν ανοίγεις συνεδρία, το Synedria ελέγχει αν δουλεύει ήδη στο ίδιο project κάποιος άλλος, ή εσύ από άλλον υπολογιστή. Αν ναι, γράφει προειδοποίηση μέσα στη συνεδρία.",
+      "s6.c1": "4 μικρά hook στο Claude Code",
+      "s6.c2": "Ένας κοινός φάκελος που βλέπουν όλοι οι υπολογιστές, για παράδειγμα σε cloud",
+      "s6.tag": "παράδειγμα, το όνομα του υπολογιστή είναι φανταστικό",
+      "s6.warn": "Synedria: Έχεις ανοιχτή συνεδρία σε αυτό το project και στον υπολογιστή LAPTOP (τελευταία δραστηριότητα πριν από 3 λεπτά). Κλείσε τη συνεδρία εκεί πριν συνεχίσεις εδώ.",
+      "s6.p2": "Όλοι οι υπολογιστές πρέπει να βλέπουν έναν κοινό φάκελο, για παράδειγμα σε cloud.",
+      "s7.kick": "Ο server",
+      "s7.h": "Ένας Mac mini που μένει ανοιχτός.",
+      "s7.t1": "24 GB", "s7.t1s": "Mac mini με Apple Silicon",
+      "s7.t2": "περίπου 26 W", "s7.t2s": "κατανάλωση, χωρίς οθόνη",
+      "s7.t3": "έως 32", "s7.t3s": "ανοιχτές συνομιλίες, περίπου 0,3 GB η καθεμία",
+      "s7.t4": "περίπου 2,5 ώρες", "s7.t4s": "στο UPS του συγγραφέα: Mac, router και switch",
+      "s7.f1": "UPS και διακοπές ρεύματος", "s7.f2": "Αυτόματη επανεκκίνηση", "s7.f3": "Νυχτερινό αντίγραφο", "s7.f4": "Ειδοποιήσεις στο κινητό",
+      "s7.n1": "Δοκιμάστηκε σε έναν Mac: του συγγραφέα, Mac mini με Apple Silicon και 24 GB, που δουλεύει ως server από τον Νοέμβριο 2026. Δεν δοκιμάστηκαν: άλλα μοντέλα Mac, Mac με Intel, 8 GB ή 16 GB.",
+      "s7.n2": "Δεν ισχυριζόμαστε ότι ο Mac mini είναι η πιο σταθερή επιλογή. Είναι αυτή που χρησιμοποιήσαμε και μετρήσαμε. Ένα σοβαρό πρόβλημα μέχρι τώρα: kernel panic στις 3 Δεκεμβρίου 2026, από κινούμενη ταπετσαρία. Ο οδηγός εξηγεί τη διόρθωση.",
+      "s8.kick": "Mac σήμερα",
+      "s8.h": "Τι δουλεύει σήμερα στο Mac.",
+      "s8.r1": "Το παράθυρο του Synedria", "s8.b1": "Μόνο Windows", "s8.d1": "Εφαρμογή για Mac δεν υπάρχει ακόμα.",
+      "s8.r2": "Ο Mac ως server (από PC σε Mac)", "s8.b2": "Δουλεύει", "s8.d2": "Ελέγχθηκε στην πράξη: 104 συνομιλίες.",
+      "s8.r3": "Από Mac σε PC: το script <code>export-for-windows.py</code>", "s8.b3": "Μόνο τεστ", "s8.d3": "Τρέχει στο Terminal. Έχει αυτόματα τεστ. Δεν έχει δοκιμαστεί σε πραγματική μεταφορά.",
+      "s8.r4": "Από Mac σε Mac, και εφαρμογή για Mac", "s8.b4": "Όχι ακόμα", "s8.d4": "Ο κύριος στόχος της έκδοσης 1.0.",
+      "s8.r5": "Έλεγχος παρουσίας σε Mac", "s8.d5": "Είναι πρόγραμμα PowerShell, άρα τρέχει μόνο σε Windows.",
+      "s9.kick": "Όρια",
+      "s9.h": "Είναι preview.",
+      "s9.c1h": "Μορφή που δεν δημοσιεύεται",
+      "s9.c1": "Το Synedria διαβάζει αρχεία του Claude Desktop και του Claude Code που η Anthropic δεν δημοσιεύει. Μετά από ενημέρωση του Claude, δες τις σημειώσεις έκδοσης του Synedria πριν μεταφέρεις συνομιλίες.",
+      "s9.c2h": "Η λίστα αριστερά",
+      "s9.c2": "Μετά τη μεταφορά, η λίστα αριστερά στο Claude Desktop δεν δείχνει πάντα αμέσως όλες τις συνομιλίες. Είναι στον δίσκο και ανοίγουν με <code>claude --resume</code>.",
+      "s9.c3h": "Ελέγχθηκε στην πράξη",
+      "s9.c3a": "104 συνομιλίες, από PC με Windows 11 σε Mac mini",
+      "s9.c3b": "Αποστολή και λήψη ανάμεσα σε 2 PC",
+      "s9.c3c": "Παρουσία ανάμεσα σε 2 PC",
+      "s9.c4h": "Δεν ελέγχθηκε ακόμα",
+      "s9.c4a": "Καθαρό PC που δεν είχε ποτέ Synedria",
+      "s9.c4b": "Υπολογιστές άλλων ανθρώπων",
+      "s9.p": "Το Synedria διαβάζει τα project σου από το <code>C:\\dev</code>. Για άλλον φάκελο, άλλαξε το <code>\"codeRoot\"</code> στο <code>config.json</code>.",
+      "s10.kick": "Λήψη",
+      "s10.h": "Μετέφερε την πρώτη σου συνομιλία σήμερα.",
+      "s10.p1": "Windows 10 ή 11. Δωρεάν, άδεια MIT.",
+      "s10.p2": "Την πρώτη φορά τα Windows δείχνουν προειδοποίηση, επειδή δεν υπάρχει πληρωμένο πιστοποιητικό υπογραφής. Τέσσερα βήματα, μία φορά.",
+      "s10.dl": "Λήψη για Windows", "s10.dls": "Έκδοση 0.9.0 preview · ZIP + SHA-256",
+      "s10.1": "<strong>Έλεγξε το αρχείο.</strong> Κατέβασε το <code>synedria-0.9.0.zip</code> και το <code>SHA256SUMS.txt</code>. Στο PowerShell τρέξε το <code>Get-FileHash</code>. Το αποτέλεσμα πρέπει να είναι ίδιο με τη γραμμή του ZIP.",
+      "s10.2": "<strong>Unblock.</strong> Δεξί κλικ στο ZIP > <strong>Properties</strong>. Στην καρτέλα <strong>General</strong>, τσέκαρε το <strong>Unblock</strong> και πάτησε <strong>OK</strong>.",
+      "s10.3": "<strong>Extract.</strong> Δεξί κλικ στο ZIP > <strong>Extract All...</strong> και διάλεξε το <code>C:\\dev</code>. Διπλό κλικ στο <code>C:\\dev\\synedria\\Synedria.cmd</code>.",
+      "s10.4": "<strong>Run anyway.</strong> Αν τα Windows δείξουν «Windows protected your PC», πάτησε <strong>More info</strong> > <strong>Run anyway</strong>.",
+      "s11.kick": "Με git",
+      "s11.h": "Ή εγκατάσταση με git. Ενημερώνεται μόνο του.",
+      "s11.p1": "Άνοιξε το PowerShell και γράψε:",
+      "s11.p2": "Κάθε φορά που ξεκινά, το Synedria παίρνει τη νέα έκδοση από το GitHub, μόνο όταν δεν άλλαξες τα αρχεία του. Το αντίγραφο από το ZIP δεν ενημερώνεται μόνο του.",
+      "s11.q": "Δεν είμαι προγραμματιστής. Το έφτιαξα επειδή το χρειαζόμουν.",
+      "s11.p3": "Το έφτιαξε ένας πολιτικός μηχανικός, με το Claude. Δωρεάν, MIT, 15 γλώσσες. Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.",
+      "s11.gh": "Ο κώδικας στο GitHub"
+    }
+  };
+
+  var root = document.documentElement;
+  var slides = [].slice.call(document.querySelectorAll(".slide"));
+  var lang = "en", cur = 0;
+
+  function pickLang() {
+    var s = null;
+    try { s = localStorage.getItem("synedria-lang"); } catch (e) {}
+    if (s === "en" || s === "el") return s;
+    var n = String(navigator.language || "").toLowerCase();
+    return n.indexOf("el") === 0 ? "el" : "en";
+  }
+
+  function render(code) {
+    lang = code;
+    var d = T[code];
+    root.setAttribute("lang", code);
+    document.title = d.title;
+    [].forEach.call(document.querySelectorAll("[data-t]"), function (el) { var v = d[el.getAttribute("data-t")]; if (v != null) el.textContent = v; });
+    [].forEach.call(document.querySelectorAll("[data-h]"), function (el) { var v = d[el.getAttribute("data-h")]; if (v != null) el.innerHTML = v; });
+    [].forEach.call(document.querySelectorAll("[data-a]"), function (el) {
+      el.getAttribute("data-a").split(";").forEach(function (p) { var a = p.split(":"); if (d[a[1]] != null) el.setAttribute(a[0], d[a[1]]); });
+    });
+    [].forEach.call(document.querySelectorAll("#langsw button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === code ? "true" : "false"); });
+    setFsUi();
+    slides.forEach(function (s, i) {
+      s.setAttribute("aria-label", (i + 1) + " / " + TOTAL);
+    });
+  }
+
+  /* slides */
+  var prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next");
+  var countEl = document.getElementById("count"), progEl = document.getElementById("prog");
+
+  function show(n, fromHash) {
+    n = Math.max(0, Math.min(TOTAL - 1, n));
+    cur = n;
+    slides.forEach(function (s, i) {
+      var on = i === n;
+      s.classList.toggle("active", on);
+      s.classList.toggle("before", i < n);
+      if (on) { s.removeAttribute("aria-hidden"); s.removeAttribute("inert"); s.scrollTop = 0; }
+      else { s.setAttribute("aria-hidden", "true"); s.setAttribute("inert", ""); }
+    });
+    countEl.textContent = (n + 1) + " / " + TOTAL;
+    progEl.style.width = ((n + 1) / TOTAL * 100) + "%";
+    prevBtn.disabled = n === 0;
+    nextBtn.disabled = n === TOTAL - 1;
+    if (!fromHash) { try { history.replaceState(null, "", "#" + (n + 1)); } catch (e) { location.hash = "#" + (n + 1); } }
+  }
+  function go(d) { show(cur + d); }
+  function fromHash() {
+    var m = /^#(\d{1,2})$/.exec(location.hash);
+    show(m ? parseInt(m[1], 10) - 1 : 0, true);
+  }
+
+  prevBtn.addEventListener("click", function () { go(-1); });
+  nextBtn.addEventListener("click", function () { go(1); });
+  window.addEventListener("hashchange", fromHash);
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var t = ev.target, tag = t && t.tagName;
+    var k = ev.key;
+    if (k === " " || k === "Spacebar") {
+      /* a focused button or link uses Space itself */
+      if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY") return;
+      ev.preventDefault(); go(ev.shiftKey ? -1 : 1);
+    } else if (k === "ArrowRight") { ev.preventDefault(); go(1); }
+    else if (k === "ArrowLeft") { ev.preventDefault(); go(-1); }
+    else if (k === "PageDown") { ev.preventDefault(); go(1); }
+    else if (k === "PageUp") { ev.preventDefault(); go(-1); }
+    else if (k === "Home") { ev.preventDefault(); show(0); }
+    else if (k === "End") { ev.preventDefault(); show(TOTAL - 1); }
+  });
+
+  /* touch swipe */
+  var tx = 0, ty = 0, tOk = false;
+  var stage = document.getElementById("stage");
+  stage.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) { tOk = false; return; }
+    var el = e.target;
+    tOk = !(el.closest && el.closest("code, .cmd"));
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, { passive: true });
+  stage.addEventListener("touchend", function (e) {
+    if (!tOk || !e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    tOk = false;
+  }, { passive: true });
+
+  /* language switch: saved only when the person clicks */
+  [].forEach.call(document.querySelectorAll("#langsw button"), function (b) {
+    b.addEventListener("click", function () {
+      var c = b.getAttribute("data-lang");
+      try { localStorage.setItem("synedria-lang", c); } catch (e) {}
+      render(c);
+    });
+  });
+
+  /* fullscreen: only from the click */
+  var fs = document.getElementById("fs"), fsUse = document.getElementById("fs-use"), fsLbl = document.getElementById("fs-lbl");
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function setFsUi() {
+    var on = isFs(), d = T[lang];
+    fsUse.setAttribute("href", on ? "#i-fulloff" : "#i-full");
+    fsLbl.textContent = on ? d.fullOff : d.full;
+    fs.setAttribute("aria-label", on ? d.fullOff : d.full);
+    fs.setAttribute("title", on ? d.fullOff : d.full);
+  }
+  var canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  if (canFs && document.fullscreenEnabled !== false) fs.hidden = false;
+  fs.addEventListener("click", function () {
+    try {
+      if (isFs()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        var el = document.documentElement;
+        var p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+  });
+  document.addEventListener("fullscreenchange", setFsUi);
+  document.addEventListener("webkitfullscreenchange", setFsUi);
+
+  /* copy button on the last slide */
+  var cb = document.getElementById("copy-git");
+  cb.addEventListener("click", function () {
+    var text = document.getElementById("c-git").textContent, span = cb.querySelector("span");
+    function done() { span.textContent = T[lang].copied; setTimeout(function () { span.textContent = T[lang].copy; }, 1800); }
+    function fallback() {
+      try {
+        var r = document.createRange(); r.selectNodeContents(document.getElementById("c-git"));
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        if (document.execCommand("copy")) done();
+      } catch (e) {}
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    } catch (e) { fallback(); }
+  });
+
+  render(pickLang());
+  fromHash();
+})();
+</script>
+</body>
+</html>
