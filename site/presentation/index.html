@@ -42,6 +42,7 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; margin: 0; }
 .btn, .hbtn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.6rem; min-width: 2.6rem; padding: 0 .8rem; font: inherit; font-size: .95rem; color: var(--text); background: transparent; border: 1px solid #3a4b70; border-radius: 9px; text-decoration: none; cursor: pointer; transition: background-color .15s, border-color .15s; }
 .btn:hover, .hbtn:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 .btn:disabled { opacity: .45; cursor: default; }
+.btn[hidden] { display: none; }
 .btn:disabled:hover { border-color: #3a4b70; background: transparent; }
 .langsw { display: inline-flex; border: 1px solid #3a4b70; border-radius: 9px; overflow: hidden; }
 .langsw button { font: 700 .85rem var(--mono); min-height: 2.5rem; min-width: 2.6rem; padding: 0 .55rem; color: var(--text); background: transparent; border: 0; cursor: pointer; }
@@ -703,6 +704,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
     progEl.style.width = ((n + 1) / TOTAL * 100) + "%";
     prevBtn.disabled = n === 0;
     nextBtn.disabled = n === TOTAL - 1;
+    nextBtn.hidden = n === TOTAL - 1;
     if (!fromHash) { try { history.replaceState(null, "", "#" + (n + 1)); } catch (e) { location.hash = "#" + (n + 1); } }
   }
   function go(d) { show(cur + d); }

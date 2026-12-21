@@ -146,15 +146,19 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .link { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1.1rem; font-weight: 600; }
 .quote { font-size: clamp(1.4rem, 3.6vw, 1.9rem); line-height: 1.35; color: var(--text); max-width: 30ch; margin: 0 0 1.1rem; letter-spacing: -.01em; }
 .cmd { display: flex; gap: .6rem; align-items: stretch; margin-top: 1.4rem; max-width: 36rem; }
-.cmd code { flex: 1; min-width: 0; background: #070a0e; border: 1px solid var(--line); border-radius: 8px; padding: .65rem .8rem; font-size: .82rem; overflow-x: auto; white-space: nowrap; }
+.cmd code { flex: 1; min-width: 0; background: #070a0e; border: 1px solid var(--line); border-radius: 8px; padding: .65rem .8rem; font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copy { display: inline-flex; align-items: center; gap: .4rem; font: inherit; font-size: .85rem; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 0 .9rem; cursor: pointer; }
 .copy { transition: background-color .15s, border-color .15s; }
 .copy:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
-details.how { margin-top: 1.4rem; max-width: 40rem; }
-details.how summary { cursor: pointer; color: var(--blue-t); font-weight: 600; }
-details.how ol { margin: .8rem 0 0; padding-left: 1.3rem; color: var(--mute); }
-details.how li { margin: .5rem 0; }
-details.how .code { margin-top: .9rem; }
+.how { margin-top: 2.6rem; }
+.how-t { font-size: 1.35rem; margin: 0 0 .4rem; }
+.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.steps li { display: flex; gap: 1rem; align-items: flex-start; background: rgba(7, 10, 14, .55); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.2rem; }
+.steps li.wide { grid-column: 1 / -1; }
+.steps .n { flex: none; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 50%; font: 700 1.1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
+.steps .st { min-width: 0; flex: 1; }
+.steps p { margin: .15rem 0 0; color: var(--text); max-width: none; }
+.steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
 
 footer { padding: 2.4rem 0 4rem; color: var(--mute); font-size: .9rem; }
@@ -168,6 +172,7 @@ ul.langs a.human { color: var(--text); }
 ul.langs a .ic { display: none; }
 
 @media (max-width: 960px) {
+  .steps { grid-template-columns: 1fr; }
   .nav { display: none; }
   .ver { margin-left: auto; }
   .split { display: block; }
@@ -348,18 +353,17 @@ ul.langs a .ic { display: none; }
       <span><span data-i18n="hero.download">{{hero.download}}</span><small data-i18n="hero.version">{{hero.version}}</small></span>
     </a>
   </div>
-  <div class="cmd"><code id="c-git" tabindex="0">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" data-copy="c-git" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div>
-  <details class="how">
-    <summary data-i18n="get.how">{{get.how}}</summary>
+  <div class="cmd"><code id="c-git">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" data-copy="c-git" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div>
+  <div class="how" id="how">
+    <h3 class="how-t" data-i18n="get.how">{{get.how}}</h3>
     <p class="how-intro" data-i18n="howopen.intro">{{howopen.intro}}</p>
-    <ol>
-      <li data-i18n-html="howopen.1">{{{howopen.1}}}</li>
-      <li data-i18n-html="howopen.2">{{{howopen.2}}}</li>
-      <li data-i18n-html="howopen.3">{{{howopen.3}}}</li>
-      <li data-i18n-html="howopen.4">{{{howopen.4}}}</li>
+    <ol class="steps">
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p data-i18n-html="howopen.1">{{{howopen.1}}}</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div></div></li>
+      <li><span class="n" aria-hidden="true">2</span><div class="st"><p data-i18n-html="howopen.2">{{{howopen.2}}}</p></div></li>
+      <li><span class="n" aria-hidden="true">3</span><div class="st"><p data-i18n-html="howopen.3">{{{howopen.3}}}</p></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p data-i18n-html="howopen.4">{{{howopen.4}}}</p></div></li>
     </ol>
-    <div class="cmd"><code id="c-hash" tabindex="0">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div>
-  </details>
+  </div>
 </div></section>
 </main>
 
