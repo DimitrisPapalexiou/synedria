@@ -128,9 +128,12 @@ def texts(s,parts,extra=()):
     for c,d in (('en',en),('el',el)):
         s=put(s,'site-'+c,''.join(f'      {json.dumps(k)}: {json.dumps(d[k],ensure_ascii=False)},\n' for k in keys))
     return s
-p=f'{SITE}/presentation/index.html'; s=open(p,encoding='utf-8').read(); fig=part(tpl,'mv-fig')
-s=put(s,'mv',part(tpl,'mv')); s=put(s,'mv-sym',part(tpl,'mv-sym')); s=put(s,'mv-fig',markup(fig)); s=put(s,'mv-js',part(tpl,'mv-js'))
-s=texts(s,fig,['nav.how','move.h2','move.p1','move.p2','move.tested','buy.h3']+[f'buy.{i}{x}' for i in range(1,6) for x in 'td']+['buy.note'])
+p=f'{SITE}/presentation/index.html'; s=open(p,encoding='utf-8').read()
+FIGS=('mv-fig','safe-fig','pres-fig','srv-fig')   # drawings of the site that the slides show too
+for n in ('mv','sq','ico','mv-sym','mv-js'): s=put(s,n,part(tpl,n))
+for n in FIGS: s=put(s,n,markup(part(tpl,n)))
+own=re.findall(r'data-t="((?!s\d+\.)[a-z]+\.[a-zA-Z0-9]+)"',re.sub(r'<!-- ([a-z]+-fig):start.*?<!-- \1:end -->','',s,flags=re.S))   # titles that come from the site
+s=texts(s,''.join(part(tpl,n) for n in FIGS),own)
 open(p,'w',encoding='utf-8').write(s)
 p=f'{SITE}/roadmap/index.html'; s=open(p,encoding='utf-8').read()
 j=s.index('<!-- footer:start') # two places with the same name: CSS first, then HTML
