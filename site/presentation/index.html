@@ -254,14 +254,14 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 
 /* slide 8 */
 .rows { display: grid; gap: .65rem; margin-top: 1.4rem; }
-.rrow { display: grid; grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.5fr); gap: 1rem; align-items: center; background: rgba(16, 22, 29, .85); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1.1rem; }
+.rrow { display: grid; grid-template-columns: minmax(0, 1.2fr) 8rem minmax(0, 1.5fr); gap: 1rem; align-items: center; background: rgba(16, 22, 29, .85); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1.1rem; }
 .rrow .nm { font-size: clamp(1rem, .92rem + .3vw, 1.2rem); font-weight: 600; }
 .rrow .ds { color: var(--mute); font-size: 1rem; }
-.badge { display: inline-block; font: 600 .85rem var(--mono); border-radius: 99px; padding: .25rem .8rem; border: 1px solid; white-space: nowrap; justify-self: start; }
-.b-ok { color: var(--green-t); border-color: var(--green); background: rgba(31, 191, 106, .12); }
-.b-win { color: var(--blue-t); border-color: var(--blue); background: rgba(61, 116, 255, .14); }
-.b-test { color: var(--warn); border-color: var(--warn); background: rgba(251, 191, 36, .1); }
-.b-no { color: var(--red-t); border-color: #8a4a4a; background: rgba(255, 154, 154, .08); }
+.badge { font: 600 .92rem var(--mono); }
+.b-ok { color: var(--green-t); }
+.b-win { color: var(--blue-t); }
+.b-test { color: var(--warn); }
+.b-no { color: var(--red-t); }
 
 /* slide 9 */
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: 1.4rem; }
@@ -700,7 +700,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
     <div class="rrow"><div class="nm" data-t="s8.r1"></div><span class="badge b-win" data-t="s8.b1"></span><div class="ds" data-t="s8.d1"></div></div>
     <div class="rrow"><div class="nm" data-t="s8.r2"></div><span class="badge b-ok" data-t="s8.b2"></span><div class="ds" data-t="s8.d2"></div></div>
     <div class="rrow"><div class="nm" data-h="s8.r3"></div><span class="badge b-test" data-t="s8.b3"></span><div class="ds" data-t="s8.d3"></div></div>
-    <div class="rrow"><div class="nm" data-t="s8.r4"></div><span class="badge b-no" data-t="s8.b4"></span><div class="ds" data-t="s8.d4"></div></div>
+    <div class="rrow"><div class="nm" data-h="s8.r4"></div><span class="badge b-test" data-t="s8.b3"></span><div class="ds" data-t="s8.d4"></div></div>
     <div class="rrow"><div class="nm" data-t="s8.r5"></div><span class="badge b-no" data-t="s8.b4"></span><div class="ds" data-t="s8.d5"></div></div>
   </div>
 </div></section>
@@ -854,10 +854,10 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       "s7.n2": "We do not claim that a Mac mini is the most stable choice. It is the one we used and measured. One serious problem so far: a kernel panic on 3 December 2026, caused by an animated wallpaper. The guide explains the fix.",
       "s8.kick": "Mac today",
       "s8.h": "What works on a Mac today.",
-      "s8.r1": "The Synedria window", "s8.b1": "Windows only", "s8.d1": "There is no Mac app yet.",
+      "s8.r1": "The Synedria window", "s8.b1": "Windows only", "s8.d1": "There is no Mac app yet. It is the main goal of version 1.0.",
       "s8.r2": "A Mac as the server (PC to Mac)", "s8.b2": "Works", "s8.d2": "Tested in real use: 104 conversations.",
       "s8.r3": "Mac to PC: the script <code>export-for-windows.py</code>", "s8.b3": "Tests only", "s8.d3": "It runs in the Terminal. It has automatic tests. It is not tested in a real move.",
-      "s8.r4": "Mac to Mac, and a Mac app", "s8.b4": "Not yet", "s8.d4": "The main goal of version 1.0.",
+      "s8.r4": "Mac to Mac: the script <code>move-to-server.py</code>", "s8.b4": "Not yet", "s8.d4": "New. It runs in the Terminal. It has automatic tests. It is not tested on two real Macs.",
       "s8.r5": "Presence check on a Mac", "s8.d5": "It is a PowerShell program, so it runs only on Windows.",
       "s9.kick": "Limits",
       "s9.h": "It is a preview.",
@@ -973,10 +973,10 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       "s7.n2": "Δεν ισχυριζόμαστε ότι το Mac mini είναι η πιο σταθερή επιλογή. Είναι αυτή που χρησιμοποιήσαμε και μετρήσαμε. Ένα σοβαρό πρόβλημα μέχρι τώρα: kernel panic στις 3 Δεκεμβρίου 2026, από κινούμενη ταπετσαρία. Ο οδηγός εξηγεί τη διόρθωση.",
       "s8.kick": "Mac σήμερα",
       "s8.h": "Τι δουλεύει σήμερα στο Mac.",
-      "s8.r1": "Το παράθυρο του Synedria", "s8.b1": "Μόνο Windows", "s8.d1": "Εφαρμογή για Mac δεν υπάρχει ακόμα.",
+      "s8.r1": "Το παράθυρο του Synedria", "s8.b1": "Μόνο Windows", "s8.d1": "Εφαρμογή για Mac δεν υπάρχει ακόμα. Είναι ο κύριος στόχος της έκδοσης 1.0.",
       "s8.r2": "Το Mac ως server (από PC σε Mac)", "s8.b2": "Δουλεύει", "s8.d2": "Ελέγχθηκε στην πράξη: 104 συνομιλίες.",
       "s8.r3": "Από Mac σε PC: το script <code>export-for-windows.py</code>", "s8.b3": "Μόνο τεστ", "s8.d3": "Τρέχει στο Terminal. Έχει αυτόματα τεστ. Δεν έχει δοκιμαστεί σε πραγματική μεταφορά.",
-      "s8.r4": "Από Mac σε Mac, και εφαρμογή για Mac", "s8.b4": "Όχι ακόμα", "s8.d4": "Ο κύριος στόχος της έκδοσης 1.0.",
+      "s8.r4": "Από Mac σε Mac: το script <code>move-to-server.py</code>", "s8.b4": "Όχι ακόμα", "s8.d4": "Νέο. Τρέχει στο Terminal. Έχει αυτόματα τεστ. Δεν έχει δοκιμαστεί σε δύο πραγματικά Mac.",
       "s8.r5": "Έλεγχος παρουσίας σε Mac", "s8.d5": "Είναι πρόγραμμα PowerShell, άρα τρέχει μόνο σε Windows.",
       "s9.kick": "Όρια",
       "s9.h": "Είναι preview.",
