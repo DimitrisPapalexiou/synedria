@@ -67,6 +67,9 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .lang-list a { display: flex; align-items: center; gap: .65rem; padding: .5rem .6rem; min-height: 2.5rem; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .95rem; }
 .lang-list a { transition: background-color .12s; }
 .lang-list a:hover { background: #1a2c52; color: #fff; }
+.lang-list .lcredit { margin-top: .25rem; padding-top: .25rem; border-top: 1px solid #2b3a5a; }
+.lang-list .lcredit a, .flang p.lcredit a { min-height: 0; padding: .35rem .6rem; font: .72rem var(--mono); color: var(--mute); }
+.flang p.lcredit { margin: .3rem 0 0; }
 .lang-list a[aria-current="true"] { background: #14203a; color: var(--blue-t); font-weight: 600; }
 
 .mt { background: #2a2208; color: #f5d98a; border-bottom: 1px solid #4a3c10; font-size: .92rem; padding: .5rem 0; text-align: center; }
@@ -317,6 +320,7 @@ ul.langs a .ic { display: none; }
           <li><a href="?lang=tr" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
           <li><a href="?lang=pl" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
           <li><a href="?lang=id" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
+          <li class="lcredit"><a href="flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></li>
       </ul>
     </details>
     <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.download">Download</span></a>
@@ -503,7 +507,7 @@ ul.langs a .ic { display: none; }
       <div class="fsmall">
         <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
         <p data-i18n="footer.indep">Independent program, not made by or affiliated with Anthropic.</p>
-        <p class="fpriv"><span data-i18n="footer.privacy">This page has no cookies, no trackers and no external requests. It saves only your language in your browser.</span> <a href="flags/LICENSE" translate="no">flag-icons (MIT)</a></p>
+        <p class="fpriv"><span data-i18n="footer.privacy">This page has no cookies, no trackers and no external requests. It saves only your language in your browser.</span></p>
       </div>
       <details class="flang">
         <summary><img class="flag" id="flang-flag" src="flags/us.svg" alt="" width="20" height="15"><span data-i18n="lang.label">Language</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -525,6 +529,7 @@ ul.langs a .ic { display: none; }
       <li><a href="?lang=id" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
         </ul>
         <p class="note" data-i18n="footer.langs">English and Greek are reviewed by a person. The other 13 languages are machine translated.</p>
+        <p class="lcredit"><a href="flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></p>
       </details>
     </div>
   </div></div>

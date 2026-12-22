@@ -67,6 +67,9 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .lang-list a { display: flex; align-items: center; gap: .65rem; padding: .5rem .6rem; min-height: 2.5rem; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .95rem; }
 .lang-list a { transition: background-color .12s; }
 .lang-list a:hover { background: #1a2c52; color: #fff; }
+.lang-list .lcredit { margin-top: .25rem; padding-top: .25rem; border-top: 1px solid #2b3a5a; }
+.lang-list .lcredit a, .flang p.lcredit a { min-height: 0; padding: .35rem .6rem; font: .72rem var(--mono); color: var(--mute); }
+.flang p.lcredit { margin: .3rem 0 0; }
 .lang-list a[aria-current="true"] { background: #14203a; color: var(--blue-t); font-weight: 600; }
 
 .mt { background: #2a2208; color: #f5d98a; border-bottom: 1px solid #4a3c10; font-size: .92rem; padding: .5rem 0; text-align: center; }
@@ -303,6 +306,7 @@ ul.langs a .ic { display: none; }
       <summary class="hbtn"><img id="lang-flag" src="flags/us.svg" alt="" width="20" height="15"><span class="sr" data-i18n="lang.label">{{lang.label}}</span><span class="lname" id="lang-name" lang="en">English</span><svg class="ic" style="width:1rem;height:1rem" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <ul class="lang-list" id="lang-list">
 @@LANGMENU@@
+          <li class="lcredit"><a href="flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></li>
       </ul>
     </details>
     <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.download">{{nav.download}}</span></a>
@@ -489,7 +493,7 @@ ul.langs a .ic { display: none; }
       <div class="fsmall">
         <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
         <p data-i18n="footer.indep">{{footer.indep}}</p>
-        <p class="fpriv"><span data-i18n="footer.privacy">{{footer.privacy}}</span> <a href="flags/LICENSE" translate="no">flag-icons (MIT)</a></p>
+        <p class="fpriv"><span data-i18n="footer.privacy">{{footer.privacy}}</span></p>
       </div>
       <details class="flang">
         <summary><img class="flag" id="flang-flag" src="flags/us.svg" alt="" width="20" height="15"><span data-i18n="lang.label">{{lang.label}}</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -497,6 +501,7 @@ ul.langs a .ic { display: none; }
 @@LANGGRID@@
         </ul>
         <p class="note" data-i18n="footer.langs">{{footer.langs}}</p>
+        <p class="lcredit"><a href="flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></p>
       </details>
     </div>
   </div></div>
