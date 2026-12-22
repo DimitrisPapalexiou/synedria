@@ -114,6 +114,10 @@ h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: 
 @keyframes bl { 50% { opacity: 0; } }
 .hook { font: .9rem var(--mono); color: var(--green-t); margin: 1.4rem 0 0; }
 .hook::before { content: "> "; content: "> " / ""; }
+.hook a { display: inline-flex; align-items: center; gap: .4rem; color: var(--green-t); text-decoration: none; border-bottom: 1px dashed rgba(65, 217, 139, .45); padding-bottom: .1rem; }
+.hook a .ic { width: 1rem; height: 1rem; transition: transform .2s; }
+.hook a:hover { color: #fff; border-bottom-color: var(--green-t); }
+.hook a:hover .ic { transform: translateY(3px); }
 .bgbtn { position: absolute; right: 20px; bottom: 14px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; color: var(--mute); background: rgba(16, 22, 29, .7); border: 1px solid #2b3a5a; border-radius: 8px; cursor: pointer; }
 .bgbtn:hover { color: var(--text); }
 .bgbtn[hidden] { display: none; }
@@ -243,7 +247,7 @@ ul.langs a .ic { display: none; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
 @media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a .ic { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 </head>
 <body>
@@ -322,7 +326,7 @@ ul.langs a .ic { display: none; }
         <div class="tl done"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
       </div>
     </div>
-    <p class="hook" data-i18n="hero.hook">{{hero.hook}}</p>
+    <p class="hook"><a href="#proof"><span data-i18n="hero.hook">{{hero.hook}}</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a></p>
   </div>
   <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="{{bg.toggle}}" data-i18n-attr="aria-label:bg.toggle;title:bg.toggle" title="{{bg.toggle}}"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
 </section>
@@ -349,7 +353,7 @@ ul.langs a .ic { display: none; }
     </ul>
     <div class="branch" tabindex="0"><span data-i18n="safe.b1">{{safe.b1}}</span> &rarr; <span class="y">transfer/…</span><br><span class="no">main</span> <span data-i18n="safe.b2">{{safe.b2}}</span></div>
   </div>
-  <p class="hook" data-i18n="safe.hook">{{safe.hook}}</p>
+  <p class="hook"><a href="#pres"><span data-i18n="safe.hook">{{safe.hook}}</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a></p>
 </div></section>
 
 <section class="blk" id="pres" aria-labelledby="h-pres"><div class="wrap split">
@@ -364,7 +368,7 @@ ul.langs a .ic { display: none; }
       <div class="warn" data-i18n="pres.warn">{{pres.warn}}</div>
     </div>
   </div>
-  <p class="hook" data-i18n="pres.hook">{{pres.hook}}</p>
+  <p class="hook"><a href="#srv"><span data-i18n="pres.hook">{{pres.hook}}</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a></p>
 </div></section>
 
 <section class="blk alt" id="srv" aria-labelledby="h-srv"><div class="wrap split">
@@ -381,7 +385,7 @@ ul.langs a .ic { display: none; }
   </ul>
   <a class="link" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md"><span data-i18n="mac.link">{{mac.link}}</span><svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
   <p data-i18n="mac.note" style="margin-top:.5rem;font-size:.9rem">{{mac.note}}</p>
-  <p class="hook" data-i18n="srv.hook">{{srv.hook}}</p>
+  <p class="hook"><a href="#about"><span data-i18n="srv.hook">{{srv.hook}}</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a></p>
 </div></section>
 
 <section class="blk" id="about" aria-labelledby="h-about"><div class="wrap">
@@ -389,7 +393,7 @@ ul.langs a .ic { display: none; }
   <h2 id="h-about" data-i18n="about.h2">{{about.h2}}</h2>
   <p class="quote" data-i18n="about.q">{{about.q}}</p>
   <p data-i18n="about.p">{{about.p}}</p>
-  <p class="hook" data-i18n="about.hook">{{about.hook}}</p>
+  <p class="hook"><a href="#download"><span data-i18n="about.hook">{{about.hook}}</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></a></p>
 </div></section>
 
 <section class="blk alt final" id="download" aria-labelledby="h-get"><div class="wrap">
