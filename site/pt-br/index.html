@@ -95,8 +95,7 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .lang-list a { transition: background-color .12s; }
 .lang-list a:hover { background: #1a2c52; color: #fff; }
 .lang-list .lcredit { margin-top: .25rem; padding-top: .25rem; border-top: 1px solid #2b3a5a; }
-.lang-list .lcredit a, .flang p.lcredit a { min-height: 0; padding: .35rem .6rem; font: .72rem var(--mono); color: var(--mute); }
-.flang p.lcredit { margin: .3rem 0 0; }
+.lang-list .lcredit a { min-height: 0; padding: .35rem .6rem; font: .72rem var(--mono); color: var(--mute); }
 .lang-list a[aria-current="true"] { background: #14203a; color: var(--blue-t); font-weight: 600; }
 
 
@@ -449,14 +448,16 @@ footer a:hover { color: var(--text); text-decoration: underline; text-underline-
 .flang summary:hover, .flang[open] summary { border-color: var(--blue-t); }
 .flang summary .ic { width: 1rem; height: 1rem; }
 .flang[open] summary .chev { transform: rotate(180deg); }
-ul.langs { list-style: none; margin: .6rem 0 0; padding: .4rem; width: 31rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .1rem .4rem; background: var(--bg2); border: 1px solid #2b3a5a; border-radius: 12px; }
+ul.langs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .1rem .4rem; }
+.lpanel { margin-top: .6rem; padding: .4rem; width: 31rem; background: var(--bg2); border: 1px solid #2b3a5a; border-radius: 12px; }
 ul.langs a { display: flex; align-items: center; gap: .45rem; font-size: .86rem; color: var(--mute); padding: .4rem .5rem; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ul.langs a:hover { color: var(--text); background: rgba(255, 255, 255, .05); text-decoration: none; }
 ul.langs a[aria-current="true"] { color: var(--green-t); background: rgba(31, 191, 106, .1); }
 ul.langs a.human { color: var(--text); }
 ul.langs a .flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
 ul.langs a .ic { display: none; }
-.flang .note { margin-top: .6rem; width: 31rem; font-size: .78rem; }
+.lpanel .note { margin: .4rem .5rem 0; padding: .55rem 0 .35rem; border-top: 1px solid #28323d; font-size: .74rem; line-height: 1.5; color: #7d8995; }
+.lpanel .note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .fwm { margin: 1.8rem 0 -.18em; font: 600 min(19vw, 12.5rem)/1 var(--mono); letter-spacing: -.045em; text-align: center; white-space: nowrap; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .3; -webkit-mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); user-select: none; pointer-events: none; }
 @media (max-width: 960px) {
   .fgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -481,7 +482,7 @@ ul.langs a .ic { display: none; }
   .blk { padding: 3.5rem 0; }
 }
 @media (max-width: 600px) {
-  ul.langs, .flang .note { width: auto; }
+  .lpanel { width: auto; }
   ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body { font-size: 17px; }
   .checks { grid-template-columns: 1fr; }
@@ -977,6 +978,7 @@ ul.langs a .ic { display: none; }
       <!-- flang:start -->
       <details class="flang">
         <summary><img class="flag" id="flang-flag" src="../flags/br.svg" alt="" width="20" height="15"><span>Idioma</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="lpanel">
         <ul class="langs" id="lang-grid">
       <li><a class="human" href="../" data-lang="en" lang="en" hreflang="en"><img class="flag" src="../flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
       <li><a class="human" href="../el/" data-lang="el" lang="el" hreflang="el"><img class="flag" src="../flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
@@ -994,8 +996,8 @@ ul.langs a .ic { display: none; }
       <li><a href="../pl/" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="../flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
       <li><a href="../id/" data-lang="id" lang="id" hreflang="id"><img class="flag" src="../flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
         </ul>
-        <p class="note">O inglês e o grego são revisados por uma pessoa. Os outros 13 idiomas são traduzidos por máquina.</p>
-        <p class="lcredit"><a href="../flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></p>
+        <p class="note"><span>O inglês e o grego são revisados por uma pessoa. Os outros 13 idiomas são traduzidos por máquina.</span> <a href="../flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></p>
+        </div>
       </details>
       <!-- flang:end -->
     </div>
@@ -1078,16 +1080,19 @@ ul.langs a .ic { display: none; }
     el.classList.add("anim");
     new IntersectionObserver(function (e) {
       var x = e[e.length - 1];
-      if (x.intersectionRatio >= .4) el.classList.add("go");
+      if (x.intersectionRatio >= .4 || x.intersectionRect.height > innerHeight * .4) el.classList.add("go");
       else if (!x.isIntersecting && el.classList.contains("go")) { el.classList.remove("anim", "go"); void el.offsetWidth; el.classList.add("anim"); }
-    }, { threshold: [0, .4] }).observe(el);
+    }, { threshold: [0, .2, .3, .4] }).observe(el);
   });
 
   /* header: if the row does not fit (long language names, narrow window), hide the version, then the language name, then the section links */
   var topEl = document.querySelector(".top"), topWrap = topEl.querySelector(".wrap");
+  function topTight() { /* the row may also not run into the side padding */
+    return topWrap.lastElementChild.getBoundingClientRect().right > topWrap.getBoundingClientRect().right - parseFloat(getComputedStyle(topWrap).paddingRight) + 1;
+  }
   function fitTop() {
     topEl.classList.remove("fit1", "fit2", "fit3");
-    for (var f = 1; f <= 3 && topWrap.scrollWidth > topWrap.clientWidth + 1; f++) topEl.classList.add("fit" + f);
+    for (var f = 1; f <= 3 && topTight(); f++) topEl.classList.add("fit" + f);
   }
   fitTop();
   var fitTimer = 0;
