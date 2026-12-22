@@ -120,7 +120,7 @@ def put(s,name,body):
     new,n=re.subn(r'((?:/\*|<!--) '+name+r':start.*?(?:\*/|-->)\n)(.*?)([ ]*(?:/\*|<!--) '+name+':end)',lambda m:m.group(1)+body+m.group(3),s,flags=re.S); assert n==1,(name,n); return new
 def markup(h): # data-i18n of the site = data-t / data-a of the small pages; their script fills in the texts
     h=re.sub(r'\{\{([a-zA-Z0-9_.]+)\}\}','',h)
-    return h.replace('data-i18n-attr=','data-a=').replace('data-i18n=','data-t=').replace(' aria-label=""','').replace(' title=""','')
+    return h.replace('data-i18n-attr=','data-a=').replace('data-i18n=','data-t=').replace(' aria-label=""','').replace(' data-tip=""','').replace(' title=""','')
 def texts(s,parts,extra=()):
     keys=[]
     for k in list(extra)+re.findall(r'\{\{([a-zA-Z0-9_.]+)\}\}',parts):
@@ -130,7 +130,7 @@ def texts(s,parts,extra=()):
     return s
 p=f'{SITE}/presentation/index.html'; s=open(p,encoding='utf-8').read()
 FIGS=('mv-fig','safe-fig','pres-fig','srv-fig')   # drawings of the site that the slides show too
-for n in ('mv','sq','ico','mv-sym','mv-js'): s=put(s,n,part(tpl,n))
+for n in ('mv','sq','ico','mv-sym','mv-js','tip'): s=put(s,n,part(tpl,n))
 for n in FIGS: s=put(s,n,markup(part(tpl,n)))
 own=re.findall(r'data-t="((?!s\d+\.)[a-z]+\.[a-zA-Z0-9]+)"',re.sub(r'<!-- ([a-z]+-fig):start.*?<!-- \1:end -->','',s,flags=re.S))   # titles that come from the site
 s=texts(s,''.join(part(tpl,n) for n in FIGS),own)

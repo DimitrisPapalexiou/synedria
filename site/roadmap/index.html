@@ -187,6 +187,13 @@ ul.langs a .ic { display: none; }
   .fbrand .fname svg { width: 2.6rem; height: 2.6rem; }
   .fbot { flex-direction: column-reverse; }
 }
+/* tip:start (our own mouse-over label in place of the one of the browser: data-tip="text". Also used by the slides and the roadmap) */
+[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 40; right: 0; bottom: calc(100% + .6rem); width: max-content; max-width: 15rem; padding: .5rem .75rem .55rem; font: 500 .84rem/1.35 var(--sans); letter-spacing: 0; text-align: left; white-space: normal; color: var(--text); background: linear-gradient(90deg, var(--blue), var(--green)) left bottom / 100% 2px no-repeat #101a2c; border-radius: 8px 8px 3px 3px; box-shadow: 0 10px 28px rgba(0, 0, 0, .5); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .16s, transform .16s, visibility 0s linear .16s; pointer-events: none; }
+[data-tip=""]::after { display: none; }
+@media (hover: hover) { [data-tip]:hover::after { opacity: 1; visibility: visible; transform: none; transition-delay: .25s; } }
+[data-tip]:focus-visible::after { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) { [data-tip]::after { transform: none; transition: none; } }
+/* tip:end */
 /* arrow at the bottom right: back to the top of the page */
 .totop { position: fixed; z-index: 25; right: max(1.1rem, env(safe-area-inset-right)); bottom: 1.1rem; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; color: var(--text); background: rgba(16, 24, 38, .9); border: 1px solid #2b3a5a; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .2s, transform .2s, visibility 0s linear .2s, background-color .15s, color .15s, border-color .15s; }
 .totop.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
@@ -237,8 +244,8 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <span>synedria</span>
     </a>
     <div class="langsw" role="group" id="langsw" data-a="aria-label:langLabel">
-      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
-      <button type="button" data-lang="el" lang="el" aria-pressed="false" title="Ελληνικά">EL</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="el" lang="el" aria-pressed="false">EL</button>
     </div>
   </div>
 </header>
@@ -391,7 +398,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
   </div></div>
   <div class="fwm" aria-hidden="true" translate="no">synedria</div>
-  <a class="totop" id="totop" href="#" data-a="aria-label:top.btn;title:top.btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M5.5 12 12 5.5l6.5 6.5"/></svg></a>
+  <a class="totop" id="totop" href="#" data-a="aria-label:top.btn;data-tip:top.btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M5.5 12 12 5.5l6.5 6.5"/></svg></a>
 </footer>
 <!-- footer:end -->
 

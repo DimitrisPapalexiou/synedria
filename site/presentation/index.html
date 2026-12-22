@@ -43,6 +43,14 @@ code { font-family: var(--mono); font-size: .92em; color: var(--text); overflow-
 .ic { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ic-fill { fill: currentColor; stroke: none; }
 
+/* tip:start (written in site-src/index.src.html, do not edit here) */
+[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 40; right: 0; bottom: calc(100% + .6rem); width: max-content; max-width: 15rem; padding: .5rem .75rem .55rem; font: 500 .84rem/1.35 var(--sans); letter-spacing: 0; text-align: left; white-space: normal; color: var(--text); background: linear-gradient(90deg, var(--blue), var(--green)) left bottom / 100% 2px no-repeat #101a2c; border-radius: 8px 8px 3px 3px; box-shadow: 0 10px 28px rgba(0, 0, 0, .5); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .16s, transform .16s, visibility 0s linear .16s; pointer-events: none; }
+[data-tip=""]::after { display: none; }
+@media (hover: hover) { [data-tip]:hover::after { opacity: 1; visibility: visible; transform: none; transition-delay: .25s; } }
+[data-tip]:focus-visible::after { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) { [data-tip]::after { transform: none; transition: none; } }
+/* tip:end */
+
 /* header and bottom bar */
 .top { position: relative; z-index: 5; flex: none; background: linear-gradient(90deg, rgba(9, 22, 56, .98), rgba(9, 28, 46, .98)); }
 .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--blue), var(--green)); }
@@ -600,8 +608,8 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       <span translate="no">synedria</span>
     </a>
     <div class="langsw" role="group" id="langsw" data-a="aria-label:langLabel">
-      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
-      <button type="button" data-lang="el" lang="el" aria-pressed="false" title="Ελληνικά">EL</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="el" lang="el" aria-pressed="false">EL</button>
     </div>
     <button type="button" class="hbtn fs" id="fs" hidden><svg class="ic" aria-hidden="true"><use href="#i-full" id="fs-use"/></svg><span class="lbl" id="fs-lbl"></span></button>
   </div>
@@ -778,7 +786,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
     </ol>
     <div class="mv-foot">
       <div class="mv-dashes" aria-hidden="true"><i class="mv-d1"></i><i class="mv-d2"></i><i class="mv-d3"></i><i class="mv-d4"></i></div>
-      <button type="button" class="mv-btn" id="mv-btn" hidden aria-pressed="true" data-a="aria-label:move.toggle;title:move.toggle"><svg class="ic i-on" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button type="button" class="mv-btn" id="mv-btn" hidden aria-pressed="true" data-a="aria-label:move.toggle;data-tip:move.toggle"><svg class="ic i-on" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-play"/></svg></button>
     </div>
   </figure>
   <!-- mv-fig:end -->
@@ -1016,9 +1024,9 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
   <a class="hbtn back" href="../"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span data-t="back"></span></a>
   <div class="dash" id="dash"></div>
   <div class="move">
-    <button type="button" class="btn pn" id="prev" data-a="aria-label:prev;title:prev"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg><span class="lbl" data-t="prev"></span></button>
+    <button type="button" class="btn pn" id="prev" data-a="aria-label:prev"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg><span class="lbl" data-t="prev"></span></button>
     <span class="count" id="count" aria-live="polite"></span>
-    <button type="button" class="btn pn" id="next" data-a="aria-label:next;title:next"><span class="lbl" data-t="next"></span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+    <button type="button" class="btn pn" id="next" data-a="aria-label:next"><span class="lbl" data-t="next"></span><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 </nav>
 
@@ -1458,7 +1466,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
   function setFsUi() {
     var on = isFs(), t = on ? T[lang].fullOff : T[lang].full;
     $("fs-use").setAttribute("href", on ? "#i-fulloff" : "#i-full");
-    $("fs-lbl").textContent = t; fs.setAttribute("aria-label", t); fs.setAttribute("title", t);
+    $("fs-lbl").textContent = t; fs.setAttribute("aria-label", t);
   }
   if ((root.requestFullscreen || root.webkitRequestFullscreen) && document.fullscreenEnabled !== false) fs.hidden = false;
   fs.addEventListener("click", function () {

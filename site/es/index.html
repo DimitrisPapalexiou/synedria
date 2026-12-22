@@ -87,14 +87,17 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .nav a { display: flex; flex-direction: column; align-items: center; gap: .12rem; padding: .1rem .38rem .2rem; color: var(--mute); text-decoration: none; font-size: .82rem; line-height: 1.3; border-radius: 8px; transition: color .15s; }
 .nav a.rt-pc { padding-left: 0; padding-right: 0; }
 .nav b { position: relative; z-index: 1; display: grid; place-items: center; height: 1.6rem; }
-.nav b:empty::before { content: ""; width: .7rem; height: .7rem; background: #0b1a35; border: 2px solid #4a5f85; border-radius: 3px; transition: background-color .25s, border-color .25s; }
-.nav a.past b:empty::before, .nav a.now b:empty::before { background: var(--green-t); border-color: var(--green-t); }
+/* stops: rings like the logo, only the conversation is solid. Grey = ahead, coloured = reached, dot = it is here. --c: the colour the conversation has at that stop */
+.nav a:nth-of-type(2) { --c: color-mix(in srgb, var(--green) 25%, var(--blue)); } .nav a:nth-of-type(3) { --c: color-mix(in srgb, var(--green) 50%, var(--blue)); } .nav a:nth-of-type(4) { --c: color-mix(in srgb, var(--green) 75%, var(--blue)); }
+.nav b:empty::before { content: ""; width: 14px; height: 14px; background: #0b1a35 radial-gradient(closest-side, var(--c) 88%, transparent) center / 0 0 no-repeat; border: 2px solid #566b93; border-radius: 50%; transition: background-size .25s, border-color .25s; }
+.nav a.past b:empty::before, .nav a.now b:empty::before { border-color: var(--c); animation: rt-ring .7s .1s ease-out; }
+.nav a.now b:empty::before, .nav a:hover b:empty::before, .nav a:focus-visible b:empty::before { border-color: var(--c); background-size: 6px 6px; }
+@keyframes rt-ring { from { outline: 2px solid var(--c); outline-offset: 0; } to { outline: 1px solid transparent; outline-offset: .5rem; } }
 .rt-pc .ic { width: 1.5rem; height: 1.5rem; color: var(--blue-t); fill: #0b1a35; }
 .rt-mac svg { width: 2.1rem; height: 1.45rem; overflow: visible; }
 .rt-led { fill: #3a4a5c; transition: fill .25s; }
 .top.home .rt-led { fill: #7dffbd; filter: drop-shadow(0 0 5px #41d98b); }
 .nav a:hover, .nav a.now { color: var(--text); }
-.nav a:hover b:empty::before { border-color: var(--green-t); }
 .brand svg { width: 2.9rem; height: 2.9rem; display: block; }
 .hbtn { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .75rem; font: inherit; font-size: .9rem; color: var(--text); background: transparent; border: 1px solid #2b3a5a; border-radius: 9px; text-decoration: none; cursor: pointer; }
 .hbtn { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s; }
@@ -495,6 +498,13 @@ ul.langs a .ic { display: none; }
   .fbrand .fname svg { width: 2.6rem; height: 2.6rem; }
   .fbot { flex-direction: column-reverse; }
 }
+/* tip:start (our own mouse-over label in place of the one of the browser: data-tip="text". Also used by the slides and the roadmap) */
+[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 40; right: 0; bottom: calc(100% + .6rem); width: max-content; max-width: 15rem; padding: .5rem .75rem .55rem; font: 500 .84rem/1.35 var(--sans); letter-spacing: 0; text-align: left; white-space: normal; color: var(--text); background: linear-gradient(90deg, var(--blue), var(--green)) left bottom / 100% 2px no-repeat #101a2c; border-radius: 8px 8px 3px 3px; box-shadow: 0 10px 28px rgba(0, 0, 0, .5); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .16s, transform .16s, visibility 0s linear .16s; pointer-events: none; }
+[data-tip=""]::after { display: none; }
+@media (hover: hover) { [data-tip]:hover::after { opacity: 1; visibility: visible; transform: none; transition-delay: .25s; } }
+[data-tip]:focus-visible::after { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) { [data-tip]::after { transform: none; transition: none; } }
+/* tip:end */
 /* arrow at the bottom right: back to the top of the page */
 .totop { position: fixed; z-index: 25; right: max(1.1rem, env(safe-area-inset-right)); bottom: 1.1rem; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; color: var(--text); background: rgba(16, 24, 38, .9); border: 1px solid #2b3a5a; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .2s, transform .2s, visibility 0s linear .2s, background-color .15s, color .15s, border-color .15s; }
 .totop.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
@@ -528,7 +538,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
 @media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
-@media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before, .rt-tok, .rt-line::after { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before, .rt-tok, .rt-line::after, .nav b:empty::before { transition: none; } .nav b:empty::before { animation: none !important; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 </head>
 <body>
@@ -697,7 +707,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
     <p class="hook"><a href="#proof"><span>¿Funcionó en un PC de oficina real?</span></a></p>
   </div>
-  <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="Activar o desactivar la animación de fondo" title="Activar o desactivar la animación de fondo"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
+  <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="Activar o desactivar la animación de fondo" data-tip="Activar o desactivar la animación de fondo"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
 </section>
 
 <section class="blk" id="proof" aria-labelledby="h-proof"><div class="wrap split">
@@ -816,7 +826,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </ol>
     <div class="mv-foot">
       <div class="mv-dashes" aria-hidden="true"><i class="mv-d1"></i><i class="mv-d2"></i><i class="mv-d3"></i><i class="mv-d4"></i></div>
-      <button type="button" class="mv-btn" id="mv-btn" hidden aria-pressed="true" aria-label="Activar o desactivar la animación del diagrama" title="Activar o desactivar la animación del diagrama"><svg class="ic i-on" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button type="button" class="mv-btn" id="mv-btn" hidden aria-pressed="true" aria-label="Activar o desactivar la animación del diagrama" data-tip="Activar o desactivar la animación del diagrama"><svg class="ic i-on" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-play"/></svg></button>
     </div>
   </figure>
   <!-- mv-fig:end -->
@@ -1051,7 +1061,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
   </div></div>
   <div class="fwm" aria-hidden="true" translate="no">synedria</div>
-  <a class="totop" id="totop" href="#" aria-label="Volver arriba" title="Volver arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M5.5 12 12 5.5l6.5 6.5"/></svg></a>
+  <a class="totop" id="totop" href="#" aria-label="Volver arriba" data-tip="Volver arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M5.5 12 12 5.5l6.5 6.5"/></svg></a>
   <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
 </footer>
 <!-- footer:end -->
