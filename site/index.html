@@ -113,6 +113,7 @@ h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: 
 .cur { display: inline-block; width: .55rem; height: 1.05em; background: var(--green-t); vertical-align: text-bottom; animation: bl 1.1s steps(1) infinite; }
 @keyframes bl { 50% { opacity: 0; } }
 .hook { font: .9rem var(--mono); color: var(--green-t); margin: 1.4rem 0 0; }
+.blk p.hook { margin: 1.8rem 0 0; }
 .hook a { display: inline-flex; align-items: baseline; color: var(--text); text-decoration: none; transition: color .2s; }
 .hook a::before { content: ">"; content: ">" / ""; display: inline-block; width: 0; margin-right: 0; overflow: hidden; opacity: 0; color: var(--green-t); transition: width .2s, margin-right .2s, opacity .2s; }
 .hook a:hover, .hook a:focus-visible { color: var(--green-t); }
@@ -139,6 +140,16 @@ h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: 
 .blk.alt .split > * { grid-column: 2; }
 .blk.alt .split > .art { grid-column: 1; }
 .blk.alt .split > .hook { grid-column: 1 / -1; }
+.blk.alt .split > .buy { grid-column: 1 / -1; }
+.buy { margin-top: 2.2rem; padding: 1.5rem 1.6rem 1.3rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(7, 10, 14, .55); }
+.buy h3 { margin: 0 0 1.1rem; font-size: 1.15rem; font-weight: 600; color: var(--text); }
+.buy ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.1rem 1.6rem; }
+.buy li { display: flex; gap: .8rem; align-items: flex-start; }
+.buy li .ic { flex: none; width: 1.5rem; height: 1.5rem; margin-top: .1rem; color: var(--green-t); }
+.buy li div { display: grid; gap: .2rem; }
+.buy strong { color: var(--text); font-weight: 600; font-size: .98rem; }
+.buy li span { color: var(--mute); font-size: .9rem; line-height: 1.45; }
+.blk .buy .buy-note { margin: 1.1rem 0 0; font-size: .85rem; }
 h2 { font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.2; letter-spacing: -.005em; margin: 0 0 1rem; font-weight: 600; }
 html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lang(ja) h1, html:lang(ja) h2, html:lang(zh-Hans) h1, html:lang(zh-Hans) h2, html:lang(ko) h1, html:lang(ko) h2 { letter-spacing: 0; }
 .blk p { max-width: 62ch; color: var(--mute); margin: 0 0 .75rem; }
@@ -262,6 +273,8 @@ ul.langs a .ic { display: none; }
 <symbol id="i-rain" viewBox="0 0 24 24"><path d="M6 3v5M6 12v3M12 4v8M12 16v4M18 3v3M18 10v7"/></symbol>
 <symbol id="i-rain-off" viewBox="0 0 24 24"><path d="M6 3v5M6 12v3M12 4v8M12 16v4M18 3v3M18 10v7" opacity=".45"/><path d="M3.5 20.5 20.5 3.5"/></symbol>
 <symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="m10.3 8 4.4 2.25-4.4 2.25z"/><path d="M12 16.5v3.5M8.5 20.5h7"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 17v4"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-ups" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/></symbol>
 <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
@@ -398,6 +411,17 @@ ul.langs a .ic { display: none; }
   </ul>
   <a class="link" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md"><span data-i18n="mac.link">Read the Mac server guide</span><svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
   <p data-i18n="mac.note" style="margin-top:.5rem;font-size:.9rem">The guide is in English.</p>
+  <div class="buy">
+    <h3 data-i18n="buy.h3">What you need for the server</h3>
+    <ul>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><div><strong data-i18n="buy.1t">Mac mini, Apple Silicon, 24 GB</strong><span data-i18n="buy.1d">About 0.3 GB per open conversation, so 24 GB holds up to 32. It draws about 26 W and runs without a screen.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><div><strong data-i18n="buy.2t">UPS with a USB port</strong><span data-i18n="buy.2d">The USB cable tells the Mac it runs on battery, so it shuts down in order. Put the router on the UPS too.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><div><strong data-i18n="buy.3t">External disk for Time Machine</strong><span data-i18n="buy.3d">A local copy every hour.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><div><strong data-i18n="buy.4t">Cloud drive</strong><span data-i18n="buy.4d">An encrypted copy every night, away from the office. It also holds the shared folder that Presence uses.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><div><strong data-i18n="buy.5t">Smart plug (optional)</strong><span data-i18n="buy.5d">A power button you press from your phone.</span></div></li>
+    </ul>
+    <p class="buy-note" data-i18n="buy.note">This is what we use and measured. Other Mac models are not tested yet.</p>
+  </div>
   <p class="hook"><a href="#about"><span data-i18n="srv.hook">Who built this?</span></a></p>
 </div></section>
 
