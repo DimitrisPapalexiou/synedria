@@ -456,6 +456,8 @@ ul.langs a[aria-current="true"] { color: var(--green-t); background: rgba(31, 19
 ul.langs a.human { color: var(--text); }
 ul.langs a .flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
 ul.langs a .ic { display: none; }
+/* wide screens: the panel opens upwards over the footer, so the lines on the left keep their width */
+@media (min-width: 601px) { .flang .lpanel { position: absolute; right: 0; bottom: calc(100% + .6rem); z-index: 2; margin: 0; box-shadow: 0 12px 40px rgba(0, 0, 0, .6); } .flang summary .chev { transform: rotate(180deg); } .flang[open] summary .chev { transform: none; } }
 .lpanel .note { margin: .4rem .5rem 0; padding: .55rem 0 .35rem; border-top: 1px solid #28323d; font-size: .74rem; line-height: 1.5; color: #7d8995; }
 .lpanel .note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .fwm { margin: 1.8rem 0 -.18em; font: 600 min(19vw, 12.5rem)/1 var(--mono); letter-spacing: -.045em; text-align: center; white-space: nowrap; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .3; -webkit-mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); user-select: none; pointer-events: none; }
@@ -968,7 +970,7 @@ ul.langs a .ic { display: none; }
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.1</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by Dimitris Papalexiou, Civil Engineer, M.Sc.<span class="fver">v0.9.1</span></p>
         <p>독립 프로그램이며 Anthropic이 만든 것이 아니고 Anthropic과 관련이 없습니다.</p>
         <!-- mt:start -->
         <p class="fmt"><span>이 페이지는 기계 번역입니다.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+%ED%95%9C%EA%B5%AD%EC%96%B4+%28ko%29%3A+">번역 개선하기</a></p>
@@ -1107,7 +1109,7 @@ ul.langs a .ic { display: none; }
     a.addEventListener("click", keep);
     a.addEventListener("auxclick", keep); /* middle button: new tab */
   });
-  document.addEventListener("click", function (ev) { var m = document.getElementById("langmenu"); if (m.open && !m.contains(ev.target)) m.removeAttribute("open"); });
+  document.addEventListener("click", function (ev) { var m = document.getElementById("langmenu"); if (m.open && !m.contains(ev.target)) m.removeAttribute("open"); var g = document.querySelector(".flang"); if (g && g.open && !g.contains(ev.target)) g.removeAttribute("open"); });
   document.addEventListener("keydown", function (ev) {
     var m = document.getElementById("langmenu");
     if (ev.key === "Escape" && m.open) { m.removeAttribute("open"); m.querySelector("summary").focus(); }
