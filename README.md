@@ -10,7 +10,7 @@ I am a civil engineer, not a programmer. I built Synedria with Claude because I 
 
 Free and open source (MIT). The app runs on Windows. It is in 15 languages. It comes with a [guide to run a Mac mini as a 24/7 server](docs/MAC-SERVER-GUIDE.md): UPS, automatic restart, nightly backup, phone alerts, remote access with Tailscale.
 
-> **Version 0.9.0, preview.** Synedria reads files of Claude Desktop and Claude Code whose format is not published. A Claude update can change them, and then Synedria needs a fix. Feedback and translation corrections are welcome.
+> **Version 0.9.1, preview.** Synedria reads files of Claude Desktop and Claude Code whose format is not published. A Claude update can change them, and then Synedria needs a fix. Feedback and translation corrections are welcome.
 >
 > Synedria is an independent program. It is not made by Anthropic and is not affiliated with Anthropic.
 
@@ -46,6 +46,7 @@ Words you will see:
 - Git for Windows. Presence and the Server tab use it.
 - For the Server tab: a Mac that you reach with `ssh` from this PC, with Python 3. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md).
 - For presence and send/take between computers: a folder that all computers see, for example a cloud drive or a network drive.
+- Before you move conversations: set `"cleanupPeriodDays": 3650` in `~/.claude/settings.json` on the receiving computer. Claude Code deletes conversations older than 30 days by default, and a moved conversation keeps its old date.
 
 ## If you have a Mac
 
@@ -75,8 +76,8 @@ Each time Synedria starts, it takes the new version from GitHub (only when you d
 
 **Way 2, the ZIP of a release.**
 
-1. Open the [latest release](https://github.com/DimitrisPapalexiou/synedria/releases/latest). Download `synedria-0.9.0.zip` and `SHA256SUMS.txt`.
-2. Check the file. In PowerShell: `Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip`. The result must be the same as the line of the ZIP in `SHA256SUMS.txt` (capital or small letters do not matter).
+1. Open the [latest release](https://github.com/DimitrisPapalexiou/synedria/releases/latest). Download `synedria-0.9.1.zip` and `SHA256SUMS.txt`.
+2. Check the file. In PowerShell: `Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.1.zip`. The result must be the same as the line of the ZIP in `SHA256SUMS.txt` (capital or small letters do not matter).
 3. Unblock the ZIP. Synedria has no paid code signing certificate, so Windows does not know the publisher. Right-click the ZIP > **Properties**. On the **General** tab, tick **Unblock** and click **OK**.
 4. Right-click the ZIP > **Extract All...** and choose `C:\dev`. You get the folder `C:\dev\synedria`.
 

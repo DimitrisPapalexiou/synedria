@@ -174,6 +174,23 @@ function Test-SynServer([string]$hostName, [string]$root) {
     'echo "name=$(hostname)"',
     'if command -v python3 >/dev/null 2>&1; then echo "python=$(python3 -c ''import sys; print(sys.version.split()[0])'')"; else echo "python="; fi'
   )
+  # cleanupPeriodDays of the server (the rule of scripts\mac\move-to-server.py). Read only: the number or
+  # one word, nothing else of settings.json is printed.
+  $lines += @(
+    'if command -v python3 >/dev/null 2>&1; then python3 -c ''',
+    'import json, os',
+    'v = "invalid"',
+    'try:',
+    '    with open(os.path.join(os.path.expanduser("~"), ".claude", "settings.json"), "rb") as f:',
+    '        d = json.loads(f.read().decode("utf-8-sig"))',
+    '    n = d.get("cleanupPeriodDays") if isinstance(d, dict) else None',
+    '    if n is None: v = "missing"',
+    '    elif isinstance(n, (int, float)) and not isinstance(n, bool): v = "%d" % n',
+    'except FileNotFoundError: v = "nofile"',
+    'except Exception: v = "invalid"',
+    'print("cleanup=" + v)',
+    ''' </dev/null 2>/dev/null; fi'
+  )
   $rootExpr = '"$HOME/dev"'
   if ($root) {
     if (-not (Test-SynRemoteRoot $root)) { return [ordered]@{ ok = $false; message = @{ key = 'server.err.root' } } }
@@ -194,7 +211,7 @@ function Test-SynServer([string]$hostName, [string]$root) {
     Write-SynLog 'server.log' ('server test ' + $hostName + ' failed: ' + $r.code + ' ' + $r.text)
     return [ordered]@{ ok = $false; message = @{ key = $key; vars = @{ host = $hostName } }; detail = $r.text }
   }
-  $info = [ordered]@{ ok = $true; host = $hostName; home = ''; user = ''; os = ''; name = ''; python = ''; root = ''; rootExists = $false; rootDenied = $false; repos = @(); dirs = @() }
+  $info = [ordered]@{ ok = $true; host = $hostName; home = ''; user = ''; os = ''; name = ''; python = ''; root = ''; rootExists = $false; rootDenied = $false; cleanup = ''; repos = @(); dirs = @() }
   $repos = New-Object System.Collections.Generic.List[object]
   $dirs = New-Object System.Collections.Generic.List[object]
   foreach ($line in $r.lines) {
@@ -210,6 +227,7 @@ function Test-SynServer([string]$hostName, [string]$root) {
       'root' { $info.root = $v }
       'rootExists' { $info.rootExists = ($v -eq '1') }
       'rootDenied' { $info.rootDenied = ($v -eq '1') }
+      'cleanup' { $info.cleanup = $v }
       'dir' {
         $f = $v.Split([char[]]@([char]'|'), 4)
         if ($f.Length -eq 4 -and $f[3]) {

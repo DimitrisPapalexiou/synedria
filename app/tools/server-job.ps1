@@ -429,6 +429,8 @@ try {
     $rd = $base.TrimEnd('/') + '/' + $JobId
     if (-not (Test-SynRemotePath $rd)) { Finish 'failed' 'server.err.root' $rd }
     $job['remoteDir'] = $rd
+    # For the warning of the page: old conversations can be deleted on the server.
+    $job['cleanup'] = [string]$info.cleanup
 
     if ($job['files'] -eq $true) {
       Step 'push'

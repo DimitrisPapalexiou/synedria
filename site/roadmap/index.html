@@ -246,7 +246,6 @@ ul.langs a .ic { display: none; }
     <li><p data-h="a.2"></p></li>
     <li><p data-h="a.3"></p></li>
     <li><p data-h="a.4"></p></li>
-    <li><p data-h="a.5"></p></li>
     <li><p data-h="a.6"></p></li>
     <li><p data-h="a.7"></p></li>
     <li><p data-h="a.8"></p></li>
@@ -268,17 +267,21 @@ ul.langs a .ic { display: none; }
   <p class="intro" data-t="v.intro"></p>
 
   <ol class="tl">
-    <li>
+    <li class="rel">
       <div class="card">
-        <span class="bd idea" data-t="m.badge"></span>
+        <span class="bd rel" data-t="m.badge"></span>
         <h3 data-t="m.h"></h3>
-        <p class="when" data-t="m.when"></p>
+        <p class="when"><time datetime="2026-12-22" data-t="m.date"></time></p>
+        <p class="t" data-t="m.when"></p>
         <ul>
           <li data-h="m.1"></li>
           <li data-h="m.2"></li>
           <li data-h="m.3"></li>
           <li data-h="m.4"></li>
           <li data-h="m.5"></li>
+          <li data-h="m.6"></li>
+          <li data-h="m.7"></li>
+          <li data-h="m.8"></li>
         </ul>
       </div>
     </li>
@@ -322,43 +325,43 @@ ul.langs a .ic { display: none; }
         <a class="fname" href="../" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
         <p class="ftag"><span class="t1" data-t="tag.1"></span><span class="t2" data-t="tag.2"></span></p>
       </div>
-      <nav class="fcol" aria-label="Project" translate="no">
-        <h3>Project</h3>
+      <nav class="fcol" data-a="aria-label:f.project">
+        <h3 data-t="f.project"></h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">Download</a></li>
-          <li><a href="../presentation/">Slides</a></li>
-          <li><a href="./">Roadmap</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest" data-t="nav.download"></a></li>
+          <li><a href="../presentation/" data-t="f.slides"></a></li>
+          <li><a href="./" data-t="f.roadmap"></a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md" data-t="f.changelog"></a></li>
         </ul>
       </nav>
-      <nav class="fcol" aria-label="Guides" translate="no">
-        <h3>Guides</h3>
+      <nav class="fcol" data-a="aria-label:f.guides">
+        <h3 data-t="f.guides"></h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">Mac server guide</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria#readme">README</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md" data-t="f.macguide"></a></li>
+          <li><a translate="no" href="https://github.com/DimitrisPapalexiou/synedria#readme">README</a></li>
         </ul>
       </nav>
-      <nav class="fcol" aria-label="Community" translate="no">
-        <h3>Community</h3>
+      <nav class="fcol" data-a="aria-label:f.community">
+        <h3 data-t="f.community"></h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">Issues</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" translate="yes" data-t="langs.improve"></a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions" data-t="f.questions"></a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues" data-t="f.issues"></a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" data-t="langs.improve"></a></li>
         </ul>
       </nav>
-      <nav class="fcol" aria-label="Source" translate="no">
-        <h3>Source</h3>
+      <nav class="fcol" data-a="aria-label:f.source">
+        <h3 data-t="f.source"></h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE">MIT license</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/SECURITY.md">Security</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria" translate="no">GitHub</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE" data-t="f.license"></a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/SECURITY.md" data-t="f.security"></a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CONTRIBUTING.md" data-t="f.contributing"></a></li>
         </ul>
       </nav>
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.1</span></p>
         <p data-t="footer.indep"></p>
         <p class="fpriv"><span data-t="footer.privacy"></span></p>
       </div>
@@ -378,7 +381,21 @@ ul.langs a .ic { display: none; }
       /* site-en:start (texts of the site, build_site.py writes them) */
       "tag.1": "Sessions in sync.",
       "tag.2": "Work in synergy.",
+      "f.project": "Project",
+      "nav.download": "Download",
+      "f.slides": "Slides",
+      "f.roadmap": "Roadmap",
+      "f.changelog": "Changelog",
+      "f.guides": "Guides",
+      "f.macguide": "Mac server guide",
+      "f.community": "Community",
+      "f.questions": "Questions",
+      "f.issues": "Report a problem",
       "langs.improve": "Improve a translation",
+      "f.source": "Source code",
+      "f.license": "MIT license",
+      "f.security": "Security",
+      "f.contributing": "Contributing",
       "footer.indep": "Independent program, not made by or affiliated with Anthropic.",
       "footer.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser.",
       /* site-en:end */
@@ -399,7 +416,6 @@ ul.langs a .ic { display: none; }
       "a.2": "Move conversations from Mac to Mac, for example from a MacBook to a Mac mini server. Phase 1 is built: a Terminal script, <code>move-to-server.py</code>. Real-machine tests are pending, so it is not yet tested on two real Macs. Mac to PC has a Terminal script too (<code>export-for-windows.py</code>), tested only with automatic tests.",
       "a.3": "Move conversations from the server back to a computer, with a window.",
       "a.4": "A field in the page for the folder that holds your projects, instead of editing <code>config.json</code> by hand.",
-      "a.5": "A warning about <code>cleanupPeriodDays</code> (30 days by default) on the server, because Claude Code can delete old conversations after that time.",
       "a.6": "A read-only check program for a Mac server. It shows what is fine and what is not: sleep, restart after a power cut, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, wallpaper.",
       "a.7": "Presence check for Mac. Today it is a PowerShell program and runs only on Windows.",
       "a.8": "A \"Compatibility\" note: which Claude Code version was tested.",
@@ -413,14 +429,18 @@ ul.langs a .ic { display: none; }
 
       "v.h": "Version history",
       "v.intro": "Newest first.",
-      "m.badge": "Not in a ZIP yet",
-      "m.h": "On main, after 0.9.0",
-      "m.when": "Changes in the code on GitHub. The 0.9.0 ZIP does not have them.",
+      "m.badge": "Latest release",
+      "m.date": "22 Dec 2026",
+      "m.h": "0.9.1 preview",
+      "m.when": "What changed after 0.9.0.",
       "m.1": "New website with 15 languages (20 Dec 2026). New layout with alternating sections (21 Dec 2026).",
       "m.2": "A \"If you have a Mac\" section in the README and a \"Which Mac\" note in the Mac server guide (20 Dec 2026).",
       "m.3": "Remote access with Tailscale added to the Mac mini block of the website and the README (21 Dec 2026).",
       "m.4": "A <a href=\"../presentation/\">presentation page</a> with 12 slides, in English and Greek (21 Dec 2026).",
       "m.5": "Python and JavaScript tests run on Linux in GitHub Actions. Newer GitHub Actions, Dependabot for actions and a <code>SECURITY.md</code> file (20 Dec 2026).",
+      "m.6": "Mac to Mac, phase 1: the Terminal script <code>move-to-server.py</code>. It has automatic tests. It is not tested on two real Macs.",
+      "m.7": "Moving from Windows to a Mac server: files keep their original date, so the order of the conversations stays the same.",
+      "m.8": "A warning when <code>cleanupPeriodDays</code> on the receiving computer can delete old conversations (Server tab and import script).",
       "r.badge": "First public release",
       "r.h": "0.9.0 preview",
       "r.date": "20 Dec 2026",
@@ -443,7 +463,21 @@ ul.langs a .ic { display: none; }
       /* site-el:start (texts of the site, build_site.py writes them) */
       "tag.1": "Συνεδρίες σε συγχρονισμό.",
       "tag.2": "Δουλειά σε συνέργεια.",
+      "f.project": "Έργο",
+      "nav.download": "Λήψη",
+      "f.slides": "Διαφάνειες",
+      "f.roadmap": "Σχέδιο",
+      "f.changelog": "Αρχείο αλλαγών",
+      "f.guides": "Οδηγοί",
+      "f.macguide": "Οδηγός Mac server",
+      "f.community": "Κοινότητα",
+      "f.questions": "Ερωτήσεις",
+      "f.issues": "Αναφορά προβλήματος",
       "langs.improve": "Βελτίωσε μια μετάφραση",
+      "f.source": "Κώδικας",
+      "f.license": "Άδεια MIT",
+      "f.security": "Ασφάλεια",
+      "f.contributing": "Συνεισφορά",
       "footer.indep": "Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.",
       "footer.privacy": "Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου.",
       /* site-el:end */
@@ -464,7 +498,6 @@ ul.langs a .ic { display: none; }
       "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Η φάση 1 είναι χτισμένη: ένα script στο Terminal, το <code>move-to-server.py</code>. Οι δοκιμές σε πραγματικούς υπολογιστές εκκρεμούν, άρα δεν έχει δοκιμαστεί ακόμα σε δύο πραγματικά Mac. Υπάρχει και script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
       "a.3": "Μεταφορά συνομιλιών από τον server πίσω σε έναν υπολογιστή, με παράθυρο.",
       "a.4": "Ένα πεδίο στη σελίδα για τον φάκελο που έχει τα project σου, αντί να αλλάζεις το <code>config.json</code> με το χέρι.",
-      "a.5": "Προειδοποίηση για το <code>cleanupPeriodDays</code> (30 ημέρες από προεπιλογή) στον server, επειδή το Claude Code σβήνει τις παλιές συνομιλίες μετά από αυτό το διάστημα.",
       "a.6": "Πρόγραμμα ελέγχου, μόνο για ανάγνωση, για ένα Mac server. Δείχνει τι είναι σωστό και τι όχι: αναστολή λειτουργίας, επανεκκίνηση μετά από διακοπή ρεύματος, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, ταπετσαρία.",
       "a.7": "Έλεγχος παρουσίας για Mac. Σήμερα είναι πρόγραμμα PowerShell και τρέχει μόνο σε Windows.",
       "a.8": "Μια σημείωση «Συμβατότητα»: ποια έκδοση του Claude Code δοκιμάστηκε.",
@@ -478,14 +511,18 @@ ul.langs a .ic { display: none; }
 
       "v.h": "Ιστορικό εκδόσεων",
       "v.intro": "Πρώτη η πιο πρόσφατη.",
-      "m.badge": "Δεν είναι ακόμα σε ZIP",
-      "m.h": "Στο main, μετά την 0.9.0",
-      "m.when": "Αλλαγές στον κώδικα στο GitHub. Το ZIP της 0.9.0 δεν τις έχει.",
+      "m.badge": "Τελευταία έκδοση",
+      "m.date": "22 Δεκεμβρίου 2026",
+      "m.h": "0.9.1 preview",
+      "m.when": "Τι άλλαξε μετά την 0.9.0.",
       "m.1": "Νέο site σε 15 γλώσσες (20 Δεκεμβρίου 2026). Νέα διάταξη με εναλλασσόμενες ενότητες (21 Δεκεμβρίου 2026).",
       "m.2": "Ενότητα «Αν έχεις Mac» στο README και σημείωση «Which Mac» στον οδηγό Mac server (20 Δεκεμβρίου 2026).",
       "m.3": "Απομακρυσμένη πρόσβαση με Tailscale, στο μπλοκ του Mac mini στο site και στο README (21 Δεκεμβρίου 2026).",
       "m.4": "Μια <a href=\"../presentation/\">σελίδα παρουσίασης</a> με 12 διαφάνειες, στα αγγλικά και στα ελληνικά (21 Δεκεμβρίου 2026).",
       "m.5": "Τα τεστ Python και JavaScript τρέχουν σε Linux στο GitHub Actions. Νεότερα GitHub Actions, Dependabot για τα actions και αρχείο <code>SECURITY.md</code> (20 Δεκεμβρίου 2026).",
+      "m.6": "Από Mac σε Mac, φάση 1: το script <code>move-to-server.py</code> στο Terminal. Έχει αυτόματα τεστ. Δεν έχει δοκιμαστεί σε δύο πραγματικά Mac.",
+      "m.7": "Μεταφορά από Windows σε Mac server: τα αρχεία κρατούν την αρχική τους ημερομηνία, άρα η σειρά των συνομιλιών μένει ίδια.",
+      "m.8": "Προειδοποίηση όταν το <code>cleanupPeriodDays</code> στον υπολογιστή που παραλαμβάνει μπορεί να σβήσει παλιές συνομιλίες (καρτέλα Server και script εισαγωγής).",
       "r.badge": "Πρώτη δημόσια έκδοση",
       "r.h": "0.9.0 preview",
       "r.date": "20 Δεκεμβρίου 2026",

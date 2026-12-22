@@ -2,9 +2,7 @@
 
 All notable changes to Synedria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The versions are preview versions until 1.0.
 
-## Unreleased
-
-Changes on `main` after 0.9.0. They are not in a ZIP yet.
+## 0.9.1 preview, 2026-12-22
 
 ### Added
 
@@ -17,10 +15,12 @@ Changes on `main` after 0.9.0. They are not in a ZIP yet.
 - Website: every language has its own address (`/el/`, `/de/` ...), with a sitemap, `robots.txt`, share pictures and structured data, so search engines can find each one. Old `?lang=` links still work (2026-12-22).
 - Python and JavaScript tests run on Linux in GitHub Actions (2026-12-20).
 - `SECURITY.md` and Dependabot for GitHub Actions (2026-12-20).
+- A warning when `cleanupPeriodDays` on the receiving computer is below 365 or not set: in the Server tab after the test import, and in the report of `scripts/mac/import-from-windows.py`. It only warns; it changes no setting (2026-12-22).
 
 ### Changed
 
 - Newer GitHub Actions (Node 24) (2026-12-20).
+- Website: the first lines now say that another device sees a conversation through Remote Control only while that PC is on and awake. The download button gives the ZIP directly. The footer is translated in all 15 languages, Greek install steps use the Greek names of the Windows buttons, and there is an own "page not found" page and a `/en/` address (2026-12-22).
 
 ### Fixed
 

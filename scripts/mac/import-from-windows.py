@@ -1953,6 +1953,36 @@ def find_desktop_orgs(home, desktop_dir=None, target_style='posix', env=None):
 # The run
 # ---------------------------------------------------------------------------
 
+MIN_CLEANUP_DAYS = 365
+
+
+def cleanup_warning(home):
+    """The same rule as move-to-server.py: None when cleanupPeriodDays of the receiving home is 365 or
+    more, else the text of the warning. Read only; no other setting is looked at or printed."""
+    days = what = None
+    try:
+        with open(os.path.join(home, '.claude', 'settings.json'), encoding='utf-8-sig') as f:
+            data = json.load(f)
+        value = data.get('cleanupPeriodDays') if isinstance(data, dict) else None
+        if value is None:
+            what = 'cleanupPeriodDays is not set on this computer (the default is 30 days)'
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            days = int(value)
+        else:
+            what = 'cleanupPeriodDays on this computer is not a number'
+    except FileNotFoundError:
+        what = 'There is no ~/.claude/settings.json on this computer (the default is 30 days)'
+    except (OSError, ValueError, OverflowError):
+        what = 'cleanupPeriodDays on this computer could not be read'
+    if days is not None:
+        if days >= MIN_CLEANUP_DAYS:
+            return None
+        what = 'cleanupPeriodDays on this computer is %d (less than %d days)' % (days, MIN_CLEANUP_DAYS)
+    return ('%s. Claude Code deletes conversation files older than cleanupPeriodDays, and a moved conversation '
+            'keeps its old file date. Copy ~/.claude/settings.json to a backup and add "cleanupPeriodDays": 3650. '
+            'This script does not change it.' % what)
+
+
 class Run(object):
     """Everything one run knows. Filled step by step, read by the report."""
 
@@ -2321,6 +2351,10 @@ def build_report(run):
             'Old output then shows paths that did not exist at that time. '
             'Signed thinking blocks are left as they are: a changed one would not be accepted '
             'when the conversation is continued.')
+    warning = cleanup_warning(layout.home)
+    if warning:
+        add('')
+        add('WARNING: ' + warning)
     add('')
 
     add('## Projects')

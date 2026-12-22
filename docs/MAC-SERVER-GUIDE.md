@@ -76,7 +76,7 @@ The **Server** tab of Synedria connects from the PC to the Mac with SSH, without
 
 The author has run one Mac mini with Apple Silicon and 24 GB as the server since November 2026. These numbers come from that Mac:
 
-- 24 GB holds up to 32 open conversations (about 0.3 GB each; the server option `--capacity` is 32).
+- About 0.3 GB per open conversation. The server accepts up to 32 open conversations (the `--capacity` option).
 - It draws about 26 W and runs without a screen. Every setting in this guide works over SSH.
 - It starts again by itself after a power cut (section 2) and the UPS shuts it down in order (section 6).
 - One serious problem so far: a kernel panic on 3 December 2026, caused by an animated wallpaper. It is explained and fixed in section 2.

@@ -130,6 +130,13 @@ for (const lang of ['en', 'el']) {
     if (name === 'prepare ready, work pushed') check(b.innerHTML.indexOf('transfer/workplace-20261205-2015') > 0 && b.innerHTML.indexOf('<b>5</b>') > 0, lang + ' pushed work: the tag and the count of branches');
     if (name === 'prepare ready, push failed') check(b.innerHTML.indexOf('note amber') > 0, lang + ' push failed: an amber note');
     if (name === 'prepare ready, cloud') check(b.innerHTML.indexOf('transfer/') < 0, lang + ' cloud source: no push section');
+    if (name === 'prepare ready') {
+      // cleanupPeriodDays of the server: a warning below 365 or unknown, none from 365 up or without the value
+      for (const [value, warns] of [['30', true], ['364', true], ['missing', true], ['nofile', true], ['invalid', true], ['365', false], ['3650', false], ['', false]]) {
+        ctx.SRV.view = { ...view, job: { ...view.job, cleanup: value } }; ctx.srvRenderJob();
+        check((b.innerHTML.indexOf('cleanupPeriodDays') >= 0) === warns && b.innerHTML.indexOf('{days}') < 0, lang + ' cleanup warning for "' + value + '"');
+      }
+    }
     if (name === 'files failed') check(b.innerHTML.indexOf('srvCancel') > 0, lang + ' files failed with a copy left: the page offers the cleanup');
   }
   // The connection card, with and without a good test.

@@ -386,6 +386,34 @@ class TempCase(unittest.TestCase):
 
 # ---------------------------------------------------------------------------
 
+class CleanupWarning(TempCase):
+    def setting(self, text):
+        folder = os.path.join(self.base, '.claude')
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, 'settings.json'), 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def test_no_file(self):
+        self.assertIn('There is no ~/.claude/settings.json', imp.cleanup_warning(self.base))
+
+    def test_values(self):
+        for text, warns in (('{}', True), ('{"cleanupPeriodDays": 30}', True), ('{"cleanupPeriodDays": 364}', True),
+                            ('{"cleanupPeriodDays": 365}', False), ('{"cleanupPeriodDays": 3650}', False),
+                            ('{"cleanupPeriodDays": "x"}', True), ('not json', True)):
+            self.setting(text)
+            self.assertEqual(bool(imp.cleanup_warning(self.base)), warns, text)
+
+    def test_report_of_a_dry_run(self):
+        pkg = Package(self.base)
+        home = make_home(self.base)
+        self.base = home
+        self.setting('{"cleanupPeriodDays": 30}')
+        self.base = os.path.dirname(home)
+        code, out, err = run_cli(pkg.dir, '--home', home)
+        self.assertEqual(code, 0, err)
+        self.assertIn('WARNING: cleanupPeriodDays on this computer is 30', out)
+
+
 class FolderNameRule(unittest.TestCase):
     def test_rule(self):
         self.assertEqual(imp.enc_path('C:\\_works\\Rook'), 'C---works-Rook')

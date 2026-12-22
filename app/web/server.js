@@ -210,7 +210,7 @@ function srvRenderJob() {
   if (job.phase === 'scan' && job.state === 'done') { box.innerHTML = srvScanHtml(v); srvUpdatePickButton(); return; }
   if (job.phase === 'prepare' && job.state === 'ready') {
     var n = arr(v.sessions).length;
-    h = note('ok', th('server.ready.ok', { n: n, host: job.host })) +
+    h = note('ok', th('server.ready.ok', { n: n, host: job.host })) + srvCleanupNote(job) +
       '<p>' + th('server.ready.lead') + '</p>' + srvSessionsHtml(v.sessions, false) +
       srvPushHtml(v, job) + srvFilesHtml(v, job, false) +
       srvReport('server.report.dryRun', v.dryRunReport) + srvReport('server.report.export', v.exportReport) +
@@ -236,6 +236,15 @@ function srvRenderJob() {
   }
   // cancelled, or a finished cleanup
   box.innerHTML = srvCard('computers', t('server.scan.title'), note('', esc(t('server.cancelled'))) + startBtn);
+}
+
+// cleanupPeriodDays of the server below 365 (or not set): Claude Code there can delete the moved
+// conversations. Only a warning; Synedria does not change the setting.
+function srvCleanupNote(job) {
+  var c = job.cleanup;
+  if (!c) return '';
+  if (/^-?\d+$/.test(c)) return Number(c) >= 365 ? '' : note('warn', th('server.cleanup.low', { days: c }));
+  return note('warn', th(c === 'missing' || c === 'nofile' ? 'server.cleanup.unset' : 'server.cleanup.unknown'));
 }
 
 // The proof that the move worked: what the server itself said after the import (verify-transfer.py).

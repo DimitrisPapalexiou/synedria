@@ -463,7 +463,7 @@ ul.langs a .ic { display: none; }
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
         <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
-      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.0</span></span>
+      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.1</span></span>
     </a>
     <nav class="nav" aria-label="{{nav.label}}" data-i18n-attr="aria-label:nav.label">
       <a href="#safe" data-i18n="nav.safety">{{nav.safety}}</a>
@@ -491,7 +491,7 @@ ul.langs a .ic { display: none; }
     <p class="lead strong" data-i18n="hero.l1">{{hero.l1}}</p>
     <p class="lead" data-i18n="hero.l2">{{hero.l2}}</p>
     <div class="cta">
-      <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
+      <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
         <span><span data-i18n="hero.download">{{hero.download}}</span><small data-i18n="hero.free">{{hero.free}}</small></span>
       </a>
@@ -660,6 +660,7 @@ ul.langs a .ic { display: none; }
   <h2 id="h-pres" data-i18n="pres.h2">{{pres.h2}}</h2>
   <p class="t" data-i18n="pres.p1">{{pres.p1}}</p>
   <p data-i18n="pres.p2">{{pres.p2}}</p>
+  <p data-i18n="pres.win">{{pres.win}}</p>
   <div class="art">
     <span class="tag" data-i18n="pres.tag">{{pres.tag}}</span>
     <div class="banner">
@@ -713,19 +714,20 @@ ul.langs a .ic { display: none; }
   <p data-i18n="get.p2">{{get.p2}}</p>
   <p data-i18n="get.mac">{{get.mac}}</p>
   <div class="cta">
-    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
+    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
       <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
       <span><span data-i18n="hero.download">{{hero.download}}</span><small data-i18n="hero.version">{{hero.version}}</small></span>
     </a>
   </div>
+  <p data-i18n="git.label" style="margin:1.2rem 0 .4rem">{{git.label}}</p>
   <div class="cmd"><code id="c-git">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" data-copy="c-git" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div>
   <div class="how" id="how">
     <h3 class="how-t" data-i18n="get.how">{{get.how}}</h3>
     <ol class="steps">
-      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p data-i18n-html="howopen.1">{{{howopen.1}}}</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p data-i18n-html="howopen.1">{{{howopen.1}}}</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.1.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div></div></li>
       <li><span class="n" aria-hidden="true">2</span><div class="st"><p data-i18n-html="howopen.2">{{{howopen.2}}}</p></div></li>
       <li><span class="n" aria-hidden="true">3</span><div class="st"><p data-i18n-html="howopen.3">{{{howopen.3}}}</p></div></li>
-      <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p data-i18n-html="howopen.4">{{{howopen.4}}}</p></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p data-i18n-html="howopen.4">{{{howopen.4}}}</p><p data-i18n-html="howopen.5">{{{howopen.5}}}</p></div></li>
     </ol>
   </div>
 </div></section>
@@ -739,43 +741,43 @@ ul.langs a .ic { display: none; }
         <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
         <p class="ftag"><span class="t1" data-i18n="tag.1">{{tag.1}}</span><span class="t2" data-i18n="tag.2">{{tag.2}}</span></p>
       </div>
-      <nav class="fcol" aria-label="Project" translate="no">
-        <h3>Project</h3>
+      <nav class="fcol" aria-label="{{f.project}}" data-i18n-attr="aria-label:f.project">
+        <h3 data-i18n="f.project">{{f.project}}</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">Download</a></li>
-          <li><a href="presentation/">Slides</a></li>
-          <li><a href="roadmap/">Roadmap</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest" data-i18n="nav.download">{{nav.download}}</a></li>
+          <li><a href="presentation/" data-i18n="f.slides">{{f.slides}}</a></li>
+          <li><a href="roadmap/" data-i18n="f.roadmap">{{f.roadmap}}</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md" data-i18n="f.changelog">{{f.changelog}}</a></li>
         </ul>
       </nav>
-      <nav class="fcol" aria-label="Guides" translate="no">
-        <h3>Guides</h3>
+      <nav class="fcol" aria-label="{{f.guides}}" data-i18n-attr="aria-label:f.guides">
+        <h3 data-i18n="f.guides">{{f.guides}}</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">Mac server guide</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria#readme">README</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md" data-i18n="f.macguide">{{f.macguide}}</a></li>
+          <li><a translate="no" href="https://github.com/DimitrisPapalexiou/synedria#readme">README</a></li>
         </ul>
       </nav>
-      <nav class="fcol" aria-label="Community" translate="no">
-        <h3>Community</h3>
+      <nav class="fcol" aria-label="{{f.community}}" data-i18n-attr="aria-label:f.community">
+        <h3 data-i18n="f.community">{{f.community}}</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">Issues</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" translate="yes" data-i18n="langs.improve">{{langs.improve}}</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions" data-i18n="f.questions">{{f.questions}}</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues" data-i18n="f.issues">{{f.issues}}</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" data-i18n="langs.improve">{{langs.improve}}</a></li>
         </ul>
       </nav>
-      <nav class="fcol" aria-label="Source" translate="no">
-        <h3>Source</h3>
+      <nav class="fcol" aria-label="{{f.source}}" data-i18n-attr="aria-label:f.source">
+        <h3 data-i18n="f.source">{{f.source}}</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE">MIT license</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/SECURITY.md">Security</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria" translate="no">GitHub</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE" data-i18n="f.license">{{f.license}}</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/SECURITY.md" data-i18n="f.security">{{f.security}}</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CONTRIBUTING.md" data-i18n="f.contributing">{{f.contributing}}</a></li>
         </ul>
       </nav>
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.1</span></p>
         <p data-i18n="footer.indep">{{footer.indep}}</p>
         <p class="fpriv"><span data-i18n="footer.privacy">{{footer.privacy}}</span></p>
       </div>

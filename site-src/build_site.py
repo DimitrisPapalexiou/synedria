@@ -7,7 +7,7 @@ CODES=['en','el','es','pt-BR','fr','de','it','nl','ru','ja','zh-Hans','ko','tr',
 FLAGS={'en':'us','el':'gr','es':'es','pt-BR':'br','fr':'fr','de':'de','it':'it','nl':'nl','ru':'ru','ja':'jp','zh-Hans':'cn','ko':'kr','tr':'tr','pl':'pl','id':'id'}
 names={c:json.load(open(f'{SITE}/i18n/{c}.json',encoding='utf-8'))['meta.language'] for c in CODES}
 BASE='https://synedria.dev/'
-VERSION='0.9.0'
+VERSION='0.9.1'
 REPO='https://github.com/DimitrisPapalexiou/synedria'
 OGLOC={'en':'en_US','el':'el_GR','es':'es_ES','pt-BR':'pt_BR','fr':'fr_FR','de':'de_DE','it':'it_IT','nl':'nl_NL','ru':'ru_RU','ja':'ja_JP','zh-Hans':'zh_CN','ko':'ko_KR','tr':'tr_TR','pl':'pl_PL','id':'id_ID'}
 def folder(c): return '' if c=='en' else c.lower()+'/'   # /, /el/, /pt-br/, /zh-hans/ ...
@@ -26,7 +26,7 @@ def jsonld(c,d):
     g=[{'@type':'WebSite','@id':BASE+'#site','url':BASE,'name':'Synedria','inLanguage':CODES},
        {'@type':'SoftwareApplication','@id':BASE+'#app','name':'Synedria','url':BASE+folder(c),'description':plain,'inLanguage':c,
         'applicationCategory':'DeveloperApplication','operatingSystem':'Windows','softwareVersion':VERSION,'isAccessibleForFree':True,
-        'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'},'downloadUrl':REPO+'/releases/latest','license':REPO+'/blob/main/LICENSE',
+        'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'},'downloadUrl':REPO+'/releases/download/v'+VERSION+'/synedria-'+VERSION+'.zip','license':REPO+'/blob/main/LICENSE',
         'image':BASE+'og/'+c.lower()+'.png','sameAs':[REPO],'author':{'@type':'Person','name':'Dimitris Papalexiou','url':'https://github.com/DimitrisPapalexiou'}}]
     return '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':g},ensure_ascii=False).replace('</','<\\/')+'</script>'
 tplsrc=open(f'{HERE}/index.src.html',encoding='utf-8').read()
@@ -61,6 +61,53 @@ def page(c):
     os.makedirs(f'{SITE}/{folder(c)}',exist_ok=True)
     open(f'{SITE}/{folder(c)}index.html','w',encoding='utf-8').write(s)
 for c in CODES: page(c)
+# /en/ goes to / (the English page lives there; ?lang=en stops the language redirect of /)
+os.makedirs(f'{SITE}/en',exist_ok=True)
+open(f'{SITE}/en/index.html','w',encoding='utf-8').write(f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Synedria</title>
+<link rel="canonical" href="{BASE}">
+<script>location.replace("../?lang=en" + location.hash);</script>
+<meta http-equiv="refresh" content="1; url=../?lang=en">
+</head>
+<body><p><a href="../?lang=en">Synedria</a></p></body>
+</html>
+''')
+# 404.html: served by GitHub Pages at any depth, so every address is absolute
+def lost(c):
+    d=json.load(open(f'{SITE}/i18n/{c}.json',encoding='utf-8')); used.add('nf.p')
+    href='/'+folder(c) if c!='en' else '/?lang=en'
+    return f'<li lang="{c}"><a href="{href}" hreflang="{c}"><img src="/flags/{FLAGS[c]}.svg" alt="" width="20" height="15"><span><b>{names[c]}</b><br>{html.escape(d["nf.p"])}</span></a></li>'
+open(f'{SITE}/404.html','w',encoding='utf-8').write('''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Synedria: 404</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+body{margin:0;padding:2rem 1.25rem;background:#0b0f14;color:#e6edf3;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:52rem;margin:0 auto}h1{font-size:2rem;margin:0 0 1.5rem}
+ul{list-style:none;padding:0;margin:0;display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+a{display:flex;gap:.7rem;align-items:flex-start;padding:.7rem .8rem;border:1px solid #1f2933;border-radius:10px;color:#9aa7b4;text-decoration:none;height:100%;box-sizing:border-box}
+a:hover,a:focus-visible{border-color:#41d98b}b{color:#e6edf3}img{margin-top:.25rem}
+</style>
+</head>
+<body>
+<main>
+<h1>synedria &middot; 404</h1>
+<ul>
+'''+'\n'.join(lost(c) for c in CODES)+'''
+</ul>
+</main>
+</body>
+</html>
+''')
 unused=set(en)-used-{'meta.language','machineTranslated'}
 print('keys not used in html:',sorted(unused))
 # shared parts: written once in index.src.html, copied to the slides page (diagram) and the roadmap page (footer)

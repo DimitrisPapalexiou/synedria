@@ -1,7 +1,7 @@
 # common.ps1 - shared helpers for Synedria.
 # ASCII only. Target: Windows PowerShell 5.1.
 
-$script:SynVersion = '0.9.0'
+$script:SynVersion = '0.9.1'
 $script:Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $script:Inv = [System.Globalization.CultureInfo]::InvariantCulture
 

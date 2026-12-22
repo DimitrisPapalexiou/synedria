@@ -233,9 +233,9 @@ $homeE = Join-Path $Work 'home-e'
 Write-Config $homeC @{ presenceDir = $presence; personName = 'Dorothea'; language = 'en'; debug = $true }
 Write-Config $homeD @{ presenceDir = $presence; personName = 'Dorothea Parkington'; language = 'en'; debug = $true; codeRoot = (Join-Path $Work 'pc-d') }
 Write-Config $homeE @{ presenceDir = $presence; personName = 'Dorothea K.'; language = 'en'; debug = $true }
-Write-GitConfig $homeC 'Dorothea' 'Demo.Person@Demo-Firm.gr'
-Write-GitConfig $homeD 'Dorothea Parkington' 'demo.person@demo-firm.gr'
-Write-GitConfig $homeE 'Dorothea K.' 'other.person@demo-firm.gr'
+Write-GitConfig $homeC 'Dorothea' 'Demo.Person@Demo-Firm.internal'
+Write-GitConfig $homeD 'Dorothea Parkington' 'demo.person@demo-firm.internal'
+Write-GitConfig $homeE 'Dorothea K.' 'other.person@demo-firm.internal'
 $r = Invoke-Hook $homeC 'PC-C' @{ hook_event_name = 'SessionStart'; session_id = 'sess-c'; cwd = $repoC }
 Check ($r.code -eq 0 -and -not $r.out.Trim()) '12 first computer: silent'
 $rookDir = @(Get-ChildItem -LiteralPath $presence -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'PC-C-sess-c.json') })[0].FullName
@@ -277,7 +277,7 @@ $homeF = Join-Path $Work 'home-f'
 $homeG = Join-Path $Work 'home-g'
 Write-Config $homeF @{ presenceDir = $presence; personName = 'Mitsos'; personId = 'Team-Person-01'; language = 'en' }
 Write-Config $homeG @{ presenceDir = $presence; personName = 'H. K.'; personId = 'team-person-01'; language = 'en' }
-Write-GitConfig $homeG 'H. K.' 'third.person@demo-firm.gr'
+Write-GitConfig $homeG 'H. K.' 'third.person@demo-firm.internal'
 [void](Invoke-Hook $homeF 'PC-F' @{ hook_event_name = 'SessionStart'; session_id = 'sess-f'; cwd = $repoF })
 $r = Invoke-Hook $homeG 'PC-G' @{ hook_event_name = 'SessionStart'; session_id = 'sess-g'; cwd = $repoG }
 $msg = ''
@@ -288,11 +288,11 @@ Check ($msg -match 'You also have an open session' -and $msg -match 'PC-F') '12 
 $repoH = Join-Path $Work 'pc-h\rook'
 New-TestRepo $repoH 'https://github.com/example/rook'
 $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-& git -C $repoH config user.email 'DEMO.person@demo-firm.gr' 2>$null | Out-Null
+& git -C $repoH config user.email 'DEMO.person@demo-firm.internal' 2>$null | Out-Null
 $ErrorActionPreference = $old
 $homeH = Join-Path $Work 'home-h'
 Write-Config $homeH @{ presenceDir = $presence; personName = 'D.'; language = 'en' }
-Write-GitConfig $homeH 'D.' 'global.other@demo-firm.gr'
+Write-GitConfig $homeH 'D.' 'global.other@demo-firm.internal'
 [void](Invoke-Hook $homeH 'PC-H' @{ hook_event_name = 'SessionStart'; session_id = 'sess-h'; cwd = $repoH })
 $recH = Get-Content -Raw -LiteralPath (Join-Path $rookDir 'PC-H-sess-h.json') | ConvertFrom-Json
 Check ($recH.personId -eq $recC.personId) '12 the e-mail of the repository wins over the global e-mail'
@@ -304,15 +304,15 @@ $env:SYNEDRIA_CLAUDE_SETTINGS = (Join-Path $Work 'claude\settings.json')
 foreach ($f in Get-ChildItem -LiteralPath (Join-Path $repo 'app\lib') -Filter '*.ps1' | Sort-Object Name) { . $f.FullName }
 $ErrorActionPreference = 'Stop'
 $rookId = Split-Path -Leaf $rookDir
-$idA = Get-PersonIdFor '' 'Demo.Person@Demo-Firm.gr' $rookId
-Check ($idA -eq (Get-PersonIdFor '' '  demo.person@demo-firm.gr ' $rookId) -and $idA -eq $recC.personId) '13 the id does not depend on upper/lower case or spaces of the e-mail'
-Check ($idA -ne (Get-PersonIdFor '' 'other.person@demo-firm.gr' $rookId)) '13 another e-mail gives another id'
+$idA = Get-PersonIdFor '' 'Demo.Person@Demo-Firm.internal' $rookId
+Check ($idA -eq (Get-PersonIdFor '' '  demo.person@demo-firm.internal ' $rookId) -and $idA -eq $recC.personId) '13 the id does not depend on upper/lower case or spaces of the e-mail'
+Check ($idA -ne (Get-PersonIdFor '' 'other.person@demo-firm.internal' $rookId)) '13 another e-mail gives another id'
 Check ((Get-PersonIdFor '' '' $rookId) -eq '' -and (Get-PersonIdFor '' 'not an e-mail' $rookId) -eq '') '13 no e-mail: no id'
-Check ((Get-PersonIdFor 'My-Own.Id_7' 'demo.person@demo-firm.gr' $rookId) -eq 'my-own.id_7') '13 an id set by hand wins'
-Check ((Get-PersonIdFor 'bad id!' 'demo.person@demo-firm.gr' $rookId) -eq $idA) '13 an id with characters that are not allowed is ignored'
+Check ((Get-PersonIdFor 'My-Own.Id_7' 'demo.person@demo-firm.internal' $rookId) -eq 'my-own.id_7') '13 an id set by hand wins'
+Check ((Get-PersonIdFor 'bad id!' 'demo.person@demo-firm.internal' $rookId) -eq $idA) '13 an id with characters that are not allowed is ignored'
 # The id is a pseudonym for one project: the same e-mail gives another id in another project, so a
 # reader of the shared folder cannot follow one person from project to project with a ready list.
-$idOther = Get-PersonIdFor '' 'demo.person@demo-firm.gr' 'r-ffffffffffffffffffffffffffffffff'
+$idOther = Get-PersonIdFor '' 'demo.person@demo-firm.internal' 'r-ffffffffffffffffffffffffffffffff'
 Check ($idOther -match '^e-[0-9a-f]{16}$' -and $idOther -ne $idA) '13 the same e-mail gives another id in another project'
 Check (Test-SamePerson 'e-1' 'Dorothea' 'e-1' 'Dorothea Parkington') '13 same id, other name: same person'
 Check (Test-SamePerson 'e-1' 'Dorothea' 'e-2' ' dorothea ') '13 other id, same name: same person (nothing that matched before stops matching)'
@@ -337,7 +337,7 @@ Check (-not ($same -match 'parkington')) '13 app: a record with my own name is n
 foreach ($a in 'you@example.com', 'YOU@EXAMPLE.COM', 'me@mail.example.org', 'john@example.net', 'office@firm.example', 'user@localhost', 'dorothea@WORKPLACE', 'me@pc.local', 'x@nothing.invalid', 'a@b.test') {
   Check ((Get-PersonIdFor '' $a $rookId) -eq '') "14 no person id from the address $a"
 }
-Check ((Get-PersonIdFor '' 'maria@examplefirm.com' $rookId) -ne '' -and (Get-PersonIdFor '' 'x@users.noreply.github.com' $rookId) -ne '') '14 a normal address still gives an id'
+Check ((Get-PersonIdFor '' 'maria@examplefirm.internal' $rookId) -ne '' -and (Get-PersonIdFor '' 'x@users.noreply.github.com' $rookId) -ne '') '14 a normal address still gives an id'
 # Two people who never changed the address of the git tutorial: before, the hook told the second one
 # "You also have an open session ... Close the session there".
 $repoP1 = Join-Path $Work 'pc-p1\stairs'
@@ -368,7 +368,7 @@ $homeQ3 = Join-Path $Work 'home-q3'
 Write-Config $homeQ1 @{ presenceDir = $presence; personName = 'Maria'; personId = 'maria-office'; language = 'en' }
 Write-Config $homeQ2 @{ presenceDir = $presence; personName = 'Bruno'; personId = 'bruno-office'; language = 'en' }
 Write-Config $homeQ3 @{ presenceDir = $presence; personName = 'Bruno'; language = 'en'; codeRoot = (Join-Path $Work 'pc-q2') }
-foreach ($h in $homeQ1, $homeQ2, $homeQ3) { Write-GitConfig $h 'Office' 'office@demo-firm.gr' }
+foreach ($h in $homeQ1, $homeQ2, $homeQ3) { Write-GitConfig $h 'Office' 'office@demo-firm.internal' }
 [void](Invoke-Hook $homeQ1 'PC-MARIA2' @{ hook_event_name = 'SessionStart'; session_id = 'sess-q1'; cwd = $repoQ1 })
 $r = Invoke-Hook $homeQ2 'PC-GIORGOS' @{ hook_event_name = 'SessionStart'; session_id = 'sess-q2'; cwd = $repoQ2 }
 $msg = ''
@@ -399,8 +399,8 @@ $tr = & {
     [System.Threading.Thread]::CurrentThread.CurrentCulture = [System.Globalization.CultureInfo]::GetCultureInfo('tr-TR')
     return @{
       culture = [System.Threading.Thread]::CurrentThread.CurrentCulture.Name
-      upper   = (Get-PersonIdFor '' 'DOROTHEA.I@DEMO-FIRM.GR' 'p')
-      lower   = (Get-PersonIdFor '' 'dorothea.i@demo-firm.gr' 'p')
+      upper   = (Get-PersonIdFor '' 'DOROTHEA.I@DEMO-FIRM.internal' 'p')
+      lower   = (Get-PersonIdFor '' 'dorothea.i@demo-firm.internal' 'p')
       explicit = (Get-PersonIdFor 'TEAM-ID-01' '' 'p')
       key     = (ConvertTo-PersonKey 'DOROTHEA  I.')
       remote  = (Get-NormalizedRemote 'https://GitHub.com/INFO/Wiki.GIT')
@@ -408,7 +408,7 @@ $tr = & {
   } finally { [System.Threading.Thread]::CurrentThread.CurrentCulture = $before }
 }
 Check ($tr.culture -eq 'tr-TR') '15 the check ran with the Turkish regional format'
-Check ($tr.upper -and $tr.upper -eq $tr.lower -and $tr.lower -eq (Get-PersonIdFor '' 'dorothea.i@demo-firm.gr' 'p')) '15 Turkish format: the same id for upper and lower case, the same as on another computer'
+Check ($tr.upper -and $tr.upper -eq $tr.lower -and $tr.lower -eq (Get-PersonIdFor '' 'dorothea.i@demo-firm.internal' 'p')) '15 Turkish format: the same id for upper and lower case, the same as on another computer'
 Check ($tr.explicit -eq 'team-id-01') "15 Turkish format: an id set by hand with a capital I is accepted and lower-cased ($($tr.explicit))"
 Check ($tr.key -eq 'dorothea i.') '15 Turkish format: the name key is the same as on another computer'
 Check ($tr.remote -eq 'https://github.com/info/wiki') '15 Turkish format: the address of the project is the same as on another computer'
@@ -455,26 +455,26 @@ function Write-Cfg([string]$name, [string]$text) {
   [System.IO.File]::WriteAllText($f, $text, (New-Object System.Text.UTF8Encoding($false)))
   return $f
 }
-$f1 = Write-Cfg 'comment.gitconfig' "[user] # me`n`tname = Anna B ; home`n`temail = a@demo-firm.gr # work`n"
-Check ((Get-GitConfigLast $f1 '^\[user\]$' 'email' '' 0) -eq 'a@demo-firm.gr') '17 a comment after the value and after [user] is not part of the e-mail'
+$f1 = Write-Cfg 'comment.gitconfig' "[user] # me`n`tname = Anna B ; home`n`temail = a@demo-firm.internal # work`n"
+Check ((Get-GitConfigLast $f1 '^\[user\]$' 'email' '' 0) -eq 'a@demo-firm.internal') '17 a comment after the value and after [user] is not part of the e-mail'
 Check ((Get-GitConfigLast $f1 '^\[user\]$' 'name' '' 0) -eq 'Anna B') '17 the same for the name'
-Check ((Get-GitConfigValue $f1 '^\[user\]$' 'email') -eq 'a@demo-firm.gr') '17 the simple reader strips the comment too'
-$f2 = Write-Cfg 'quoted.gitconfig' "[User]`n`tEmail = `"b@demo-firm.gr`"   `n[remote `"origin`"]`n`turl = `"https://github.com/example/a#b`" ; note`n"
-Check ((Get-GitConfigLast $f2 '^\[user\]$' 'email' '' 0) -eq 'b@demo-firm.gr') '17 quotes and upper case in the section and key names'
+Check ((Get-GitConfigValue $f1 '^\[user\]$' 'email') -eq 'a@demo-firm.internal') '17 the simple reader strips the comment too'
+$f2 = Write-Cfg 'quoted.gitconfig' "[User]`n`tEmail = `"b@demo-firm.internal`"   `n[remote `"origin`"]`n`turl = `"https://github.com/example/a#b`" ; note`n"
+Check ((Get-GitConfigLast $f2 '^\[user\]$' 'email' '' 0) -eq 'b@demo-firm.internal') '17 quotes and upper case in the section and key names'
 Check ((Get-GitConfigValue $f2 '^\[remote\s+"origin"\]$' 'url') -eq 'https://github.com/example/a#b') '17 a # inside quotes stays in the value'
-$f3 = Write-Cfg 'last.gitconfig' "[user]`n`temail = first@demo-firm.gr`n[core]`n`teditor = x`n[user]`n`temail = last@demo-firm.gr`n"
-Check ((Get-GitConfigLast $f3 '^\[user\]$' 'email' '' 0) -eq 'last@demo-firm.gr') '17 the last value wins, as in git'
-[void](Write-Cfg 'inc.gitconfig' "[user]`n`temail = inc@demo-firm.gr`n")
+$f3 = Write-Cfg 'last.gitconfig' "[user]`n`temail = first@demo-firm.internal`n[core]`n`teditor = x`n[user]`n`temail = last@demo-firm.internal`n"
+Check ((Get-GitConfigLast $f3 '^\[user\]$' 'email' '' 0) -eq 'last@demo-firm.internal') '17 the last value wins, as in git'
+[void](Write-Cfg 'inc.gitconfig' "[user]`n`temail = inc@demo-firm.internal`n")
 $f4 = Write-Cfg 'main.gitconfig' "[user]`n`tname = Main`n[include]`n`tpath = inc.gitconfig`n"
-Check ((Get-GitConfigLast $f4 '^\[user\]$' 'email' '' 0) -eq 'inc@demo-firm.gr') '17 an e-mail that is only in an [include] file is found'
+Check ((Get-GitConfigLast $f4 '^\[user\]$' 'email' '' 0) -eq 'inc@demo-firm.internal') '17 an e-mail that is only in an [include] file is found'
 $workGit = (Join-Path $Work 'gitcfg\work\proj\.git')
 $homeGit = (Join-Path $Work 'gitcfg\home\proj\.git')
-[void](Write-Cfg 'work.gitconfig' "[user]`n`temail = work@demo-firm.gr`n")
-$f5 = Write-Cfg 'if.gitconfig' ("[user]`n`temail = private@demo-firm.gr`n[includeIf `"gitdir/i:" + ((Join-Path $Work 'gitcfg\work').Replace('\', '/')) + "/`"]`n`tpath = ./work.gitconfig`n")
-Check ((Get-GitConfigLast $f5 '^\[user\]$' 'email' $workGit 0) -eq 'work@demo-firm.gr') '17 includeIf gitdir: the work e-mail inside the work folder'
-Check ((Get-GitConfigLast $f5 '^\[user\]$' 'email' $homeGit 0) -eq 'private@demo-firm.gr') '17 includeIf gitdir: the private e-mail outside the work folder'
-$f6 = Write-Cfg 'loop.gitconfig' "[include]`n`tpath = loop.gitconfig`n[user]`n`temail = loop@demo-firm.gr`n"
-Check ((Get-GitConfigLast $f6 '^\[user\]$' 'email' '' 0) -eq 'loop@demo-firm.gr') '17 a file that includes itself does not hang'
+[void](Write-Cfg 'work.gitconfig' "[user]`n`temail = work@demo-firm.internal`n")
+$f5 = Write-Cfg 'if.gitconfig' ("[user]`n`temail = private@demo-firm.internal`n[includeIf `"gitdir/i:" + ((Join-Path $Work 'gitcfg\work').Replace('\', '/')) + "/`"]`n`tpath = ./work.gitconfig`n")
+Check ((Get-GitConfigLast $f5 '^\[user\]$' 'email' $workGit 0) -eq 'work@demo-firm.internal') '17 includeIf gitdir: the work e-mail inside the work folder'
+Check ((Get-GitConfigLast $f5 '^\[user\]$' 'email' $homeGit 0) -eq 'private@demo-firm.internal') '17 includeIf gitdir: the private e-mail outside the work folder'
+$f6 = Write-Cfg 'loop.gitconfig' "[include]`n`tpath = loop.gitconfig`n[user]`n`temail = loop@demo-firm.internal`n"
+Check ((Get-GitConfigLast $f6 '^\[user\]$' 'email' '' 0) -eq 'loop@demo-firm.internal') '17 a file that includes itself does not hang'
 Check ($null -eq (Get-GitConfigLast (Join-Path $gc 'missing.gitconfig') '^\[user\]$' 'email' '' 0)) '17 a file that is not there gives nothing'
 # The same answers as git itself (when git is installed).
 $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -482,7 +482,7 @@ $gitSays = [string](& git config --file $f1 --get user.email 2>$null)
 $gitInc = [string](& git config --file $f4 --includes --get user.email 2>$null)
 $ErrorActionPreference = $old
 if ($gitSays) {
-  Check ($gitSays.Trim() -eq 'a@demo-firm.gr' -and $gitInc.Trim() -eq 'inc@demo-firm.gr') '17 git itself reads the same values from these files'
+  Check ($gitSays.Trim() -eq 'a@demo-firm.internal' -and $gitInc.Trim() -eq 'inc@demo-firm.internal') '17 git itself reads the same values from these files'
 }
 # The global files: GIT_CONFIG_GLOBAL, else <profile>\.config\git\config and then <profile>\.gitconfig.
 $savedGc = $env:SYNEDRIA_GITCONFIG; $savedProfile = $env:USERPROFILE; $savedGlobal = $env:GIT_CONFIG_GLOBAL; $savedXdg = $env:XDG_CONFIG_HOME
@@ -490,16 +490,16 @@ try {
   $env:SYNEDRIA_GITCONFIG = ''
   $env:XDG_CONFIG_HOME = ''
   $env:GIT_CONFIG_GLOBAL = $f3
-  Check ((Get-GitUserValue 'email' '' '') -eq 'last@demo-firm.gr') '17 GIT_CONFIG_GLOBAL names the global file'
+  Check ((Get-GitUserValue 'email' '' '') -eq 'last@demo-firm.internal') '17 GIT_CONFIG_GLOBAL names the global file'
   $env:GIT_CONFIG_GLOBAL = ''
   $prof = Join-Path $Work 'gitcfg\profile'
   New-Item -ItemType Directory -Force -Path (Join-Path $prof '.config\git') | Out-Null
   $env:USERPROFILE = $prof
-  [System.IO.File]::WriteAllText((Join-Path $prof '.config\git\config'), "[user]`n`temail = xdg@demo-firm.gr`n`tname = Xdg Name`n")
-  Check ((Get-GitUserValue 'email' '' '') -eq 'xdg@demo-firm.gr') '17 the e-mail in <profile>\.config\git\config is found'
-  [System.IO.File]::WriteAllText((Join-Path $prof '.gitconfig'), "[user]`n`temail = home@demo-firm.gr`n")
-  Check ((Get-GitUserValue 'email' '' '') -eq 'home@demo-firm.gr' -and (Get-GitUserValue 'name' '' '') -eq 'Xdg Name') '17 <profile>\.gitconfig wins over it, value by value'
-  Check ((Get-GitUserValue 'email' (Join-Path $repoH '.git') '') -eq 'DEMO.person@demo-firm.gr') '17 the config of the repository wins over the global files'
+  [System.IO.File]::WriteAllText((Join-Path $prof '.config\git\config'), "[user]`n`temail = xdg@demo-firm.internal`n`tname = Xdg Name`n")
+  Check ((Get-GitUserValue 'email' '' '') -eq 'xdg@demo-firm.internal') '17 the e-mail in <profile>\.config\git\config is found'
+  [System.IO.File]::WriteAllText((Join-Path $prof '.gitconfig'), "[user]`n`temail = home@demo-firm.internal`n")
+  Check ((Get-GitUserValue 'email' '' '') -eq 'home@demo-firm.internal' -and (Get-GitUserValue 'name' '' '') -eq 'Xdg Name') '17 <profile>\.gitconfig wins over it, value by value'
+  Check ((Get-GitUserValue 'email' (Join-Path $repoH '.git') '') -eq 'DEMO.person@demo-firm.internal') '17 the config of the repository wins over the global files'
 } finally {
   $env:SYNEDRIA_GITCONFIG = $savedGc; $env:USERPROFILE = $savedProfile; $env:GIT_CONFIG_GLOBAL = $savedGlobal; $env:XDG_CONFIG_HOME = $savedXdg
 }
