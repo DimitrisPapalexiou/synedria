@@ -99,9 +99,6 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .flang p.lcredit { margin: .3rem 0 0; }
 .lang-list a[aria-current="true"] { background: #14203a; color: var(--blue-t); font-weight: 600; }
 
-.mt { background: #2a2208; color: #f5d98a; border-bottom: 1px solid #4a3c10; font-size: .92rem; padding: .5rem 0; text-align: center; }
-.mt[hidden] { display: none; }
-.mt a { color: inherit; }
 
 /* hero */
 .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
@@ -343,6 +340,7 @@ footer a:hover { color: var(--text); text-decoration: underline; text-underline-
 .fsmall .fcopy { color: var(--text); }
 .fver { font: .76rem var(--mono); color: var(--green-t); margin-left: .6rem; }
 .fsmall .fpriv { font-size: .8rem; }
+.fsmall .fmt a { color: inherit; }
 .flang { flex: none; position: relative; }
 .flang summary { list-style: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid #2b3a5a; border-radius: 9px; color: var(--text); background: rgba(16, 22, 29, .6); cursor: pointer; font-size: .88rem; }
 .flang summary::-webkit-details-marker { display: none; }
@@ -522,7 +520,6 @@ ul.langs a .ic { display: none; }
     <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>ダウンロード</span></a>
   </div>
 </header>
-<div class="mt" id="mt" role="note"><div class="wrap"><span>このページは機械翻訳です。</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md">翻訳を改善する</a></div></div>
 
 <main id="main">
 <div id="top"></div>
@@ -804,7 +801,7 @@ ul.langs a .ic { display: none; }
         <ul>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">質問</a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">問題を報告</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md">翻訳を改善する</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+%E6%97%A5%E6%9C%AC%E8%AA%9E+%28ja%29%3A+">翻訳を改善する</a></li>
         </ul>
       </nav>
       <nav class="fcol" aria-label="ソース コード">
@@ -821,6 +818,9 @@ ul.langs a .ic { display: none; }
       <div class="fsmall">
         <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.1</span></p>
         <p>独立したプログラムです。Anthropic が作ったものではなく、Anthropic とは関係ありません。</p>
+        <!-- mt:start -->
+        <p class="fmt"><span>このページは機械翻訳です。</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+%E6%97%A5%E6%9C%AC%E8%AA%9E+%28ja%29%3A+">翻訳を改善する</a></p>
+        <!-- mt:end -->
         <p class="fpriv"><span>このページには、Cookie も、トラッカーも、外部へのリクエストもありません。ブラウザーに保存するのは言語だけです。</span></p>
       </div>
       <!-- flang:start -->

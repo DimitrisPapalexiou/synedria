@@ -1,4 +1,4 @@
-import json, re, html, os, shutil, importlib.util
+import json, re, html, os, shutil, importlib.util, urllib.parse
 HERE=os.path.dirname(os.path.abspath(__file__))
 ROOT=os.path.dirname(HERE)
 SITE=os.path.join(ROOT,'site')
@@ -50,7 +50,8 @@ def page(c):
         dirs={k:folder(k) for k in CODES}; dirs['en']='./'
         go='<script>\n'+open(f'{HERE}/go.src.js',encoding='utf-8').read().replace('@@DIRS@@',json.dumps(dirs))+'</script>\n'
     for k,v in (('LANGMENU','\n'.join('          <li>'+link(x,False,c)+'</li>' for x in CODES)),('LANGGRID','\n'.join('      <li>'+link(x,True,c)+'</li>' for x in CODES)),
-                ('LANGNAME',names[c]),('LANG',c),('FLAG',FLAGS[c]),('MTHIDDEN','' if d['machineTranslated'] else ' hidden'),('SEO',seo),('GO',go)):
+                ('LANGNAME',names[c]),('LANG',c),('FLAG',FLAGS[c]),('MTHIDDEN','' if d['machineTranslated'] else ' hidden'),
+                ('TRQ','&amp;title='+urllib.parse.quote_plus(f'[translation] {names[c]} ({c}): ')),('SEO',seo),('GO',go)):
         assert f'@@{k}@@' in s,k
         s=s.replace(f'@@{k}@@',v)
     if c!='en': # one folder deeper
@@ -136,6 +137,7 @@ j=s.index('<!-- footer:start') # two places with the same name: CSS first, then 
 css,rest=s[:j],s[j:]
 c0=tpl.index('/* footer:start'); c1=tpl.index('<!-- footer:start')
 f=re.sub(r'[ ]*<!-- flang:start -->.*?<!-- flang:end -->\n','',part(tpl[c1:],'footer'),flags=re.S)
+f=re.sub(r'[ ]*<!-- mt:start -->.*?<!-- mt:end -->\n','',f,flags=re.S).replace('@@TRQ@@','')
 f=re.sub(r'[ ]*<!-- DONATE.*?-->\n','',f).replace('href="#top"','href="../"').replace('href="presentation/"','href="../presentation/"').replace('href="roadmap/"','href="./"')
 s=put(css,'footer',part(tpl[c0:c1],'footer'))+put(rest,'footer',markup(f))
 s=texts(s,f)

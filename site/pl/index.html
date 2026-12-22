@@ -99,9 +99,6 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .flang p.lcredit { margin: .3rem 0 0; }
 .lang-list a[aria-current="true"] { background: #14203a; color: var(--blue-t); font-weight: 600; }
 
-.mt { background: #2a2208; color: #f5d98a; border-bottom: 1px solid #4a3c10; font-size: .92rem; padding: .5rem 0; text-align: center; }
-.mt[hidden] { display: none; }
-.mt a { color: inherit; }
 
 /* hero */
 .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
@@ -343,6 +340,7 @@ footer a:hover { color: var(--text); text-decoration: underline; text-underline-
 .fsmall .fcopy { color: var(--text); }
 .fver { font: .76rem var(--mono); color: var(--green-t); margin-left: .6rem; }
 .fsmall .fpriv { font-size: .8rem; }
+.fsmall .fmt a { color: inherit; }
 .flang { flex: none; position: relative; }
 .flang summary { list-style: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid #2b3a5a; border-radius: 9px; color: var(--text); background: rgba(16, 22, 29, .6); cursor: pointer; font-size: .88rem; }
 .flang summary::-webkit-details-marker { display: none; }
@@ -522,7 +520,6 @@ ul.langs a .ic { display: none; }
     <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Pobieranie</span></a>
   </div>
 </header>
-<div class="mt" id="mt" role="note"><div class="wrap"><span>Ta strona to tłumaczenie maszynowe.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md">Popraw je</a></div></div>
 
 <main id="main">
 <div id="top"></div>
@@ -804,7 +801,7 @@ ul.langs a .ic { display: none; }
         <ul>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Pytania</a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">Zgłoś problem</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md">Popraw tłumaczenie</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+Polski+%28pl%29%3A+">Popraw tłumaczenie</a></li>
         </ul>
       </nav>
       <nav class="fcol" aria-label="Kod źródłowy">
@@ -821,6 +818,9 @@ ul.langs a .ic { display: none; }
       <div class="fsmall">
         <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.1</span></p>
         <p>Niezależny program, nie wykonany przez Anthropic i niepowiązany z Anthropic.</p>
+        <!-- mt:start -->
+        <p class="fmt"><span>Ta strona to tłumaczenie maszynowe.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+Polski+%28pl%29%3A+">Popraw je</a></p>
+        <!-- mt:end -->
         <p class="fpriv"><span>Ta strona nie ma ciasteczek, trackerów ani zewnętrznych żądań. Zapisuje tylko Twój język w przeglądarce.</span></p>
       </div>
       <!-- flang:start -->
