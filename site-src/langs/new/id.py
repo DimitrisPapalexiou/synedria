@@ -1,7 +1,7 @@
 N = {
 "meta.title": "Synedria: pindahkan percakapan Claude Code Anda ke PC lain atau Mac",
-"meta.description": "Percakapan Claude Code Anda terkunci di satu PC. Synedria memindahkannya, lengkap dengan seluruh riwayatnya, ke PC lain atau ke Mac yang tetap menyala. Gratis dan sumber terbuka (MIT) untuk Windows.",
-"hero.h1": "Percakapan Anda terkunci di satu PC.",
+"meta.description": "Percakapan Claude Code Anda terkunci di satu PC? Synedria memindahkannya, lengkap dengan seluruh riwayatnya, ke PC lain atau ke Mac yang tetap menyala. Gratis dan sumber terbuka (MIT) untuk Windows.",
+"hero.h1": "Percakapan Anda terkunci di satu PC?",
 "hero.l1": "Claude Code di Claude Desktop menyimpan setiap percakapan di komputer tempat percakapan itu dimulai. Dari komputer, laptop, tablet, atau ponsel lain, percakapan itu tidak terlihat. Synedria memindahkannya, lengkap dengan seluruh riwayatnya, ke PC lain atau ke Mac yang tetap menyala.",
 "hero.l2": "Setelah itu Anda melanjutkan dari komputer mana pun atau dari ponsel, lewat Remote Control milik Claude.",
 "hero.free": "Gratis · MIT · versi 0.9.0 preview",

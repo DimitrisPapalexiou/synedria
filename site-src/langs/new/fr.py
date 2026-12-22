@@ -1,7 +1,7 @@
 N = {
 "meta.title": "Synedria : déplacez vos conversations Claude Code vers un autre PC ou un Mac",
-"meta.description": "Vos conversations Claude Code sont bloquées sur un PC. Synedria les déplace, avec tout leur historique, vers un autre PC ou vers un Mac qui reste allumé. Gratuit et open source (MIT) pour Windows.",
-"hero.h1": "Vos conversations sont bloquées sur un PC.",
+"meta.description": "Vos conversations Claude Code sont bloquées sur un PC ? Synedria les déplace, avec tout leur historique, vers un autre PC ou vers un Mac qui reste allumé. Gratuit et open source (MIT) pour Windows.",
+"hero.h1": "Vos conversations sont bloquées sur un PC ?",
 "hero.l1": "Claude Code dans Claude Desktop garde chaque conversation sur l'ordinateur où elle a commencé. Depuis un autre ordinateur, un portable, une tablette ou un téléphone, vous ne la voyez pas. Synedria la déplace, avec tout son historique, vers un autre PC ou vers un Mac qui reste allumé.",
 "hero.l2": "Vous continuez ensuite depuis n'importe quel ordinateur ou depuis votre téléphone, avec le Remote Control de Claude.",
 "hero.free": "Gratuit · MIT · version 0.9.0 preview",

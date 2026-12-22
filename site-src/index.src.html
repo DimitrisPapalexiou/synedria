@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@@LANG@@">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,8 +7,7 @@
 <meta name="description" content="{{meta.description}}" data-i18n-attr="content:meta.description">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1a3c">
-<meta property="og:title" content="Synedria">
-<meta property="og:description" content="{{meta.description}}" data-i18n-attr="content:meta.description">
+@@SEO@@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
 /* Plan: one dark theme. Blue and green come from the logo. Wordmark and numbers use the system monospace stack, text uses the system sans stack.
@@ -369,7 +368,7 @@ ul.langs a .ic { display: none; }
 @media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
-</head>
+@@GO@@</head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.1 8 7.5 9.5 4.4-1.5 7.5-5 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
@@ -472,7 +471,7 @@ ul.langs a .ic { display: none; }
       <a href="#srv">Mac mini</a>
     </nav>
     <details class="lang" id="langmenu">
-      <summary class="hbtn"><img id="lang-flag" src="flags/us.svg" alt="" width="20" height="15"><span class="sr" data-i18n="lang.label">{{lang.label}}</span><span class="lname" id="lang-name" lang="en">English</span><svg class="ic" style="width:1rem;height:1rem" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <summary class="hbtn"><img id="lang-flag" src="flags/@@FLAG@@.svg" alt="" width="20" height="15"><span class="sr" data-i18n="lang.label">{{lang.label}}</span><span class="lname" id="lang-name">@@LANGNAME@@</span><svg class="ic" style="width:1rem;height:1rem" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <ul class="lang-list" id="lang-list">
 @@LANGMENU@@
           <li class="lcredit"><a href="flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></li>
@@ -481,7 +480,7 @@ ul.langs a .ic { display: none; }
     <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.download">{{nav.download}}</span></a>
   </div>
 </header>
-<div class="mt" id="mt" hidden role="note"><div class="wrap"><span data-i18n="mt.note">{{mt.note}}</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" data-i18n="mt.link">{{mt.link}}</a></div></div>
+<div class="mt" id="mt"@@MTHIDDEN@@ role="note"><div class="wrap"><span data-i18n="mt.note">{{mt.note}}</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" data-i18n="mt.link">{{mt.link}}</a></div></div>
 
 <main id="main">
 <div id="top"></div>
@@ -782,7 +781,7 @@ ul.langs a .ic { display: none; }
       </div>
       <!-- flang:start -->
       <details class="flang">
-        <summary><img class="flag" id="flang-flag" src="flags/us.svg" alt="" width="20" height="15"><span data-i18n="lang.label">{{lang.label}}</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <summary><img class="flag" id="flang-flag" src="flags/@@FLAG@@.svg" alt="" width="20" height="15"><span data-i18n="lang.label">{{lang.label}}</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <ul class="langs" id="lang-grid">
 @@LANGGRID@@
         </ul>
@@ -802,32 +801,6 @@ ul.langs a .ic { display: none; }
 <script>
 (function () {
   "use strict";
-  var SUPPORTED = ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"];
-  var FLAGS = { en: "us", el: "gr", es: "es", "pt-BR": "br", fr: "fr", de: "de", it: "it", nl: "nl", ru: "ru", ja: "jp", "zh-Hans": "cn", ko: "kr", tr: "tr", pl: "pl", id: "id" };
-  var NAMES = { en: "English", el: "Ελληνικά", es: "Español", "pt-BR": "Português (Brasil)", fr: "Français", de: "Deutsch", it: "Italiano", nl: "Nederlands", ru: "Русский", ja: "日本語", "zh-Hans": "简体中文", ko: "한국어", tr: "Türkçe", pl: "Polski", id: "Bahasa Indonesia" };
-  var root = document.documentElement;
-
-  /*DETECT-START*/
-  function pickLang(list, supported) {
-    var map = {}, i, alias = { pt: "pt-BR", zh: "zh-Hans", "in": "id" };
-    for (i = 0; i < supported.length; i++) map[supported[i].toLowerCase()] = supported[i];
-    for (i = 0; i < (list ? list.length : 0); i++) {
-      var raw = String(list[i] || "").replace(/_/g, "-").toLowerCase();
-      if (!raw) continue;
-      if (map[raw]) return map[raw];
-      var base = raw.split("-")[0];
-      if (alias[base]) return alias[base];
-      if (map[base]) return map[base];
-    }
-    return "en";
-  }
-  function exactLang(code, supported) {
-    var c = String(code || "").replace(/_/g, "-").toLowerCase();
-    for (var i = 0; i < supported.length; i++) if (supported[i].toLowerCase() === c) return supported[i];
-    return null;
-  }
-  /*DETECT-END*/
-
   /* background: falling code, only in the hero, faint. Stops when the hero is off screen or the tab is hidden. */
   var reduced = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var rain = (function () {
@@ -891,15 +864,6 @@ ul.langs a .ic { display: none; }
   })();
   /* mv-js:end */
 
-  /* translatable nodes: remember the English text that is in the HTML */
-  var items = [];
-  [].forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { items.push({ el: el, k: el.getAttribute("data-i18n"), type: "text", en: el.textContent }); });
-  [].forEach.call(document.querySelectorAll("[data-i18n-html]"), function (el) { items.push({ el: el, k: el.getAttribute("data-i18n-html"), type: "html", en: el.innerHTML }); });
-  [].forEach.call(document.querySelectorAll("[data-i18n-attr]"), function (el) {
-    el.getAttribute("data-i18n-attr").split(";").forEach(function (p) {
-      var a = p.split(":"); items.push({ el: el, k: a[1], type: "attr", attr: a[0], en: el.getAttribute(a[0]) });
-    });
-  });
   /* header: if the row does not fit (long language names, narrow window), hide the version, then the language name, then the section links */
   var topEl = document.querySelector(".top"), topWrap = topEl.querySelector(".wrap");
   function fitTop() {
@@ -910,53 +874,14 @@ ul.langs a .ic { display: none; }
   var fitTimer = 0;
   window.addEventListener("resize", function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitTop, 100); });
 
-  var cache = {}, seq = 0, current = "en";
-  var mt = document.getElementById("mt"), flagImg = document.getElementById("lang-flag"), nameEl = document.getElementById("lang-name");
-
-  function render(code, d) {
-    items.forEach(function (it) {
-      var v = d && d[it.k] != null ? d[it.k] : it.en;
-      if (it.type === "text") it.el.textContent = v;
-      else if (it.type === "html") it.el.innerHTML = v;
-      else it.el.setAttribute(it.attr, v);
-    });
-    current = code;
-    root.setAttribute("lang", code);
-    flagImg.src = "flags/" + FLAGS[code] + ".svg";
-    var fflag = document.getElementById("flang-flag"); if (fflag) fflag.src = flagImg.src;
-    nameEl.textContent = NAMES[code];
-    nameEl.setAttribute("lang", code);
-    [].forEach.call(document.querySelectorAll("[data-lang]"), function (a) {
-      if (a.getAttribute("data-lang") === code) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
-    });
-    mt.hidden = !(d && d.machineTranslated === true);
-    fitTop();
-  }
-  function setLang(code) {
-    var my = ++seq;
-    if (code === "en") { render("en", null); return; }
-    var p = cache[code] || (cache[code] = fetch("i18n/" + code + ".json").then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); }));
-    p.then(function (d) { if (my === seq) render(code, d); }, function () { delete cache[code]; if (my === seq) render("en", null); });
-  }
-
-  /* which language on load: ?lang, then saved choice, then the browser, then English */
-  var chosen = null, q = null, saved = null;
-  try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
-  try { saved = localStorage.getItem("synedria-lang"); } catch (e) {}
-  chosen = exactLang(q, SUPPORTED) || exactLang(saved, SUPPORTED) || pickLang(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language], SUPPORTED);
-  setLang(chosen);
-
-  /* menu and language grid */
+  /* language menu and grid are plain links; the choice is remembered only when the person clicks */
   [].forEach.call(document.querySelectorAll("[data-lang]"), function (a) {
-    a.addEventListener("click", function (ev) {
-      ev.preventDefault();
+    function keep() {
       var code = a.getAttribute("data-lang");
-      try { localStorage.setItem("synedria-lang", code); } catch (e) {}
-      try { if (q !== null) history.replaceState(null, "", "?lang=" + code); } catch (e) {}
-      q = q !== null ? code : null;
-      setLang(code);
-      document.getElementById("langmenu").removeAttribute("open");
-    });
+      try { localStorage.setItem("synedria-lang", code); } catch (e) { if (code === "en") a.search = "?lang=en"; }
+    }
+    a.addEventListener("click", keep);
+    a.addEventListener("auxclick", keep); /* middle button: new tab */
   });
   document.addEventListener("click", function (ev) { var m = document.getElementById("langmenu"); if (m.open && !m.contains(ev.target)) m.removeAttribute("open"); });
   document.addEventListener("keydown", function (ev) {

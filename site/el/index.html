@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synedria: μετάφερε τις συνομιλίες σου με το Claude Code σε άλλο PC ή σε Mac</title>
+<meta name="description" content="Οι συνομιλίες σου με το Claude Code βρίσκονται μόνο σε ένα PC; Το Synedria τις μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό. Δωρεάν, ανοιχτός κώδικας (MIT) για Windows.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a1a3c">
+<link rel="canonical" href="https://synedria.dev/el/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Synedria">
+<meta property="og:url" content="https://synedria.dev/el/">
+<meta property="og:title" content="Synedria: μετάφερε τις συνομιλίες σου με το Claude Code σε άλλο PC ή σε Mac">
+<meta property="og:description" content="Οι συνομιλίες σου με το Claude Code βρίσκονται μόνο σε ένα PC; Το Synedria τις μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό. Δωρεάν, ανοιχτός κώδικας (MIT) για Windows.">
+<meta property="og:locale" content="el_GR">
+<meta property="og:image" content="https://synedria.dev/og/el.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Synedria: Οι συνομιλίες σου βρίσκονται μόνο σε ένα PC;">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://synedria.dev/">
+<link rel="alternate" hreflang="el" href="https://synedria.dev/el/">
+<link rel="alternate" hreflang="es" href="https://synedria.dev/es/">
+<link rel="alternate" hreflang="pt-BR" href="https://synedria.dev/pt-br/">
+<link rel="alternate" hreflang="fr" href="https://synedria.dev/fr/">
+<link rel="alternate" hreflang="de" href="https://synedria.dev/de/">
+<link rel="alternate" hreflang="it" href="https://synedria.dev/it/">
+<link rel="alternate" hreflang="nl" href="https://synedria.dev/nl/">
+<link rel="alternate" hreflang="ru" href="https://synedria.dev/ru/">
+<link rel="alternate" hreflang="ja" href="https://synedria.dev/ja/">
+<link rel="alternate" hreflang="zh-Hans" href="https://synedria.dev/zh-hans/">
+<link rel="alternate" hreflang="ko" href="https://synedria.dev/ko/">
+<link rel="alternate" hreflang="tr" href="https://synedria.dev/tr/">
+<link rel="alternate" hreflang="pl" href="https://synedria.dev/pl/">
+<link rel="alternate" hreflang="id" href="https://synedria.dev/id/">
+<link rel="alternate" hreflang="x-default" href="https://synedria.dev/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/el/", "description": "Οι συνομιλίες σου με το Claude Code βρίσκονται μόνο σε ένα PC; Το Synedria τις μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό. Δωρεάν, ανοιχτός κώδικας (MIT) για Windows.", "inLanguage": "el", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/latest", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/el.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+/* Plan: one dark theme. Blue and green come from the logo. Wordmark and numbers use the system monospace stack, text uses the system sans stack.
+   Layout: one column of 7 short blocks, each with one real-looking artifact. No external files, no external requests. */
+:root {
+  --bg: #0b0f14; --bg2: #10161d; --line: #1f2933; --text: #e6edf3; --mute: #9aa7b4;
+  --green: #1fbf6a; --green-t: #41d98b; --blue: #3d74ff; --blue-t: #7aa2ff; --warn: #fbbf24; --btn-ink: #02180c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 4.8rem; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+html:lang(ja) body { line-break: strict; font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
+html:lang(zh-Hans) body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+html:lang(ko) body { font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+a { color: var(--blue-t); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--green-t); outline-offset: 3px; border-radius: 6px; }
+code { font-family: var(--mono); font-size: .92em; color: var(--text); }
+.wrap { max-width: 940px; margin: 0 auto; padding: 0 24px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 0; z-index: 50; background: var(--green); color: var(--btn-ink); padding: .6rem 1rem; border-radius: 0 0 8px 0; }
+.skip:focus { left: 0; }
+.ic { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic-fill { fill: currentColor; stroke: none; }
+h1, h2, .quote { text-wrap: balance; hyphens: manual; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 30; background: linear-gradient(90deg, rgba(9, 22, 56, .96), rgba(9, 28, 46, .96)); backdrop-filter: blur(8px); border-bottom: 0; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--blue), var(--green)); }
+.top .wrap { display: flex; align-items: center; gap: .5rem; min-height: 4.5rem; }
+.top .wrap > * { flex-shrink: 0; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); text-decoration: none; font: 500 1.6rem var(--mono); letter-spacing: -.01em; }
+.bname { display: inline-flex; align-items: baseline; gap: .45rem; }
+.bver { font: 500 .72rem var(--mono); letter-spacing: 0; color: var(--mute); opacity: .7; }
+.top.fit1 .bver { display: none; }
+.nav { display: flex; gap: .15rem; margin: 0 0 0 1rem; }
+.top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
+.nav a { color: var(--mute); text-decoration: none; font-size: .92rem; padding: .45rem .6rem; border-radius: 8px; transition: color .15s, background-color .15s; }
+.nav a:hover { color: #fff; background: rgba(61, 116, 255, .18); }
+.brand svg { width: 2.9rem; height: 2.9rem; display: block; }
+.hbtn { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .75rem; font: inherit; font-size: .9rem; color: var(--text); background: transparent; border: 1px solid #2b3a5a; border-radius: 9px; text-decoration: none; cursor: pointer; }
+.hbtn { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s; }
+.hbtn:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); color: #fff; }
+.hbtn.pri { padding: 0 1rem; background: var(--blue-t); border-color: var(--blue-t); color: #0a1430; font-weight: 600; }
+.hbtn.pri .ic { width: 1.05rem; height: 1.05rem; }
+.hbtn.pri:hover { background: var(--green-t); border-color: var(--green-t); color: var(--btn-ink); box-shadow: 0 0 0 3px rgba(31, 191, 106, .28), 0 8px 20px rgba(31, 191, 106, .35); transform: translateY(-1px); }
+.hbtn.pri:focus-visible { background: var(--green-t); border-color: var(--green-t); color: var(--btn-ink); outline: 2px solid var(--text); outline-offset: 3px; }
+.lang { position: relative; margin-left: auto; }
+.lang summary { list-style: none; }
+.lang summary::-webkit-details-marker { display: none; }
+.lang[open] summary { border-color: var(--blue-t); }
+.flag, .lang summary img { width: 1.25rem; height: .9375rem; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px rgba(128, 138, 160, .35); flex: none; }
+.lang-list { position: absolute; right: 0; top: calc(100% + .5rem); width: 15.5rem; max-height: min(26rem, 70vh); overflow: auto; margin: 0; padding: .35rem; list-style: none; background: var(--bg2); border: 1px solid #2b3a5a; border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+.lang-list a { display: flex; align-items: center; gap: .65rem; padding: .5rem .6rem; min-height: 2.5rem; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .95rem; }
+.lang-list a { transition: background-color .12s; }
+.lang-list a:hover { background: #1a2c52; color: #fff; }
+.lang-list .lcredit { margin-top: .25rem; padding-top: .25rem; border-top: 1px solid #2b3a5a; }
+.lang-list .lcredit a, .flang p.lcredit a { min-height: 0; padding: .35rem .6rem; font: .72rem var(--mono); color: var(--mute); }
+.flang p.lcredit { margin: .3rem 0 0; }
+.lang-list a[aria-current="true"] { background: #14203a; color: var(--blue-t); font-weight: 600; }
+
+.mt { background: #2a2208; color: #f5d98a; border-bottom: 1px solid #4a3c10; font-size: .92rem; padding: .5rem 0; text-align: center; }
+.mt[hidden] { display: none; }
+.mt a { color: inherit; }
+
+/* hero */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
+  background: radial-gradient(760px 420px at 12% 0%, rgba(61, 116, 255, .34), transparent 70%), radial-gradient(760px 420px at 92% 10%, rgba(31, 191, 106, .28), transparent 70%), linear-gradient(180deg, #0a1a3c 0%, #0a1624 55%, #0b0f14 100%); }
+#rain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: .16; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.hero .wrap { position: relative; padding-top: 3.6rem; padding-bottom: 3.2rem; }
+h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: -.01em; margin: 1.2rem 0 1rem; font-weight: 600; }
+.lead { color: var(--mute); max-width: 62ch; margin: 0 0 .6rem; }
+.lead.strong { color: var(--text); }
+.cta { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; margin: 1.6rem 0 .6rem; }
+.btn { display: inline-flex; align-items: center; gap: .8rem; background: var(--green); color: var(--btn-ink); text-decoration: none; font-weight: 600; font-size: 1.02rem; padding: .75rem 1.35rem; border-radius: 10px; border: 0; }
+.btn small { display: block; font: 500 .75rem var(--mono); opacity: .85; margin-top: 2px; }
+.btn { transition: background-color .15s, box-shadow .15s, transform .15s; }
+.btn:hover { background: #3be38a; box-shadow: 0 0 0 3px rgba(31, 191, 106, .3), 0 10px 26px rgba(31, 191, 106, .4); transform: translateY(-1px); }
+.btn:active, .hbtn.pri:active { transform: translateY(0); }
+.ghost { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; border: 1px solid #2b3a5a; border-radius: 10px; padding: .75rem 1.1rem; font-size: .95rem; }
+.ghost { transition: background-color .15s, border-color .15s, color .15s; }
+.ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); color: #fff; }
+.term { margin-top: 2.2rem; background: #070a0e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); font-family: var(--mono); }
+.term-bar { display: flex; align-items: center; gap: .45rem; padding: .65rem .9rem; border-bottom: 1px solid var(--line); font-size: .75rem; color: var(--mute); }
+.term-bar i { position: relative; width: .75rem; height: .75rem; border-radius: 50%; background: #2a3541; display: inline-block; transition: background-color .15s; }
+.term-bar i::after { position: absolute; inset: 0; display: grid; place-items: center; font: 700 .58rem/1 var(--sans); color: rgba(0, 0, 0, .6); opacity: 0; transition: opacity .15s; }
+.term-bar i:nth-child(1)::after { content: "\00d7"; }
+.term-bar i:nth-child(2)::after { content: "\2212"; }
+.term-bar i:nth-child(3)::after { content: "+"; }
+.term:hover .term-bar i:nth-child(1) { background: #ff5f57; }
+.term:hover .term-bar i:nth-child(2) { background: #febc2e; }
+.term:hover .term-bar i:nth-child(3) { background: #28c840; }
+.term-bar:hover i::after { opacity: 1; }
+.term-bar span { margin-left: auto; }
+.term-body { padding: 1rem 1.1rem 1.2rem; font-size: .85rem; line-height: 1.75; min-height: 12.5rem; overflow-wrap: anywhere; }
+.term .p { color: var(--green-t); }
+.term .ok { color: var(--green-t); }
+.term .dim { color: var(--mute); }
+.tl .rest { display: none; }
+.cur { display: inline-block; width: .55rem; height: 1.05em; background: var(--green-t); vertical-align: text-bottom; animation: bl 1.1s steps(1) infinite; }
+@keyframes bl { 50% { opacity: 0; } }
+.hook { font: .9rem var(--mono); color: var(--green-t); margin: 1.4rem 0 0; }
+.blk p.hook { margin: 1.8rem 0 0; }
+.hook a { display: inline-flex; align-items: baseline; color: var(--text); text-decoration: none; transition: color .2s; }
+.hook a::before { content: ">"; content: ">" / ""; display: inline-block; width: 0; margin-right: 0; overflow: hidden; opacity: 0; color: var(--green-t); transition: width .2s, margin-right .2s, opacity .2s; }
+.hook a:hover, .hook a:focus-visible { color: var(--green-t); }
+.hook a:hover::before, .hook a:focus-visible::before { width: 1ch; margin-right: 1ch; opacity: 1; }
+.bgbtn { position: absolute; right: 20px; bottom: 14px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; color: var(--mute); background: rgba(16, 22, 29, .7); border: 1px solid #2b3a5a; border-radius: 8px; cursor: pointer; }
+.bgbtn:hover { color: var(--text); }
+.bgbtn[hidden] { display: none; }
+.bgbtn .i-off { display: none; }
+.bgbtn[aria-pressed="false"] .i-on { display: none; }
+.bgbtn[aria-pressed="false"] .i-off { display: block; }
+
+/* blocks */
+.blk { position: relative; padding: 4.75rem 0; background: var(--bg); }
+.blk::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(61, 116, 255, .55) 25%, rgba(31, 191, 106, .55) 75%, transparent); }
+.blk.alt { background: radial-gradient(900px 380px at 0% 0%, rgba(61, 116, 255, .13), transparent 70%), radial-gradient(900px 380px at 100% 100%, rgba(31, 191, 106, .11), transparent 70%), #0e151d; }
+.blk.final { background: radial-gradient(900px 420px at 15% 0%, rgba(61, 116, 255, .3), transparent 70%), radial-gradient(900px 420px at 90% 100%, rgba(31, 191, 106, .26), transparent 70%), linear-gradient(180deg, #0c1c3a, #0b1118); }
+.blk .wrap > * { max-width: 100%; }
+.kick { display: inline-flex; align-items: center; gap: .5rem; font: 600 .78rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--green-t); margin: 0 0 1rem; }
+.kick .ic { width: 1.1rem; height: 1.1rem; color: var(--blue-t); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3.5rem; align-items: start; }
+.split > * { grid-column: 1; }
+.split > .art { grid-column: 2; grid-row: 1 / span 8; align-self: center; margin-top: 0; }
+.split > .hook { grid-column: 1 / -1; }
+.blk.alt .split > * { grid-column: 2; }
+.blk.alt .split > .art { grid-column: 1; }
+.blk.alt .split > .hook { grid-column: 1 / -1; }
+.blk.alt .split > .buy { grid-column: 1 / -1; }
+.buy { margin-top: 2.2rem; padding: 1.5rem 1.6rem 1.3rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(7, 10, 14, .55); }
+.buy h3 { margin: 0 0 1.1rem; font-size: 1.15rem; font-weight: 600; color: var(--text); }
+.buy ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.1rem 1.6rem; }
+.buy li { display: flex; gap: .8rem; align-items: flex-start; }
+.buy li .ic { flex: none; width: 1.5rem; height: 1.5rem; margin-top: .1rem; color: var(--green-t); }
+.buy li div { display: grid; gap: .2rem; }
+.buy strong { color: var(--text); font-weight: 600; font-size: .98rem; }
+.buy li span { color: var(--mute); font-size: .9rem; line-height: 1.45; }
+.blk .buy .buy-note { margin: 1.1rem 0 0; font-size: .85rem; }
+h2 { font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.2; letter-spacing: -.005em; margin: 0 0 1rem; font-weight: 600; }
+html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lang(ja) h1, html:lang(ja) h2, html:lang(zh-Hans) h1, html:lang(zh-Hans) h2, html:lang(ko) h1, html:lang(ko) h2 { letter-spacing: 0; }
+.blk p { max-width: 62ch; color: var(--mute); margin: 0 0 .75rem; }
+.blk p.t { color: var(--text); }
+.art { margin-top: 1.9rem; }
+.checks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.checks li { display: flex; gap: .7rem; align-items: center; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .85rem; font-size: .95rem; }
+.checks .ic { color: var(--green-t); stroke-width: 3; }
+.branch { margin-top: .9rem; background: #070a0e; border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; font: .88rem/1.9 var(--mono); overflow-x: auto; color: var(--mute); }
+.branch .y { color: var(--green-t); }
+.branch .no { text-decoration: line-through; }
+.banner { background: #070a0e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.banner .row { padding: .85rem 1.1rem; font: .85rem var(--mono); color: var(--mute); border-bottom: 1px solid var(--line); }
+.banner .warn { margin: 1rem; padding: .8rem .9rem; border-left: 3px solid var(--warn); background: rgba(251, 191, 36, .08); color: var(--text); font: .88rem/1.6 var(--mono); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
+.tag { display: inline-block; font: .75rem var(--mono); color: var(--warn); border: 1px dashed var(--warn); border-radius: 6px; padding: 2px 8px; margin-bottom: .8rem; }
+.chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.chips li { display: inline-flex; align-items: center; gap: .5rem; font: .88rem var(--mono); border: 1px solid var(--line); background: var(--bg2); border-radius: 8px; padding: .5rem .8rem; }
+.chips .ic { color: var(--blue-t); width: 1.05rem; height: 1.05rem; }
+.link { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1.1rem; font-weight: 600; }
+.quote { font-size: clamp(1.3rem, 3.2vw, 1.65rem); line-height: 1.35; color: var(--text); max-width: 30ch; margin: 0 0 1.1rem; letter-spacing: -.01em; }
+.cmd { display: flex; gap: .6rem; align-items: stretch; margin-top: 1.4rem; max-width: 36rem; }
+.cmd code { flex: 1; min-width: 0; background: #070a0e; border: 1px solid var(--line); border-radius: 8px; padding: .65rem .8rem; font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy { display: inline-flex; align-items: center; gap: .4rem; font: inherit; font-size: .85rem; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 0 .9rem; cursor: pointer; }
+.copy { transition: background-color .15s, border-color .15s; }
+.copy:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
+.how { margin-top: 2.4rem; }
+.how-t { font-size: 1.2rem; font-weight: 600; margin: 0 0 .4rem; }
+.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.steps li { display: flex; gap: 1rem; align-items: flex-start; background: rgba(7, 10, 14, .55); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
+.steps li.wide { grid-column: 1 / -1; }
+.steps .n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; font: 500 1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
+.steps .st { min-width: 0; flex: 1; }
+.steps p { margin: .15rem 0 0; color: var(--text); max-width: none; }
+.steps .cmd { margin-top: .9rem; max-width: none; }
+.how-intro { margin: .8rem 0 0; color: var(--mute); }
+
+/* mv:start (shared with the slides page, build_site.py copies it) */
+/* how it works: animated diagram. One 12 s cycle, 4 moments: 0-4 s, 4-6 s, 6-9.5 s, 9.5-12 s. Decorative: the text for screen readers is move.alt.
+   The whole drawing fades out for the last 0.3 s, so the jump back to the start is never seen. All names start with mv-. */
+.blk p.mv-tested { display: flex; gap: .5rem; font: .82rem/1.5 var(--mono); margin: .1rem 0 1rem; }
+.mv-tested .ic { width: .95rem; height: .95rem; stroke-width: 3; color: var(--green-t); margin-top: .15rem; }
+.mv-dia { margin-left: 0; margin-right: 0; padding: 1.1rem .9rem .7rem; background: rgba(7, 10, 14, .7); border: 1px solid var(--line); border-radius: 8px; }
+.mv-flow { position: relative; animation: mv-flow 12s linear infinite; }
+@keyframes mv-flow { 0% { opacity: 0; } 1.5%, 97% { opacity: 1; } 98.5%, 100% { opacity: 0; } }
+.mv-flow > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mv-lab { position: absolute; left: 0; right: 0; display: grid; justify-items: center; text-align: center; font: .78rem/1.2 var(--mono); color: var(--text); pointer-events: none; }
+.mv-l3 { top: 27.1%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mv-lhub { top: 92.4%; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+.mv-lhub > span { white-space: nowrap; }
+.mv-hub { font-weight: 600; color: var(--green-t); font-size: .86rem; }
+.mv-ph1 { opacity: 0; animation: mv-ph1 12s linear infinite; }
+.mv-blue { opacity: 0; animation: mv-blue 12s linear infinite; }
+@keyframes mv-blue { 0%, 32% { opacity: 1; } 36%, 98.5% { opacity: 0; } 100% { opacity: 1; } }
+.mv-ph2 { opacity: 1; animation: mv-ph2 12s linear infinite; }
+@keyframes mv-ph1 { 0%, 47% { opacity: 1; } 51%, 98.5% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes mv-ph2 { 0%, 47% { opacity: 0; } 51%, 98.5% { opacity: 1; } 100% { opacity: 0; } }
+.mv-local { opacity: 0; animation: mv-local 12s linear infinite; }
+@keyframes mv-local { 0%, 6% { opacity: 1; } 28%, 98.5% { opacity: 0; } 100% { opacity: 1; } }
+.mv-dim { opacity: 1; animation: mv-dim 12s linear infinite; }
+@keyframes mv-dim { 0%, 47% { opacity: .22; } 51%, 98.5% { opacity: 1; } 100% { opacity: .22; } }
+/* step 1: the conversations go into the Mac mini and disappear */
+.mv-tok { opacity: 0; animation: mv-tok 12s linear infinite; }
+@keyframes mv-tok {
+  0%, 2% { opacity: 0; transform: translate(0, 0) scale(1); }
+  4% { opacity: 1; transform: translate(0, 0) scale(1); }
+  22% { opacity: 1; transform: translate(calc(var(--bx) * .86), calc(var(--by) * .86)) scale(1); }
+  25%, 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(.15); }
+}
+/* the Mac mini fills up */
+.mv-gfill { transform-box: fill-box; transform-origin: left center; transform: scaleX(1); animation: mv-gfill 12s linear infinite; }
+@keyframes mv-gfill { 0%, 4% { transform: scaleX(0); } 33%, 98.5% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+.mv-led-s { opacity: 1; animation: mv-leds 12s linear infinite; }
+@keyframes mv-leds { 0%, 3.5% { opacity: 1; } 4%, 33% { opacity: 0; } 33.5%, 100% { opacity: 1; } }
+.mv-led-bw { opacity: 0; animation: mv-ledb 12s linear infinite; }
+@keyframes mv-ledb { 0%, 3.5% { opacity: 0; } 4%, 33% { opacity: 1; } 33.5%, 100% { opacity: 0; } }
+.mv-led-b { animation: mv-blink .7s steps(2, jump-none) infinite; }
+@keyframes mv-blink { from { opacity: 1; } to { opacity: .12; } }
+/* step 2: the Mac mini sends the same conversation to every device */
+.mv-win { opacity: 0; animation: mv-win 12s linear infinite; }
+@keyframes mv-win {
+  0%, 50% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  51% { opacity: 1; transform: translate(0, 0) scale(.6); }
+  56% { opacity: 1; transform: translate(var(--bx), var(--by)) scale(1); }
+  58%, 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(1); }
+}
+.mv-scr2 { opacity: 1; animation: mv-scr2 12s linear infinite; }
+@keyframes mv-scr2 { 0%, 55% { opacity: 0; } 57%, 98.5% { opacity: 1; } 100% { opacity: 0; } }
+.mv-live { opacity: 1; animation: mv-live 12s linear infinite; }
+@keyframes mv-live { 0%, 56% { opacity: 0; } 59%, 98.5% { opacity: 1; } 100% { opacity: 0; } }
+/* step 2: blue dots = what you type, green dots = the answer. Without animation they stand still on the lines (--t). */
+.mv-dot { transform: translate(calc(var(--bx) * var(--t)), calc(var(--by) * var(--t))); animation: mv-dot 3s linear infinite; }
+@keyframes mv-dot { 0% { opacity: 0; transform: translate(0, 0); } 12%, 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--bx), var(--by)); } }
+.mv-n1 { opacity: 1; animation: mv-n1 12s linear infinite; }
+.mv-n2 { opacity: 1; animation: mv-n2 12s linear infinite; }
+@keyframes mv-n1 { 0%, 65.5% { opacity: 0; } 67%, 98.5% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mv-n2 { 0%, 75.5% { opacity: 0; } 77%, 98.5% { opacity: 1; } 100% { opacity: 0; } }
+.mv-more { opacity: 1; animation: mv-more 12s linear infinite; }
+@keyframes mv-more { 0%, 79.2% { opacity: 0; } 82%, 98.5% { opacity: 1; } 100% { opacity: 0; } }
+.mv-march { stroke-dasharray: 4 6; animation: mv-march 1.2s linear infinite; }
+@keyframes mv-march { to { stroke-dashoffset: -20; } }
+.mv-capstack { display: grid; align-items: center; margin-top: .55rem; text-align: center; font: .8rem/1.45 var(--mono); }
+.mv-cap { grid-area: 1 / 1; padding: 0 .3rem; opacity: 0; color: var(--green-t); }
+.mv-k1 { color: #8cc8ff; animation: mv-k1 12s linear infinite; }
+.mv-k2 { animation: mv-k2 12s linear infinite; }
+.mv-k3 { animation: mv-k3 12s linear infinite; }
+.mv-k4 { animation: mv-k4 12s linear infinite; }
+@keyframes mv-k1 { 0% { opacity: 0; } 1.5%, 31.5% { opacity: 1; } 33%, 100% { opacity: 0; } }
+@keyframes mv-k2 { 0%, 33% { opacity: 0; } 34.5%, 48% { opacity: 1; } 49.5%, 100% { opacity: 0; } }
+@keyframes mv-k3 { 0%, 49.5% { opacity: 0; } 51%, 77.5% { opacity: 1; } 79%, 100% { opacity: 0; } }
+@keyframes mv-k4 { 0%, 79% { opacity: 0; } 80.5%, 97% { opacity: 1; } 98.5%, 100% { opacity: 0; } }
+.mv-caplist { display: none; width: fit-content; max-width: 100%; margin: .8rem auto 0; padding: 0 0 0 1.5em; font: .76rem/1.55 var(--mono); color: var(--mute); }
+.mv-caplist li:last-child::first-letter { text-transform: uppercase; }
+.mv-foot { position: relative; display: grid; place-items: center; min-height: 2rem; margin-top: .2rem; }
+.mv-dashes { display: flex; gap: .4rem; }
+.mv-dashes i { width: 1.6rem; height: 3px; border-radius: 1px; background: #24303c; }
+.mv-d1 { animation: mv-d1 12s linear infinite; }
+.mv-d2 { animation: mv-d2 12s linear infinite; }
+.mv-d3 { animation: mv-d3 12s linear infinite; }
+.mv-d4 { animation: mv-d4 12s linear infinite; }
+@keyframes mv-d1 { 0%, 32.8% { background: #8cc8ff; } 33.8%, 99% { background: #24303c; } 100% { background: #8cc8ff; } }
+@keyframes mv-d2 { 0%, 32.8% { background: #24303c; } 33.8%, 49.5% { background: #41d98b; } 50.5%, 100% { background: #24303c; } }
+@keyframes mv-d3 { 0%, 49.5% { background: #24303c; } 50.5%, 78.7% { background: #41d98b; } 79.7%, 100% { background: #24303c; } }
+@keyframes mv-d4 { 0%, 78.7% { background: #24303c; } 79.7%, 99% { background: #41d98b; } 100% { background: #24303c; } }
+.mv-btn { position: absolute; right: -.25rem; top: 0; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; color: var(--mute); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.mv-btn:hover { color: var(--text); }
+.mv-btn[hidden], .mv-btn .i-off, .mv-btn[aria-pressed="false"] .i-on { display: none; }
+.mv-btn[aria-pressed="false"] .i-off { display: block; }
+.mv-btn .ic { width: 1.05rem; height: 1.05rem; }
+.mv-stop, .mv-stop * { animation-play-state: paused !important; }
+@media (max-width: 960px) { .wrap > .mv-dia.mv-dia { max-width: 460px; margin-left: auto; margin-right: auto; } }
+@media (max-width: 600px) {
+  .mv-dia { padding: .9rem .45rem .5rem; }
+  .mv-lab { font-size: .72rem; line-height: 1.15; }
+  .mv-hub { font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-dia, .mv-dia * { animation: none !important; }
+  .mv-capstack, .mv-foot { display: none; }
+  .mv-caplist { display: block; }
+}
+/* mv:end */
+
+/* footer:start (shared with the roadmap page, build_site.py copies it) */
+footer { position: relative; overflow: hidden; color: var(--mute); font-size: .92rem; background: #040608; }
+footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--blue), var(--green)); }
+footer p { margin: 0; }
+footer a { color: var(--mute); text-decoration: none; }
+footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.fmain { padding: 3.6rem 0 0; }
+.fgrid { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+.fbrand { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; }
+.fbrand .fname { display: inline-flex; align-items: center; gap: .75rem; font: 500 1.85rem var(--mono); letter-spacing: -.01em; color: var(--text); }
+.fbrand .fname:hover { text-decoration: none; color: #fff; }
+.fbrand .fname svg { width: 3rem; height: 3rem; flex: none; }
+.fbrand .ftag { display: grid; gap: .35rem; margin-top: .2rem; font-size: 1.05rem; line-height: 1.35; color: var(--text); }
+.ftag span { display: flex; align-items: center; gap: .6rem; }
+.ftag span::before { content: ""; flex: none; width: .7rem; height: .7rem; border-radius: 50%; border: 2.5px solid var(--blue); }
+.ftag .t2::before { border-color: var(--green); }
+.fcol h3 { margin: .35rem 0 .9rem; font: 600 .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+.fcol ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.fbot { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem 2rem; margin-top: 2.8rem; padding-top: 1.4rem; border-top: 1px solid var(--line); font-size: .84rem; }
+.fsmall { display: grid; gap: .35rem; max-width: 60ch; }
+.fsmall .fcopy { color: var(--text); }
+.fver { font: .76rem var(--mono); color: var(--green-t); margin-left: .6rem; }
+.fsmall .fpriv { font-size: .8rem; }
+.flang { flex: none; position: relative; }
+.flang summary { list-style: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid #2b3a5a; border-radius: 9px; color: var(--text); background: rgba(16, 22, 29, .6); cursor: pointer; font-size: .88rem; }
+.flang summary::-webkit-details-marker { display: none; }
+.flang summary:hover, .flang[open] summary { border-color: var(--blue-t); }
+.flang summary .ic { width: 1rem; height: 1rem; }
+.flang[open] summary .chev { transform: rotate(180deg); }
+ul.langs { list-style: none; margin: .6rem 0 0; padding: .4rem; width: 31rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .1rem .4rem; background: var(--bg2); border: 1px solid #2b3a5a; border-radius: 12px; }
+ul.langs a { display: flex; align-items: center; gap: .45rem; font-size: .86rem; color: var(--mute); padding: .4rem .5rem; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.langs a:hover { color: var(--text); background: rgba(255, 255, 255, .05); text-decoration: none; }
+ul.langs a[aria-current="true"] { color: var(--green-t); background: rgba(31, 191, 106, .1); }
+ul.langs a.human { color: var(--text); }
+ul.langs a .flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
+ul.langs a .ic { display: none; }
+.flang .note { margin-top: .6rem; width: 31rem; font-size: .78rem; }
+.fwm { margin: 1.8rem 0 -.18em; font: 600 min(19vw, 12.5rem)/1 var(--mono); letter-spacing: -.045em; text-align: center; white-space: nowrap; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .3; -webkit-mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); user-select: none; pointer-events: none; }
+@media (max-width: 960px) {
+  .fgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fbrand { grid-column: 1 / -1; margin-bottom: .6rem; }
+}
+@media (max-width: 600px) {
+  .fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fcol li a { display: block; padding: .4rem 0; }
+  .fcol ul { gap: 0; }
+  .fmain { padding-top: 2.8rem; }
+  .fbrand .fname { font-size: 1.6rem; }
+  .fbrand .fname svg { width: 2.6rem; height: 2.6rem; }
+  .fbot { flex-direction: column-reverse; }
+}
+/* footer:end */
+
+@media (max-width: 960px) {
+  .steps { grid-template-columns: 1fr; }
+  .nav { display: none; }
+  .split { display: block; }
+  .split > .art { margin-top: 1.9rem; }
+  .blk { padding: 3.5rem 0; }
+}
+@media (max-width: 600px) {
+  ul.langs, .flang .note { width: auto; }
+  ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body { font-size: 17px; }
+  .checks { grid-template-columns: 1fr; }
+  .hbtn.pri { padding: 0 .8rem; }
+  .brand { font-size: 1.25rem; }
+  .brand svg { width: 2.2rem; height: 2.2rem; }
+  .lang summary .lname { display: none; }
+  .lang-list { position: fixed; left: .75rem; right: .75rem; top: 4.1rem; width: auto; }
+  .hero .wrap { padding-top: 2.6rem; }
+}
+@media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
+@media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.1 8 7.5 9.5 4.4-1.5 7.5-5 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.2c2.4.2 4 2.2 4 4.8"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.8"/><rect x="3" y="14" width="18" height="7" rx="1.8"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c0-4 3.4-6.8 7.5-6.8s7.5 2.8 7.5 6.8"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.2v4.3M12 11.5 6.2 17M12 11.5l5.8 5.5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M6 3v5M6 12v3M12 4v8M12 16v4M18 3v3M18 10v7"/></symbol>
+<symbol id="i-rain-off" viewBox="0 0 24 24"><path d="M6 3v5M6 12v3M12 4v8M12 16v4M18 3v3M18 10v7" opacity=".45"/><path d="M3.5 20.5 20.5 3.5"/></symbol>
+<symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="m10.3 8 4.4 2.25-4.4 2.25z"/><path d="M12 16.5v3.5M8.5 20.5h7"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 17v4"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-ups" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/></symbol>
+<symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
+<symbol id="i-backup" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+<!-- mv-sym:start -->
+<defs>
+  <radialGradient id="mv-g-glow"><stop offset="0" stop-color="#1fbf6a" stop-opacity=".3"/><stop offset="1" stop-color="#1fbf6a" stop-opacity="0"/></radialGradient>
+  <marker id="mv-m-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1.5 1.5 8 5l-6.5 3.5" fill="none" stroke="#8cc8ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="mv-m-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1.5 1.5 8 5l-6.5 3.5" fill="none" stroke="#41d98b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<symbol id="i-flow" viewBox="0 0 24 24"><rect x="2.5" y="3" width="7" height="5" rx="1.2"/><rect x="14.5" y="3" width="7" height="5" rx="1.2"/><rect x="8" y="16" width="8" height="5" rx="1.2"/><path d="M6 8v2.5c0 1.5 1 2.5 2.5 2.5H12m6-5v2.5c0 1.5-1 2.5-2.5 2.5H12v3"/></symbol>
+<symbol id="d-tok" viewBox="0 0 22 18"><path d="M4.5 1h13A3.5 3.5 0 0 1 21 4.5v5a3.5 3.5 0 0 1-3.5 3.5H9.5L5 17v-4h-.5A3.5 3.5 0 0 1 1 9.5v-5A3.5 3.5 0 0 1 4.5 1Z" fill="#3d74ff" stroke="#0b0f14" stroke-width="1.2"/><path d="M5.5 5.5h11M5.5 8.6h7" stroke="#dbe6ff" stroke-width="1.4" stroke-linecap="round" opacity=".85"/></symbol>
+<symbol id="s-local" viewBox="0 0 60 34"><rect x="0" y="2" width="34" height="8" rx="1.5" fill="#3d74ff"/><rect x="22" y="13" width="38" height="8" rx="1.5" fill="#2c3d5c"/><rect x="0" y="24" width="26" height="8" rx="1.5" fill="#3d74ff" opacity=".7"/></symbol>
+<symbol id="c-conv" viewBox="0 0 60 34"><rect x="0" y="0" width="60" height="4.5" rx="1.5" fill="#1fbf6a" opacity=".28"/><circle cx="2.6" cy="2.25" r="1.2" fill="#41d98b"/><rect x="0" y="7" width="32" height="5.5" rx="1.5" fill="#41d98b" opacity=".9"/><rect x="0" y="14.5" width="44" height="5.5" rx="1.5" fill="#2c3d5c"/></symbol>
+<symbol id="c-n1" viewBox="0 0 60 34"><rect x="28" y="22" width="32" height="5" rx="1.5" fill="#7aa2ff"/></symbol>
+<symbol id="c-n2" viewBox="0 0 60 34"><rect x="0" y="29" width="38" height="5" rx="1.5" fill="#41d98b" opacity=".8"/></symbol>
+<symbol id="c-conv-p" viewBox="0 0 30 50"><rect x="0" y="0" width="30" height="4.5" rx="1.5" fill="#1fbf6a" opacity=".28"/><circle cx="2.6" cy="2.25" r="1.2" fill="#41d98b"/><rect x="0" y="8" width="20" height="6" rx="1.5" fill="#41d98b" opacity=".9"/><rect x="0" y="17" width="26" height="6" rx="1.5" fill="#2c3d5c"/></symbol>
+<symbol id="c-n1-p" viewBox="0 0 30 50"><rect x="10" y="27" width="20" height="6" rx="1.5" fill="#7aa2ff"/></symbol>
+<symbol id="c-n2-p" viewBox="0 0 30 50"><rect x="0" y="37" width="24" height="6" rx="1.5" fill="#41d98b" opacity=".8"/></symbol>
+<symbol id="d-win" viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14" rx="2.5" fill="#0b1712" stroke="#41d98b" stroke-width="1.5"/><path d="M1.8 4.6h18.4" stroke="#41d98b" stroke-width="1.2" opacity=".7"/><rect x="4" y="7" width="9" height="2.6" rx=".8" fill="#41d98b"/><rect x="8" y="10.8" width="10" height="2.4" rx=".8" fill="#2c3d5c"/></symbol>
+<symbol id="d-book" viewBox="0 0 110 72">
+  <rect x="13" y="3" width="84" height="55" rx="4.5" fill="#0d1520" stroke="#c3cdd8" stroke-width="1.8"/>
+  <rect x="16" y="6" width="78" height="49" rx="2.2" fill="#132036"/>
+  <path d="M50 6h10v2.2a1.4 1.4 0 0 1-1.4 1.4h-7.2A1.4 1.4 0 0 1 50 8.2Z" fill="#0d1520"/>
+  <path d="M3 59h104v1.6q0 3.4-5 3.9H8q-5-.5-5-3.9Z" fill="#1c2733" stroke="#c3cdd8" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M46 59.4v.4q0 1.4 1.4 1.4h15.2q1.4 0 1.4-1.4v-.4" fill="none" stroke="#c3cdd8" stroke-width="1" opacity=".55"/>
+</symbol>
+<symbol id="d-office" viewBox="0 0 120 84">
+  <rect x="2" y="4" width="90" height="56" rx="2.5" fill="#0d1520" stroke="#c3cdd8" stroke-width="1.8"/>
+  <rect x="4.6" y="6.6" width="84.8" height="48" rx="1" fill="#132036"/>
+  <path d="M42 60h10v11H42Z" fill="#1a2532" stroke="#c3cdd8" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M29 71h36l3 5.5H26Z" fill="#1a2532" stroke="#c3cdd8" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="98" y="18" width="19" height="62" rx="2" fill="#18212c" stroke="#c3cdd8" stroke-width="1.8"/>
+  <circle cx="107.5" cy="26" r="2.6" fill="none" stroke="#7aa2ff" stroke-width="1.4"/>
+  <path d="M102 37h11M102 40.5h11M102 44h11M102 47.5h11" stroke="#3a4a5c" stroke-width="1.3" stroke-linecap="round"/>
+  <rect x="104" y="57" width="7" height="2.4" rx="1" fill="#3a4a5c"/><rect x="104" y="61.5" width="7" height="2.4" rx="1" fill="#3a4a5c"/>
+</symbol>
+<symbol id="d-home" viewBox="0 0 100 84">
+  <rect x="3" y="8" width="94" height="56" rx="3.5" fill="#0d1520" stroke="#c3cdd8" stroke-width="1.8"/>
+  <rect x="6" y="11" width="88" height="46" rx="1.5" fill="#132036"/>
+  <path d="M45 64h10v11H45Z" fill="#1a2532" stroke="#c3cdd8" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M32 75h36l3 5.5H29Z" fill="#1a2532" stroke="#c3cdd8" stroke-width="1.8" stroke-linejoin="round"/>
+</symbol>
+<symbol id="d-mini" viewBox="0 0 110 76">
+  <ellipse cx="55" cy="67" rx="47" ry="4.5" fill="#000" opacity=".55"/>
+  <path d="M10 16v36a12 7 0 0 0 12 7h66a12 7 0 0 0 12-7V16Z" fill="#141d27" stroke="#41d98b" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="10" y="5" width="90" height="22" rx="12" ry="7" fill="#22303f" stroke="#41d98b" stroke-width="2"/>
+  <rect x="17" y="8.5" width="76" height="15" rx="9" ry="5" fill="none" stroke="#fff" stroke-opacity=".07"/>
+</symbol>
+<symbol id="d-phone" viewBox="0 0 36 72">
+  <rect x="2" y="2" width="32" height="68" rx="8" fill="#0d1520" stroke="#c3cdd8" stroke-width="1.8"/>
+  <rect x="4.8" y="4.8" width="26.4" height="62.4" rx="5.8" fill="#132036"/>
+  <rect x="12.5" y="8" width="11" height="3.6" rx="1.8" fill="#05080c"/>
+  <path d="M1 18v5M1 26v7M35 22v9" stroke="#c3cdd8" stroke-width="1.2" stroke-linecap="round"/>
+  <rect x="13" y="62.6" width="10" height="1.6" rx=".8" fill="#c3cdd8" opacity=".45"/>
+</symbol>
+<symbol id="d-tablet" viewBox="0 0 60 80">
+  <rect x="2" y="2" width="56" height="76" rx="6.5" fill="#0d1520" stroke="#c3cdd8" stroke-width="1.8"/>
+  <rect x="5.6" y="5.6" width="48.8" height="68.8" rx="3.4" fill="#132036"/>
+  <circle cx="30" cy="3.8" r=".9" fill="#3a4a5c"/>
+  </symbol>
+<symbol id="d-lock" viewBox="0 0 18 20"><path d="M5.5 9V6.2a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#fbbf24" stroke-width="1.8"/><rect x="2.5" y="9" width="13" height="9.5" rx="2.2" fill="#1a1405" stroke="#fbbf24" stroke-width="1.6"/><circle cx="9" cy="13.4" r="1.3" fill="#fbbf24"/></symbol>
+<symbol id="d-unlock" viewBox="0 0 18 20"><path d="M12.5 9V4.7a3.5 3.5 0 0 0-7 0v1.2" fill="none" stroke="#41d98b" stroke-width="1.8" stroke-linecap="round"/><rect x="2.5" y="9" width="13" height="9.5" rx="2.2" fill="#0b1712" stroke="#41d98b" stroke-width="1.6"/><circle cx="9" cy="13.4" r="1.3" fill="#41d98b"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+<!-- mv-sym:end -->
+<symbol id="i-gh" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
+</svg>
+<a class="skip" href="#main">Μετάβαση στο περιεχόμενο</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Synedria">
+      <svg viewBox="0 0 64 64" role="img" aria-label="Λογότυπο Synedria: δύο δαχτυλίδια που επικαλύπτονται, μπλε και πράσινο">
+        <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
+        <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
+        <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
+      </svg>
+      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.0</span></span>
+    </a>
+    <nav class="nav" aria-label="Κύριο μενού">
+      <a href="#safe">Ασφάλεια</a>
+      <a href="#pres">Παρουσία</a>
+      <a href="#srv">Mac mini</a>
+    </nav>
+    <details class="lang" id="langmenu">
+      <summary class="hbtn"><img id="lang-flag" src="../flags/gr.svg" alt="" width="20" height="15"><span class="sr">Γλώσσα</span><span class="lname" id="lang-name">Ελληνικά</span><svg class="ic" style="width:1rem;height:1rem" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <ul class="lang-list" id="lang-list">
+          <li><a href="../" data-lang="en" lang="en" hreflang="en"><img class="flag" src="../flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span></a></li>
+          <li><a href="../el/" data-lang="el" lang="el" hreflang="el" aria-current="true"><img class="flag" src="../flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span></a></li>
+          <li><a href="../es/" data-lang="es" lang="es" hreflang="es"><img class="flag" src="../flags/es.svg" alt="" width="20" height="15" loading="lazy"><span>Español</span></a></li>
+          <li><a href="../pt-br/" data-lang="pt-BR" lang="pt-BR" hreflang="pt-BR"><img class="flag" src="../flags/br.svg" alt="" width="20" height="15" loading="lazy"><span>Português (Brasil)</span></a></li>
+          <li><a href="../fr/" data-lang="fr" lang="fr" hreflang="fr"><img class="flag" src="../flags/fr.svg" alt="" width="20" height="15" loading="lazy"><span>Français</span></a></li>
+          <li><a href="../de/" data-lang="de" lang="de" hreflang="de"><img class="flag" src="../flags/de.svg" alt="" width="20" height="15" loading="lazy"><span>Deutsch</span></a></li>
+          <li><a href="../it/" data-lang="it" lang="it" hreflang="it"><img class="flag" src="../flags/it.svg" alt="" width="20" height="15" loading="lazy"><span>Italiano</span></a></li>
+          <li><a href="../nl/" data-lang="nl" lang="nl" hreflang="nl"><img class="flag" src="../flags/nl.svg" alt="" width="20" height="15" loading="lazy"><span>Nederlands</span></a></li>
+          <li><a href="../ru/" data-lang="ru" lang="ru" hreflang="ru"><img class="flag" src="../flags/ru.svg" alt="" width="20" height="15" loading="lazy"><span>Русский</span></a></li>
+          <li><a href="../ja/" data-lang="ja" lang="ja" hreflang="ja"><img class="flag" src="../flags/jp.svg" alt="" width="20" height="15" loading="lazy"><span>日本語</span></a></li>
+          <li><a href="../zh-hans/" data-lang="zh-Hans" lang="zh-Hans" hreflang="zh-Hans"><img class="flag" src="../flags/cn.svg" alt="" width="20" height="15" loading="lazy"><span>简体中文</span></a></li>
+          <li><a href="../ko/" data-lang="ko" lang="ko" hreflang="ko"><img class="flag" src="../flags/kr.svg" alt="" width="20" height="15" loading="lazy"><span>한국어</span></a></li>
+          <li><a href="../tr/" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="../flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
+          <li><a href="../pl/" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="../flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
+          <li><a href="../id/" data-lang="id" lang="id" hreflang="id"><img class="flag" src="../flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
+          <li class="lcredit"><a href="../flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></li>
+      </ul>
+    </details>
+    <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Λήψη</span></a>
+  </div>
+</header>
+<div class="mt" id="mt" hidden role="note"><div class="wrap"><span>Αυτή η σελίδα είναι αυτόματη μετάφραση.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md">Βελτίωσέ την</a></div></div>
+
+<main id="main">
+<div id="top"></div>
+<section class="hero" aria-labelledby="h-hero">
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1 id="h-hero">Οι συνομιλίες σου βρίσκονται μόνο σε ένα PC;</h1>
+    <p class="lead strong">Το Claude Code στο Claude Desktop κρατά κάθε συνομιλία στον υπολογιστή όπου ξεκίνησε. Από άλλον υπολογιστή, laptop, tablet ή κινητό δεν τη βλέπεις. Το Synedria τη μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό.</p>
+    <p class="lead">Έτσι συνεχίζεις από όποιον υπολογιστή θέλεις ή από το κινητό, μέσω του Remote Control του Claude.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
+        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+        <span><span>Λήψη για Windows</span><small>Δωρεάν · MIT · έκδοση 0.9.0 preview</small></span>
+      </a>
+      <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span>Ο κώδικας στο GitHub</span></a>
+      <a class="ghost" href="../presentation/?lang=el"><svg class="ic" aria-hidden="true"><use href="#i-slides"/></svg><span>Παρουσίαση της εφαρμογής</span></a>
+    </div>
+    <div class="term" role="img" aria-label="Παράδειγμα εξόδου μιας μεταφοράς σε server (έξοδος προγράμματος, στα αγγλικά)" translate="no">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em style="font-style:normal">παράδειγμα</em></span></div>
+      <div class="term-body" id="term" aria-hidden="true" lang="en">
+        <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
+        <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
+        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
+        <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
+        <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
+        <div class="tl done"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
+      </div>
+    </div>
+    <p class="hook"><a href="#proof"><span>Δούλεψε σε πραγματικό PC γραφείου;</span></a></p>
+  </div>
+  <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="Ενεργοποίηση ή απενεργοποίηση της κίνησης στο φόντο" title="Ενεργοποίηση ή απενεργοποίηση της κίνησης στο φόντο"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
+</section>
+
+<section class="blk" id="proof" aria-labelledby="h-proof"><div class="wrap split">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg><span>Πώς δουλεύει</span></div>
+  <h2 id="h-proof">Από κάθε υπολογιστή σε ένα Mac mini.</h2>
+  <p class="t">Το Synedria παίρνει τις συνομιλίες από κάθε υπολογιστή σου και τις μεταφέρει, με όλο το ιστορικό, σε ένα Mac mini που μένει ανοιχτό.</p>
+  <p>Μετά, όλοι οι υπολογιστές σου, το tablet και το κινητό δουλεύουν στο Mac mini, μέσω του Remote Control του Claude. Κανένας υπολογιστής δεν χρειάζεται πια δικό του αντίγραφο.</p>
+  <p class="mv-tested"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Δοκιμή σε πραγματικό PC γραφείου: μεταφέρθηκαν 104 συνομιλίες.</span></p>
+  <!-- mv-fig:start -->
+  <figure class="art mv-dia" id="mv">
+    <p class="sr">Διάγραμμα σε δύο βήματα. 1, μεταφορά: το PC του γραφείου, ένα laptop και το PC του σπιτιού έχουν το καθένα κλειδωμένες τις δικές του συνομιλίες. Τις στέλνουν σε ένα Mac mini, που γεμίζει. 2, δουλειά από παντού: οι συνομιλίες μένουν στο Mac mini. Οι ίδιοι υπολογιστές, ένα tablet και ένα κινητό δείχνουν την ίδια συνομιλία και στέλνουν πίσω στο Mac mini ό,τι γράφεις, μέσω του Remote Control. Στο τέλος μπαίνουν και άλλες συσκευές, ταυτόχρονα.</p>
+    <div class="mv-flow" aria-hidden="true">
+      <svg viewBox="0 0 420 356" focusable="false">
+          <circle cx="210" cy="270" r="120" fill="url(#mv-g-glow)" class="mv-ph2"/>
+          <!-- devices on top -->
+          <use href="#d-office" x="12" y="8" width="120" height="84"/>
+          <use href="#d-book" x="155" y="20" width="110" height="72"/>
+          <use href="#d-home" x="300" y="6" width="100" height="84"/>
+          <!-- screens: their own conversations (step 1) or work on the Mac mini (step 2) -->
+          <use class="mv-local" href="#s-local" x="29" y="20" width="60" height="34"/>
+          <use class="mv-local" href="#s-local" x="180" y="35" width="60" height="34"/>
+          <use class="mv-local" href="#s-local" x="320" y="21" width="60" height="34"/>
+          <g class="mv-scr2"><use href="#c-conv" x="29" y="20" width="60" height="34"/><use href="#c-conv" x="180" y="35" width="60" height="34"/><use href="#c-conv" x="320" y="21" width="60" height="34"/></g>
+          <g class="mv-n1"><use href="#c-n1" x="29" y="20" width="60" height="34"/><use href="#c-n1" x="180" y="35" width="60" height="34"/><use href="#c-n1" x="320" y="21" width="60" height="34"/></g>
+          <g class="mv-n2"><use href="#c-n2" x="29" y="20" width="60" height="34"/><use href="#c-n2" x="180" y="35" width="60" height="34"/><use href="#c-n2" x="320" y="21" width="60" height="34"/></g>
+          <!-- padlocks: closed in step 1, open in step 2 -->
+          <use class="mv-ph1" href="#d-lock" x="94" y="-3" width="18" height="20"/>
+          <use class="mv-ph1" href="#d-lock" x="243" y="9" width="18" height="20"/>
+          <use class="mv-ph1" href="#d-lock" x="387" y="0" width="18" height="20"/>
+          <use class="mv-ph2" href="#d-unlock" x="94" y="-3" width="18" height="20"/>
+          <use class="mv-ph2" href="#d-unlock" x="243" y="9" width="18" height="20"/>
+          <use class="mv-ph2" href="#d-unlock" x="387" y="0" width="18" height="20"/>
+          <!-- step 1: blue lines down -->
+          <g class="mv-blue" fill="none" stroke="#8cc8ff" stroke-width="2.2" stroke-linecap="round">
+            <path class="mv-march" d="M70 140 184 254" marker-end="url(#mv-m-blue)"/>
+            <path class="mv-march" d="M210 140V246" marker-end="url(#mv-m-blue)"/>
+            <path class="mv-march" d="M350 140 236 254" marker-end="url(#mv-m-blue)"/>
+          </g>
+          <!-- step 2: green lines, both ways -->
+          <g class="mv-ph2" fill="none" stroke="#1fbf6a" stroke-width="2.2" stroke-linecap="round" marker-start="url(#mv-m-green)" marker-end="url(#mv-m-green)">
+            <path d="M72 142 184 254"/><path d="M210 142V246"/><path d="M348 142 236 254"/>
+            <path d="M156 286H86"/><path d="M264 286H344"/>
+          </g>
+          <!-- tablet and phone join in step 2 -->
+          <use class="mv-dim" href="#d-tablet" x="27" y="248" width="52" height="70"/>
+          <use class="mv-dim" href="#d-phone" x="350" y="249" width="34" height="68"/>
+          <use class="mv-scr2" href="#c-conv-p" x="36.5" y="256" width="33" height="55"/>
+          <use class="mv-scr2" href="#c-conv-p" x="355.5" y="263" width="23" height="38"/>
+          <use class="mv-n1" href="#c-n1-p" x="36.5" y="256" width="33" height="55"/>
+          <use class="mv-n1" href="#c-n1-p" x="355.5" y="263" width="23" height="38"/>
+          <use class="mv-n2" href="#c-n2-p" x="36.5" y="256" width="33" height="55"/>
+          <use class="mv-n2" href="#c-n2-p" x="355.5" y="263" width="23" height="38"/>
+          <!-- end of the cycle: more devices (one faint screen, one faint laptop) -->
+          <g opacity=".5"><g class="mv-more">
+            <g fill="none" stroke="#1fbf6a" stroke-width="1.2" stroke-dasharray="3 3" stroke-linecap="round">
+              <path d="M52 190 168 262"/><path d="M366 200 252 262"/>
+            </g>
+            <use href="#d-home" x="10" y="156" width="44" height="37"/>
+            <use href="#d-book" x="362" y="168" width="52" height="34"/>
+            <use href="#c-conv" x="17" y="163" width="30" height="17"/><use href="#c-n1" x="17" y="163" width="30" height="17"/><use href="#c-n2" x="17" y="163" width="30" height="17"/>
+            <use href="#c-conv" x="373" y="173" width="30" height="17"/><use href="#c-n1" x="373" y="173" width="30" height="17"/><use href="#c-n2" x="373" y="173" width="30" height="17"/>
+            <g transform="translate(60.5 195.3)"><circle class="mv-dot" r="3.2" fill="#7aa2ff" style="--bx:99.0px;--by:61.5px;--t:.3;animation-delay:-0.5s"/></g>
+            <g transform="translate(159.5 256.7)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:-99.0px;--by:-61.5px;--t:.3;animation-delay:-2.0s"/></g>
+            <g transform="translate(357.2 204.8)"><circle class="mv-dot" r="3.2" fill="#7aa2ff" style="--bx:-96.4px;--by:52.4px;--t:.3;animation-delay:-1.4s"/></g>
+            <g transform="translate(260.8 257.2)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:96.4px;--by:-52.4px;--t:.3;animation-delay:-2.8s"/></g>
+          </g></g>
+          <!-- Mac mini: bar that fills up, disk light -->
+          <use href="#d-mini" x="150" y="244" width="120" height="83"/>
+          <rect x="172" y="292" width="64" height="5" rx="1" fill="#0b0f14" stroke="#2c3a4a" stroke-width=".8"/>
+          <rect class="mv-gfill" x="172.6" y="292.6" width="62.8" height="3.8" rx=".6" fill="#41d98b"/>
+          <g class="mv-led-s"><circle cx="247" cy="294.5" r="5" fill="#41d98b" opacity=".22"/><circle cx="247" cy="294.5" r="2.2" fill="#41d98b"/></g>
+          <g class="mv-led-bw"><circle class="mv-led-b" cx="247" cy="294.5" r="2.2" fill="#8cc8ff"/></g>
+          <!-- step 1: conversations go into the Mac mini -->
+          <g transform="translate(70 140)"><g class="mv-tok" style="--bx:128px;--by:122px"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <g transform="translate(70 140)"><g class="mv-tok" style="--bx:128px;--by:122px;animation-delay:0.35s"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <g transform="translate(70 140)"><g class="mv-tok" style="--bx:128px;--by:122px;animation-delay:0.7s"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <g transform="translate(210 140)"><g class="mv-tok" style="--bx:0px;--by:118px;animation-delay:0.17s"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <g transform="translate(210 140)"><g class="mv-tok" style="--bx:0px;--by:118px;animation-delay:0.53s"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <g transform="translate(350 140)"><g class="mv-tok" style="--bx:-128px;--by:122px;animation-delay:0.1s"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <g transform="translate(350 140)"><g class="mv-tok" style="--bx:-128px;--by:122px;animation-delay:0.45s"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <g transform="translate(350 140)"><g class="mv-tok" style="--bx:-128px;--by:122px;animation-delay:0.8s"><use href="#d-tok" x="-12" y="-10" width="24" height="20"/></g></g>
+          <!-- step 2: the Mac mini sends the same conversation to every device -->
+          <g transform="translate(190 256)"><g class="mv-win" style="--bx:-110px;--by:-106px"><use href="#d-win" x="-11" y="-8" width="22" height="16"/></g></g>
+          <g transform="translate(210 250)"><g class="mv-win" style="--bx:0px;--by:-100px"><use href="#d-win" x="-11" y="-8" width="22" height="16"/></g></g>
+          <g transform="translate(230 256)"><g class="mv-win" style="--bx:110px;--by:-106px"><use href="#d-win" x="-11" y="-8" width="22" height="16"/></g></g>
+          <g transform="translate(160 286)"><g class="mv-win" style="--bx:-70px;--by:0px"><use href="#d-win" x="-11" y="-8" width="22" height="16"/></g></g>
+          <g transform="translate(260 286)"><g class="mv-win" style="--bx:80px;--by:0px"><use href="#d-win" x="-11" y="-8" width="22" height="16"/></g></g>
+          <!-- step 2: dots on every line, both ways -->
+          <g class="mv-live">
+            <g transform="translate(79.1 149.1)"><circle class="mv-dot" r="3.2" fill="#7aa2ff" style="--bx:97.9px;--by:97.9px;--t:.3;animation-delay:-0.2s"/></g>
+            <g transform="translate(176.9 246.9)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:-97.9px;--by:-97.9px;--t:.3;animation-delay:-1.7s"/></g>
+            <g transform="translate(210.0 152.0)"><circle class="mv-dot" r="3.2" fill="#7aa2ff" style="--bx:0.0px;--by:84.0px;--t:.3;animation-delay:-1.1s"/></g>
+            <g transform="translate(210.0 236.0)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:0.0px;--by:-84.0px;--t:.3;animation-delay:-2.6s"/></g>
+            <g transform="translate(340.9 149.1)"><circle class="mv-dot" r="3.2" fill="#7aa2ff" style="--bx:-97.9px;--by:97.9px;--t:.3;animation-delay:-2.0s"/></g>
+            <g transform="translate(243.1 246.9)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:97.9px;--by:-97.9px;--t:.3;animation-delay:-0.4s"/></g>
+            <g transform="translate(96.0 286.0)"><circle class="mv-dot" r="3.2" fill="#7aa2ff" style="--bx:50.0px;--by:0.0px;--t:.3;animation-delay:-0.7s"/></g>
+            <g transform="translate(146.0 286.0)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:-50.0px;--by:-0.0px;--t:.3;animation-delay:-2.2s"/></g>
+            <g transform="translate(334.0 286.0)"><circle class="mv-dot" r="3.2" fill="#7aa2ff" style="--bx:-60.0px;--by:0.0px;--t:.3;animation-delay:-1.6s"/></g>
+            <g transform="translate(274.0 286.0)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:60.0px;--by:-0.0px;--t:.3;animation-delay:-0.9s"/></g>
+          </g>
+        </svg>
+      <div class="mv-lab mv-l3"><span>PC γραφείου</span><span>Laptop</span><span>PC σπιτιού</span></div>
+      <div class="mv-lab mv-lhub"><span class="mv-dim">Tablet</span><span class="mv-hub" translate="no">Mac mini</span><span class="mv-dim">Κινητό</span></div>
+    </div>
+    <div class="mv-capstack" aria-hidden="true">
+      <span class="mv-cap mv-k1"><span>Οι συνομιλίες μεταφέρονται στο Mac mini</span></span>
+      <span class="mv-cap mv-k2"><span>Όλες οι συνομιλίες στο Mac mini</span></span>
+      <span class="mv-cap mv-k3"><span>Δουλεύεις από κάθε συσκευή, μέσω του Remote Control</span></span>
+      <span class="mv-cap mv-k4">+ <span>περισσότερες συσκευές ταυτόχρονα</span></span>
+    </div>
+    <ol class="mv-caplist" aria-hidden="true">
+      <li>Οι συνομιλίες μεταφέρονται στο Mac mini</li>
+      <li>Όλες οι συνομιλίες στο Mac mini</li>
+      <li>Δουλεύεις από κάθε συσκευή, μέσω του Remote Control</li>
+      <li>περισσότερες συσκευές ταυτόχρονα</li>
+    </ol>
+    <div class="mv-foot">
+      <div class="mv-dashes" aria-hidden="true"><i class="mv-d1"></i><i class="mv-d2"></i><i class="mv-d3"></i><i class="mv-d4"></i></div>
+      <button type="button" class="mv-btn" id="mv-btn" hidden aria-pressed="true" aria-label="Ενεργοποίηση ή απενεργοποίηση της κίνησης στο διάγραμμα" title="Ενεργοποίηση ή απενεργοποίηση της κίνησης στο διάγραμμα"><svg class="ic i-on" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-play"/></svg></button>
+    </div>
+  </figure>
+  <!-- mv-fig:end -->
+  <p class="hook"><a href="#safe"><span>Μια μεταφορά σαν αυτή θέλει προσοχή. Δες τι κάνει πρώτα.</span></a></p>
+</div></section>
+
+<section class="blk alt" id="safe" aria-labelledby="h-safe"><div class="wrap split">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>Ασφάλεια</span></div>
+  <h2 id="h-safe">Πρώτα δοκιμάζει. Δεν σβήνει ποτέ συνομιλία.</h2>
+  <p class="t">Πρώτα δοκιμαστική εισαγωγή, και διαβάζεις την αναφορά. Κάθε αρχείο ελέγχεται με SHA-256. Πριν από κάθε αλλαγή φυλάγεται αντίγραφο. Δεν σβήνει ποτέ συνομιλίες. Τα αρχικά μένουν στο PC σου.</p>
+  <p>Η δουλειά που υπάρχει μόνο στο PC σου πηγαίνει πρώτα στο GitHub, σε branch <code>transfer/...</code>, ποτέ στο <code>main</code>.</p>
+  <div class="art">
+    <ul class="checks">
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Δοκιμαστική εισαγωγή πρώτα</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Έλεγχος SHA-256 σε κάθε αρχείο</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Αντίγραφο πριν από κάθε αλλαγή</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Δεν σβήνει συνομιλίες</span></li>
+    </ul>
+    <div class="branch" tabindex="0"><span>δουλειά μόνο στο PC</span> &rarr; <span class="y">transfer/…</span><br><span class="no">main</span> <span>δεν αγγίζεται</span></div>
+  </div>
+  <p class="hook"><a href="#pres"><span>Ασφαλές για μία μεταφορά. Και με δύο μηχανήματα;</span></a></p>
+</div></section>
+
+<section class="blk" id="pres" aria-labelledby="h-pres"><div class="wrap split">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Παρουσία</span></div>
+  <h2 id="h-pres">Κάποιος είναι ήδη σε αυτό το project.</h2>
+  <p class="t">Όταν ανοίγεις συνεδρία, το Synedria ελέγχει αν δουλεύει ήδη στο ίδιο project κάποιος άλλος, ή εσύ από άλλον υπολογιστή.</p>
+  <p>Αν ναι, γράφει προειδοποίηση μέσα στη συνεδρία. Όλοι οι υπολογιστές πρέπει να βλέπουν έναν κοινό φάκελο, για παράδειγμα σε cloud.</p>
+  <div class="art">
+    <span class="tag">παράδειγμα, το όνομα του υπολογιστή είναι φανταστικό</span>
+    <div class="banner">
+      <div class="row" translate="no" lang="en">session start · project: my-app</div>
+      <div class="warn">Synedria: Έχεις ανοιχτή συνεδρία σε αυτό το project και στον υπολογιστή LAPTOP (τελευταία δραστηριότητα πριν από 3 λεπτά). Κλείσε τη συνεδρία εκεί πριν συνεχίσεις εδώ.</div>
+    </div>
+  </div>
+  <p class="hook"><a href="#srv"><span>Και πού να μένουν οι συνομιλίες;</span></a></p>
+</div></section>
+
+<section class="blk alt" id="srv" aria-labelledby="h-srv"><div class="wrap split">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><span>Mac mini</span></div>
+  <h2 id="h-srv">Ένα Mac mini που μένει ανοιχτό.</h2>
+  <p class="t">Ο οδηγός δείχνει πώς να τρέχεις ένα Mac mini σαν server που δουλεύει 24/7, για τις συνομιλίες σου.</p>
+  <p>Ο οδηγός γράφει τι δοκιμάσαμε, ένα Mac mini με Apple Silicon και 24 GB, και τα προβλήματα που βρήκαμε.</p>
+  <ul class="art chips">
+    <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><span>UPS και διακοπές ρεύματος</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg><span>Αυτόματη επανεκκίνηση</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><span>Νυχτερινό αντίγραφο</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Ειδοποιήσεις στο κινητό</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-network"/></svg><span>Απομακρυσμένη πρόσβαση (Tailscale)</span></li>
+  </ul>
+  <a class="link" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md"><span>Διάβασε τον οδηγό για Mac server</span><svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
+  <p style="margin-top:.5rem;font-size:.9rem">Ο οδηγός είναι στα αγγλικά.</p>
+  <div class="buy">
+    <h3>Τι χρειάζεσαι για τον server</h3>
+    <ul>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><div><strong>Mac mini, Apple Silicon, 24 GB</strong><span>Κάθε ανοιχτή συνομιλία θέλει περίπου 0,3 GB, άρα τα 24 GB χωρούν έως 32. Καταναλώνει περίπου 26 W και δουλεύει χωρίς οθόνη.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><div><strong>UPS με θύρα USB</strong><span>Με το καλώδιο USB το Mac ξέρει ότι τρέχει με μπαταρία και κλείνει σωστά. Βάλε και τον router στο UPS.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><div><strong>Εξωτερικός δίσκος για Time Machine</strong><span>Τοπικό αντίγραφο κάθε ώρα.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><div><strong>Δίσκος στο cloud</strong><span>Κρυπτογραφημένο αντίγραφο κάθε βράδυ, έξω από το γραφείο. Εκεί μπαίνει και ο κοινός φάκελος της Παρουσίας.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><div><strong>Έξυπνη πρίζα (προαιρετικά)</strong><span>Κουμπί ρεύματος που το πατάς από το κινητό.</span></div></li>
+    </ul>
+    <p class="buy-note">Αυτά χρησιμοποιούμε και μετρήσαμε. Άλλα μοντέλα Mac δεν έχουν δοκιμαστεί ακόμα.</p>
+  </div>
+  <p class="hook"><a href="#about"><span>Ποιος το έφτιαξε;</span></a></p>
+</div></section>
+
+<section class="blk" id="about" aria-labelledby="h-about"><div class="wrap">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Ποιος το έφτιαξε</span></div>
+  <h2 id="h-about">Το έφτιαξε ένας πολιτικός μηχανικός, με το Claude.</h2>
+  <p class="quote">Δεν είμαι προγραμματιστής. Το έφτιαξα επειδή το χρειαζόμουν.</p>
+  <p>Είναι preview. Διαβάζει αρχεία του Claude που δεν έχουν δημοσιευμένη μορφή. Αν μια ενημέρωση του Claude τα αλλάξει, το Synedria θέλει διόρθωση. Δωρεάν, MIT, 15 γλώσσες.</p>
+  <p class="hook"><a href="#download"><span>Αν σου κάνει μια preview, το κουμπί είναι παρακάτω.</span></a></p>
+</div></section>
+
+<section class="blk alt final" id="download" aria-labelledby="h-get"><div class="wrap">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Λήψη</span></div>
+  <h2 id="h-get">Μετέφερε την πρώτη σου συνομιλία σήμερα.</h2>
+  <p class="t">Windows 10 ή 11. Δωρεάν, άδεια MIT.</p>
+  <p>Την πρώτη φορά τα Windows δείχνουν προειδοποίηση, επειδή δεν υπάρχει πληρωμένο πιστοποιητικό υπογραφής. Τέσσερα βήματα, μία φορά.</p>
+  <p>Η εφαρμογή τρέχει σε Windows. Ένα Mac δουλεύει ως server που παραλαμβάνει τις συνομιλίες σου. Εφαρμογή για Mac δεν υπάρχει ακόμα. Είναι ο κύριος στόχος της έκδοσης 1.0.</p>
+  <div class="cta">
+    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
+      <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+      <span><span>Λήψη για Windows</span><small>Έκδοση 0.9.0 preview · ZIP + SHA-256</small></span>
+    </a>
+  </div>
+  <div class="cmd"><code id="c-git">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" data-copy="c-git" aria-label="Αντιγραφή της εντολής"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Αντιγραφή</span></button></div>
+  <div class="how" id="how">
+    <h3 class="how-t">Πώς κάνω την εγκατάσταση (4 βήματα)</h3>
+    <ol class="steps">
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p>Κατέβασε το <code>synedria-0.9.0.zip</code> και το <code>SHA256SUMS.txt</code>. Στο PowerShell τρέξε το <code>Get-FileHash</code> (παρακάτω). Το αποτέλεσμα πρέπει να είναι ίδιο με τη γραμμή του ZIP στο <code>SHA256SUMS.txt</code>.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="Αντιγραφή της εντολής"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Αντιγραφή</span></button></div></div></li>
+      <li><span class="n" aria-hidden="true">2</span><div class="st"><p>Δεξί κλικ στο ZIP > <strong>Properties</strong>. Στην καρτέλα <strong>General</strong>, τσέκαρε το <strong>Unblock</strong> και πάτησε <strong>OK</strong>.</p></div></li>
+      <li><span class="n" aria-hidden="true">3</span><div class="st"><p>Δεξί κλικ στο ZIP > <strong>Extract All...</strong> και διάλεξε το <code>C:\dev</code>. Διπλό κλικ στο <code>C:\dev\synedria\Synedria.cmd</code>.</p></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p>Αν τα Windows δείξουν «Windows protected your PC», πάτησε <strong>More info</strong> > <strong>Run anyway</strong>.</p></div></li>
+    </ol>
+  </div>
+</div></section>
+</main>
+
+<!-- footer:start -->
+<footer>
+  <div class="fmain"><div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
+        <p class="ftag"><span class="t1">Συνεδρίες σε συγχρονισμό.</span><span class="t2">Δουλειά σε συνέργεια.</span></p>
+      </div>
+      <nav class="fcol" aria-label="Project" translate="no">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">Download</a></li>
+          <li><a href="../presentation/?lang=el">Slides</a></li>
+          <li><a href="../roadmap/?lang=el">Roadmap</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Changelog</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Guides" translate="no">
+        <h3>Guides</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">Mac server guide</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria#readme">README</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Community" translate="no">
+        <h3>Community</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">Issues</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" translate="yes">Βελτίωσε μια μετάφραση</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Source" translate="no">
+        <h3>Source</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE">MIT license</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CONTRIBUTING.md">Contributing</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="fbot">
+      <div class="fsmall">
+        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
+        <p>Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.</p>
+        <p class="fpriv"><span>Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου.</span></p>
+      </div>
+      <!-- flang:start -->
+      <details class="flang">
+        <summary><img class="flag" id="flang-flag" src="../flags/gr.svg" alt="" width="20" height="15"><span>Γλώσσα</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <ul class="langs" id="lang-grid">
+      <li><a class="human" href="../" data-lang="en" lang="en" hreflang="en"><img class="flag" src="../flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
+      <li><a class="human" href="../el/" data-lang="el" lang="el" hreflang="el" aria-current="true"><img class="flag" src="../flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
+      <li><a href="../es/" data-lang="es" lang="es" hreflang="es"><img class="flag" src="../flags/es.svg" alt="" width="20" height="15" loading="lazy"><span>Español</span></a></li>
+      <li><a href="../pt-br/" data-lang="pt-BR" lang="pt-BR" hreflang="pt-BR"><img class="flag" src="../flags/br.svg" alt="" width="20" height="15" loading="lazy"><span>Português (Brasil)</span></a></li>
+      <li><a href="../fr/" data-lang="fr" lang="fr" hreflang="fr"><img class="flag" src="../flags/fr.svg" alt="" width="20" height="15" loading="lazy"><span>Français</span></a></li>
+      <li><a href="../de/" data-lang="de" lang="de" hreflang="de"><img class="flag" src="../flags/de.svg" alt="" width="20" height="15" loading="lazy"><span>Deutsch</span></a></li>
+      <li><a href="../it/" data-lang="it" lang="it" hreflang="it"><img class="flag" src="../flags/it.svg" alt="" width="20" height="15" loading="lazy"><span>Italiano</span></a></li>
+      <li><a href="../nl/" data-lang="nl" lang="nl" hreflang="nl"><img class="flag" src="../flags/nl.svg" alt="" width="20" height="15" loading="lazy"><span>Nederlands</span></a></li>
+      <li><a href="../ru/" data-lang="ru" lang="ru" hreflang="ru"><img class="flag" src="../flags/ru.svg" alt="" width="20" height="15" loading="lazy"><span>Русский</span></a></li>
+      <li><a href="../ja/" data-lang="ja" lang="ja" hreflang="ja"><img class="flag" src="../flags/jp.svg" alt="" width="20" height="15" loading="lazy"><span>日本語</span></a></li>
+      <li><a href="../zh-hans/" data-lang="zh-Hans" lang="zh-Hans" hreflang="zh-Hans"><img class="flag" src="../flags/cn.svg" alt="" width="20" height="15" loading="lazy"><span>简体中文</span></a></li>
+      <li><a href="../ko/" data-lang="ko" lang="ko" hreflang="ko"><img class="flag" src="../flags/kr.svg" alt="" width="20" height="15" loading="lazy"><span>한국어</span></a></li>
+      <li><a href="../tr/" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="../flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
+      <li><a href="../pl/" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="../flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
+      <li><a href="../id/" data-lang="id" lang="id" hreflang="id"><img class="flag" src="../flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
+        </ul>
+        <p class="note">Τα αγγλικά και τα ελληνικά τα έχει ελέγξει άνθρωπος. Οι άλλες 13 γλώσσες είναι αυτόματη μετάφραση.</p>
+        <p class="lcredit"><a href="../flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></p>
+      </details>
+      <!-- flang:end -->
+    </div>
+  </div></div>
+  <div class="fwm" aria-hidden="true" translate="no">synedria</div>
+  <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
+</footer>
+<!-- footer:end -->
+<div class="sr" id="live" aria-live="polite"></div>
+<span id="copied-msg" hidden>Αντιγράφηκε</span>
+
+<script>
+(function () {
+  "use strict";
+  /* background: falling code, only in the hero, faint. Stops when the hero is off screen or the tab is hidden. */
+  var reduced = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var rain = (function () {
+    var cv = document.getElementById("rain"), hero = cv.parentNode, ctx = cv.getContext && cv.getContext("2d");
+    if (!ctx) return { enable: function () {} };
+    var WORDS = ["jsonl", "ssh", "sha256", "git push", "claude --resume", "transfer/", "import", "backup", "session", "0", "1", "{", "}", "=>", "$", "~/", "main", "PC", "Mac", "104"];
+    var cols = [], fs = 15, W = 0, H = 0, running = false, last = 0, visible = true, on = true, raf = 0, built = false, timer = 0;
+    function pick() { return WORDS[Math.floor(Math.random() * WORDS.length)]; }
+    function build() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = hero.clientWidth; H = hero.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.ceil(W / fs); cols = [];
+      for (var i = 0; i < n; i++) cols.push({ y: -Math.random() * H, w: pick(), i: 0, sp: .5 + Math.random() * .9, blue: Math.random() < .35 });
+      ctx.fillStyle = "#0b0f14"; ctx.fillRect(0, 0, W, H);
+      built = true;
+    }
+    function frame(t) {
+      if (!running) return;
+      raf = requestAnimationFrame(frame);
+      if (t - last < 45) return; last = t;
+      ctx.fillStyle = "rgba(11,15,20,.14)"; ctx.fillRect(0, 0, W, H);
+      ctx.font = fs + "px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      for (var c = 0; c < cols.length; c++) {
+        var col = cols[c];
+        ctx.fillStyle = col.blue ? "#3d74ff" : "#1fbf6a";
+        ctx.fillText(col.w.charAt(col.i % col.w.length), c * fs, col.y);
+        col.y += fs * col.sp; col.i++;
+        if (col.y > H + 40 && Math.random() > .975) { col.y = -Math.random() * 120; col.w = pick(); col.i = 0; }
+      }
+    }
+    function start() { if (running || !on || !visible || reduced || document.hidden) return; if (!built) build(); running = true; last = 0; raf = requestAnimationFrame(frame); }
+    function stop() { running = false; cancelAnimationFrame(raf); }
+    function enable(v) { on = v; cv.style.visibility = v ? "visible" : "hidden"; if (v) start(); else stop(); }
+    document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else start(); });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); else stop(); }).observe(hero);
+    var onSize = function () { clearTimeout(timer); timer = setTimeout(function () { built = false; if (running) { stop(); start(); } }, 200); };
+    if ("ResizeObserver" in window) new ResizeObserver(onSize).observe(hero); else window.addEventListener("resize", onSize);
+    if (reduced) cv.style.display = "none";
+    return { enable: enable };
+  })();
+  var bgBtn = document.getElementById("bg-btn"), bgOn = true;
+  if (reduced) bgBtn.hidden = true;
+  bgBtn.setAttribute("aria-pressed", bgOn ? "true" : "false");
+  rain.enable(bgOn);
+  bgBtn.addEventListener("click", function () {
+    bgOn = !bgOn;
+    bgBtn.setAttribute("aria-pressed", bgOn ? "true" : "false");
+    rain.enable(bgOn);
+  });
+
+  /* mv-js:start */
+  /* diagram "how it works": runs only while it is on screen, with its own pause button */
+  (function () {
+    var fig = document.getElementById("mv"), btn = document.getElementById("mv-btn"), on = true, seen = true;
+    if (!fig || !btn || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    function apply() { fig.classList.toggle("mv-stop", !(on && seen)); }
+    btn.hidden = false;
+    btn.addEventListener("click", function () { on = !on; btn.setAttribute("aria-pressed", on ? "true" : "false"); apply(); });
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; apply(); }).observe(fig);
+  })();
+  /* mv-js:end */
+
+  /* header: if the row does not fit (long language names, narrow window), hide the version, then the language name, then the section links */
+  var topEl = document.querySelector(".top"), topWrap = topEl.querySelector(".wrap");
+  function fitTop() {
+    topEl.classList.remove("fit1", "fit2", "fit3");
+    for (var f = 1; f <= 3 && topWrap.scrollWidth > topWrap.clientWidth + 1; f++) topEl.classList.add("fit" + f);
+  }
+  fitTop();
+  var fitTimer = 0;
+  window.addEventListener("resize", function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitTop, 100); });
+
+  /* language menu and grid are plain links; the choice is remembered only when the person clicks */
+  [].forEach.call(document.querySelectorAll("[data-lang]"), function (a) {
+    function keep() {
+      var code = a.getAttribute("data-lang");
+      try { localStorage.setItem("synedria-lang", code); } catch (e) { if (code === "en") a.search = "?lang=en"; }
+    }
+    a.addEventListener("click", keep);
+    a.addEventListener("auxclick", keep); /* middle button: new tab */
+  });
+  document.addEventListener("click", function (ev) { var m = document.getElementById("langmenu"); if (m.open && !m.contains(ev.target)) m.removeAttribute("open"); });
+  document.addEventListener("keydown", function (ev) {
+    var m = document.getElementById("langmenu");
+    if (ev.key === "Escape" && m.open) { m.removeAttribute("open"); m.querySelector("summary").focus(); }
+  });
+
+  /* copy buttons */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (ok, fail) {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy") ? ok() : fail(); } catch (e) { fail(e); }
+      document.body.removeChild(ta);
+    });
+  }
+  [].forEach.call(document.querySelectorAll(".copy"), function (b) {
+    b.addEventListener("click", function () {
+      var span = b.querySelector("span"), old = span.textContent;
+      copyText(document.getElementById(b.getAttribute("data-copy")).textContent).then(function () {
+        var msg = document.getElementById("copied-msg").textContent;
+        span.textContent = msg; document.getElementById("live").textContent = msg;
+        setTimeout(function () { span.textContent = old; document.getElementById("live").textContent = ""; }, 1800);
+      }, function () {});
+    });
+  });
+
+  /* terminal: type line by line; static when motion is reduced */
+  var term = document.getElementById("term");
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (term && !still) {
+    var lines = [].slice.call(term.querySelectorAll(".tl")), parts = [];
+    lines.forEach(function (line, li) {
+      var w = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, null), n, list = [];
+      while ((n = w.nextNode())) list.push(n);
+      parts[li] = list.map(function (node) {
+        var full = node.nodeValue, rest = document.createElement("span");
+        rest.className = "rest"; rest.textContent = full; node.nodeValue = "";
+        node.parentNode.insertBefore(rest, node.nextSibling);
+        return { node: node, rest: rest, full: full };
+      });
+    });
+    var cur = document.createElement("span"); cur.className = "cur"; cur.setAttribute("aria-hidden", "true");
+    var li = 0;
+    var nextLine = function () {
+      if (li >= lines.length) return;
+      var segs = parts[li], total = segs.reduce(function (s, p) { return s + p.full.length; }, 0), pos = 0, line = lines[li];
+      line.appendChild(cur);
+      var tick = function () {
+        pos = Math.min(total, pos + 1);
+        var left = pos;
+        segs.forEach(function (p) {
+          var k = Math.max(0, Math.min(p.full.length, left)); left -= k;
+          p.node.nodeValue = p.full.slice(0, k); p.rest.textContent = p.full.slice(k);
+        });
+        if (pos < total) setTimeout(tick, 22); else { li++; setTimeout(nextLine, li < lines.length ? 420 : 0); }
+      };
+      tick();
+    };
+    setTimeout(nextLine, 500);
+  }
+})();
+</script>
+</body>
+</html>

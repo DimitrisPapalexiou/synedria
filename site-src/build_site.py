@@ -6,24 +6,63 @@ en=json.load(open(f'{SITE}/i18n/en.json',encoding='utf-8'))
 CODES=['en','el','es','pt-BR','fr','de','it','nl','ru','ja','zh-Hans','ko','tr','pl','id']
 FLAGS={'en':'us','el':'gr','es':'es','pt-BR':'br','fr':'fr','de':'de','it':'it','nl':'nl','ru':'ru','ja':'jp','zh-Hans':'cn','ko':'kr','tr':'tr','pl':'pl','id':'id'}
 names={c:json.load(open(f'{SITE}/i18n/{c}.json',encoding='utf-8'))['meta.language'] for c in CODES}
-src=open(f'{HERE}/index.src.html',encoding='utf-8').read()
+BASE='https://synedria.dev/'
+VERSION='0.9.0'
+REPO='https://github.com/DimitrisPapalexiou/synedria'
+OGLOC={'en':'en_US','el':'el_GR','es':'es_ES','pt-BR':'pt_BR','fr':'fr_FR','de':'de_DE','it':'it_IT','nl':'nl_NL','ru':'ru_RU','ja':'ja_JP','zh-Hans':'zh_CN','ko':'ko_KR','tr':'tr_TR','pl':'pl_PL','id':'id_ID'}
+def folder(c): return '' if c=='en' else c.lower()+'/'   # /, /el/, /pt-br/, /zh-hans/ ...
+def alternates(tag,ind=''):
+    rel=' rel="alternate"'
+    rows=[(c,BASE+folder(c)) for c in CODES]+[('x-default',BASE)]
+    return '\n'.join(f'{ind}<{tag}{rel} hreflang="{c}" href="{u}"'+('/>' if ':' in tag else '>') for c,u in rows)
+def og(url,title,desc,img,loc,alt):
+    e=lambda t: html.escape(t,quote=True)
+    return '\n'.join([f'<link rel="canonical" href="{url}">','<meta property="og:type" content="website">','<meta property="og:site_name" content="Synedria">',
+        f'<meta property="og:url" content="{url}">',f'<meta property="og:title" content="{e(title)}">',f'<meta property="og:description" content="{e(desc)}">',
+        f'<meta property="og:locale" content="{loc}">',f'<meta property="og:image" content="{BASE}og/{img}.png">','<meta property="og:image:width" content="1200">','<meta property="og:image:height" content="630">',
+        f'<meta property="og:image:alt" content="{e(alt)}">','<meta name="twitter:card" content="summary_large_image">'])
+def jsonld(c,d):
+    plain=d['meta.description'].replace(' ',' ')
+    g=[{'@type':'WebSite','@id':BASE+'#site','url':BASE,'name':'Synedria','inLanguage':CODES},
+       {'@type':'SoftwareApplication','@id':BASE+'#app','name':'Synedria','url':BASE+folder(c),'description':plain,'inLanguage':c,
+        'applicationCategory':'DeveloperApplication','operatingSystem':'Windows','softwareVersion':VERSION,'isAccessibleForFree':True,
+        'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'},'downloadUrl':REPO+'/releases/latest','license':REPO+'/blob/main/LICENSE',
+        'image':BASE+'og/'+c.lower()+'.png','sameAs':[REPO],'author':{'@type':'Person','name':'Dimitris Papalexiou','url':'https://github.com/DimitrisPapalexiou'}}]
+    return '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':g},ensure_ascii=False).replace('</','<\\/')+'</script>'
+tplsrc=open(f'{HERE}/index.src.html',encoding='utf-8').read()
 used=set()
-def raw(m): used.add(m.group(1)); return en[m.group(1)]
-def esc(m): used.add(m.group(1)); return html.escape(en[m.group(1)],quote=True)
-src=re.sub(r'\{\{\{([a-zA-Z0-9_.]+)\}\}\}',raw,src)
-src=re.sub(r'\{\{([a-zA-Z0-9_.]+)\}\}',esc,src)
-def link(c,grid):
-    cur=' aria-current="true"' if c=='en' else ''
+def link(c,grid,page):
+    cur=' aria-current="true"' if c==page else ''
     human=' class="human"' if (grid and c in ('en','el')) else ''
     chk='<svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg>' if (grid and c in ('en','el')) else ''
-    return f'<a{human} href="?lang={c}" data-lang="{c}" lang="{c}" hreflang="{c}"{cur}><img class="flag" src="flags/{FLAGS[c]}.svg" alt="" width="20" height="15" loading="lazy"><span>{names[c]}</span>{chk}</a>'
-menu='\n'.join('          <li>'+link(c,False)+'</li>' for c in CODES)
-grid='\n'.join('      <li>'+link(c,True)+'</li>' for c in CODES)
-src=src.replace('@@LANGMENU@@',menu).replace('@@LANGGRID@@',grid)
-assert '{{' not in src and '@@' not in src
+    up='' if page=='en' else '../'
+    return f'<a{human} href="{(up+folder(c)) or "./"}" data-lang="{c}" lang="{c}" hreflang="{c}"{cur}><img class="flag" src="flags/{FLAGS[c]}.svg" alt="" width="20" height="15" loading="lazy"><span>{names[c]}</span>{chk}</a>'
+def page(c):
+    d=json.load(open(f'{SITE}/i18n/{c}.json',encoding='utf-8'))
+    def raw(m): used.add(m.group(1)); return d[m.group(1)]
+    def esc(m): used.add(m.group(1)); return html.escape(d[m.group(1)],quote=True)
+    s=re.sub(r'\{\{\{([a-zA-Z0-9_.]+)\}\}\}',raw,tplsrc)
+    s=re.sub(r'\{\{([a-zA-Z0-9_.]+)\}\}',esc,s)
+    s=re.sub(r' data-i18n(?:-attr|-html)?="[^"]*"','',s)   # only the build needs these
+    seo=og(BASE+folder(c),d['meta.title'],d['meta.description'],c.lower(),OGLOC[c],'Synedria: '+d['hero.h1'])+'\n'+alternates('link')+'\n'+jsonld(c,d)
+    go=''
+    if c=='en':
+        dirs={k:folder(k) for k in CODES}; dirs['en']='./'
+        go='<script>\n'+open(f'{HERE}/go.src.js',encoding='utf-8').read().replace('@@DIRS@@',json.dumps(dirs))+'</script>\n'
+    for k,v in (('LANGMENU','\n'.join('          <li>'+link(x,False,c)+'</li>' for x in CODES)),('LANGGRID','\n'.join('      <li>'+link(x,True,c)+'</li>' for x in CODES)),
+                ('LANGNAME',names[c]),('LANG',c),('FLAG',FLAGS[c]),('MTHIDDEN','' if d['machineTranslated'] else ' hidden'),('SEO',seo),('GO',go)):
+        assert f'@@{k}@@' in s,k
+        s=s.replace(f'@@{k}@@',v)
+    if c!='en': # one folder deeper
+        s=re.sub(r'((?:href|src)=")(flags/|presentation/|roadmap/|favicon\.svg)',r'\1../\2',s)
+    if c=='el': # those two pages speak Greek too
+        s=re.sub(r'(href="\.\./(?:presentation|roadmap)/)"',r'\1?lang=el"',s)
+    assert '{{' not in s and '@@' not in s
+    os.makedirs(f'{SITE}/{folder(c)}',exist_ok=True)
+    open(f'{SITE}/{folder(c)}index.html','w',encoding='utf-8').write(s)
+for c in CODES: page(c)
 unused=set(en)-used-{'meta.language','machineTranslated'}
 print('keys not used in html:',sorted(unused))
-open(f'{SITE}/index.html','w',encoding='utf-8').write(src)
 # shared parts: written once in index.src.html, copied to the slides page (diagram) and the roadmap page (footer)
 tpl=open(f'{HERE}/index.src.html',encoding='utf-8').read()
 el=json.load(open(f'{SITE}/i18n/el.json',encoding='utf-8'))
@@ -55,6 +94,20 @@ s=put(css,'footer',part(tpl[c0:c1],'footer'))+put(rest,'footer',markup(f))
 s=texts(s,f)
 open(p,'w',encoding='utf-8').write(s)
 print('shared parts copied to presentation/ and roadmap/')
+# canonical address and share picture of the two small pages
+for name in ('presentation','roadmap'):
+    p=f'{SITE}/{name}/index.html'; s=open(p,encoding='utf-8').read()
+    t=html.unescape(re.search(r'<title>(.*?)</title>',s).group(1)); d=html.unescape(re.search(r'<meta name="description" content="(.*?)">',s).group(1))
+    s=put(s,'seo',og(f'{BASE}{name}/',t,d,'en','en_US','Synedria: '+en['hero.h1'])+'\n')
+    open(p,'w',encoding='utf-8').write(s)
+# robots and sitemap
+open(f'{SITE}/robots.txt','w',encoding='utf-8').write(f'User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n')
+with open(f'{SITE}/sitemap.xml','w',encoding='utf-8') as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n')
+    for c in CODES: f.write(f'  <url>\n    <loc>{BASE}{folder(c)}</loc>\n{alternates("xhtml:link","    ")}\n  </url>\n')
+    for name in ('presentation','roadmap'): f.write(f'  <url>\n    <loc>{BASE}{name}/</loc>\n  </url>\n')
+    f.write('</urlset>\n')
+for c in CODES: assert os.path.exists(f'{SITE}/og/{c.lower()}.png'),'run build_og.py first: '+c
 # flags
 fl=f'{SITE}/flags'; os.makedirs(fl,exist_ok=True)
 for c in CODES: shutil.copy(f'{ROOT}/app/web/flags/{FLAGS[c]}.svg',fl)

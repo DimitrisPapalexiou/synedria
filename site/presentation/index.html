@@ -7,6 +7,20 @@
 <meta name="description" content="Slides about Synedria: it moves your Claude Code conversations, with their whole history, from a Windows PC to another PC or to a Mac that stays on. Free and open source (MIT).">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1a3c">
+<!-- seo:start (written by build_site.py) -->
+<link rel="canonical" href="https://synedria.dev/presentation/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Synedria">
+<meta property="og:url" content="https://synedria.dev/presentation/">
+<meta property="og:title" content="Synedria: slides">
+<meta property="og:description" content="Slides about Synedria: it moves your Claude Code conversations, with their whole history, from a Windows PC to another PC or to a Mac that stays on. Free and open source (MIT).">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://synedria.dev/og/en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Synedria: Are your conversations stuck on one PC?">
+<meta name="twitter:card" content="summary_large_image">
+<!-- seo:end -->
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
 /* Plan: one slide at a time, same dark blue/green look as the site. System fonts only, no external files.
@@ -806,7 +820,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       back: "Back to the site", backAria: "Synedria, back to the site", full: "Fullscreen", fullOff: "Exit fullscreen",
       prev: "Previous", next: "Next", langLabel: "Language", navLabel: "Slides", copy: "Copy", copied: "Copied", copyLabel: "Copy the command",
       "s1.pill": "v0.9.0 · preview",
-      "s1.h": "Your conversations are stuck on one PC.",
+      "s1.h": "Are your conversations stuck on one PC?",
       "s1.p": "Synedria moves them, with their whole history, to another PC or to a Mac that stays on.",
       "s1.tag": "Free and open source (MIT). The app runs on Windows.",
       "s1.hint": "Move with <b>←</b> <b>→</b>, Space, or swipe.",
@@ -1017,6 +1031,8 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 
   function pickLang() {
     var s = null;
+    try { s = new URLSearchParams(location.search).get("lang"); } catch (e) {}
+    if (s === "en" || s === "el") return s;
     try { s = localStorage.getItem("synedria-lang"); } catch (e) {}
     if (s === "en" || s === "el") return s;
     var n = String(navigator.language || "").toLowerCase();
@@ -1028,6 +1044,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
     var d = T[code];
     root.setAttribute("lang", code);
     document.title = d.title;
+    [].forEach.call(document.querySelectorAll('a[href="../"], a[href="../el/"]'), function (a) { a.setAttribute("href", code === "el" ? "../el/" : "../"); });
     [].forEach.call(document.querySelectorAll("[data-t]"), function (el) { var v = d[el.getAttribute("data-t")]; if (v != null) el.textContent = v; });
     [].forEach.call(document.querySelectorAll("[data-h]"), function (el) { var v = d[el.getAttribute("data-h")]; if (v != null) el.innerHTML = v; });
     [].forEach.call(document.querySelectorAll("[data-a]"), function (el) {

@@ -14,6 +14,7 @@ Changes on `main` after 0.9.0. They are not in a ZIP yet.
 - Remote access with Tailscale, as a fifth item of the Mac mini block on the website and in the README (2026-12-21).
 - Presentation page with 12 slides, in English and Greek, at `/presentation/` on the website (2026-12-21).
 - Website: an animated diagram shows how the conversations of all computers move to one Mac mini and how every device then works on it. It pauses off screen, has its own pause button, and respects the "reduce motion" setting (2026-12-22).
+- Website: every language has its own address (`/el/`, `/de/` ...), with a sitemap, `robots.txt`, share pictures and structured data, so search engines can find each one. Old `?lang=` links still work (2026-12-22).
 - Python and JavaScript tests run on Linux in GitHub Actions (2026-12-20).
 - `SECURITY.md` and Dependabot for GitHub Actions (2026-12-20).
 

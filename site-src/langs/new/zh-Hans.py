@@ -1,7 +1,7 @@
 N = {
 "meta.title": "Synedria: 把 Claude Code 对话移到另一台 PC 或 Mac",
-"meta.description": "你的 Claude Code 对话被困在一台 PC 上。Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。免费开源 (MIT)，适用于 Windows。",
-"hero.h1": "你的对话被困在一台 PC 上。",
+"meta.description": "你的 Claude Code 对话被困在一台 PC 上了吗？Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。免费开源 (MIT)，适用于 Windows。",
+"hero.h1": "你的对话被困在一台 PC 上了吗？",
 "hero.l1": "Claude Desktop 中的 Claude Code 会把每个对话保存在它开始时所在的计算机上。在其他电脑、笔记本、平板或手机上都看不到它。Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。",
 "hero.l2": "然后你可以在任何计算机或手机上，通过 Claude 的 Remote Control 继续。",
 "hero.free": "免费 · MIT · 版本 0.9.0 preview",

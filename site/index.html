@@ -3,12 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="meta.title">Synedria: move your Claude Code conversations to another PC or a Mac</title>
-<meta name="description" content="Your Claude Code conversations are stuck on one PC. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Free and open source (MIT) for Windows." data-i18n-attr="content:meta.description">
+<title>Synedria: move your Claude Code conversations to another PC or a Mac</title>
+<meta name="description" content="Are your Claude Code conversations stuck on one PC? Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Free and open source (MIT) for Windows.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1a3c">
-<meta property="og:title" content="Synedria">
-<meta property="og:description" content="Your Claude Code conversations are stuck on one PC. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Free and open source (MIT) for Windows." data-i18n-attr="content:meta.description">
+<link rel="canonical" href="https://synedria.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Synedria">
+<meta property="og:url" content="https://synedria.dev/">
+<meta property="og:title" content="Synedria: move your Claude Code conversations to another PC or a Mac">
+<meta property="og:description" content="Are your Claude Code conversations stuck on one PC? Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Free and open source (MIT) for Windows.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://synedria.dev/og/en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Synedria: Are your conversations stuck on one PC?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://synedria.dev/">
+<link rel="alternate" hreflang="el" href="https://synedria.dev/el/">
+<link rel="alternate" hreflang="es" href="https://synedria.dev/es/">
+<link rel="alternate" hreflang="pt-BR" href="https://synedria.dev/pt-br/">
+<link rel="alternate" hreflang="fr" href="https://synedria.dev/fr/">
+<link rel="alternate" hreflang="de" href="https://synedria.dev/de/">
+<link rel="alternate" hreflang="it" href="https://synedria.dev/it/">
+<link rel="alternate" hreflang="nl" href="https://synedria.dev/nl/">
+<link rel="alternate" hreflang="ru" href="https://synedria.dev/ru/">
+<link rel="alternate" hreflang="ja" href="https://synedria.dev/ja/">
+<link rel="alternate" hreflang="zh-Hans" href="https://synedria.dev/zh-hans/">
+<link rel="alternate" hreflang="ko" href="https://synedria.dev/ko/">
+<link rel="alternate" hreflang="tr" href="https://synedria.dev/tr/">
+<link rel="alternate" hreflang="pl" href="https://synedria.dev/pl/">
+<link rel="alternate" hreflang="id" href="https://synedria.dev/id/">
+<link rel="alternate" hreflang="x-default" href="https://synedria.dev/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/", "description": "Are your Claude Code conversations stuck on one PC? Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Free and open source (MIT) for Windows.", "inLanguage": "en", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/latest", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/en.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
 /* Plan: one dark theme. Blue and green come from the logo. Wordmark and numbers use the system monospace stack, text uses the system sans stack.
@@ -369,6 +396,39 @@ ul.langs a .ic { display: none; }
 @media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
+<script>
+/* Runs only on the English page (/), before anything is drawn. Every language has its own address (/el/, /de/ ...).
+   Order: ?lang= in the address (old links), then the saved choice, then the browser languages, then English. */
+(function () {
+  "use strict";
+  var DIRS = {"en": "./", "el": "el/", "es": "es/", "pt-BR": "pt-br/", "fr": "fr/", "de": "de/", "it": "it/", "nl": "nl/", "ru": "ru/", "ja": "ja/", "zh-Hans": "zh-hans/", "ko": "ko/", "tr": "tr/", "pl": "pl/", "id": "id/"};
+  /*DETECT-START*/
+  function pickLang(list, supported) {
+    var map = {}, i, alias = { pt: "pt-BR", zh: "zh-Hans", "in": "id" };
+    for (i = 0; i < supported.length; i++) map[supported[i].toLowerCase()] = supported[i];
+    for (i = 0; i < (list ? list.length : 0); i++) {
+      var raw = String(list[i] || "").replace(/_/g, "-").toLowerCase();
+      if (!raw) continue;
+      if (map[raw]) return map[raw];
+      var base = raw.split("-")[0];
+      if (alias[base]) return alias[base];
+      if (map[base]) return map[base];
+    }
+    return "en";
+  }
+  function exactLang(code, supported) {
+    var c = String(code || "").replace(/_/g, "-").toLowerCase();
+    for (var i = 0; i < supported.length; i++) if (supported[i].toLowerCase() === c) return supported[i];
+    return null;
+  }
+  /*DETECT-END*/
+  var SUPPORTED = Object.keys(DIRS), q = null, saved = null;
+  try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
+  try { saved = localStorage.getItem("synedria-lang"); } catch (e) {}
+  var code = exactLang(q, SUPPORTED) || exactLang(saved, SUPPORTED) || pickLang(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language], SUPPORTED);
+  if (code !== "en") location.replace(DIRS[code] + location.hash);
+})();
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -455,66 +515,66 @@ ul.langs a .ic { display: none; }
 <!-- mv-sym:end -->
 <symbol id="i-gh" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
 </svg>
-<a class="skip" href="#main" data-i18n="a11y.skip">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Synedria">
-      <svg viewBox="0 0 64 64" role="img" aria-label="Synedria logo: two overlapping rings, blue and green" data-i18n-attr="aria-label:logo.alt">
+      <svg viewBox="0 0 64 64" role="img" aria-label="Synedria logo: two overlapping rings, blue and green">
         <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
         <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
       <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.0</span></span>
     </a>
-    <nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.label">
-      <a href="#safe" data-i18n="nav.safety">Safety</a>
-      <a href="#pres" data-i18n="nav.presence">Presence</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#safe">Safety</a>
+      <a href="#pres">Presence</a>
       <a href="#srv">Mac mini</a>
     </nav>
     <details class="lang" id="langmenu">
-      <summary class="hbtn"><img id="lang-flag" src="flags/us.svg" alt="" width="20" height="15"><span class="sr" data-i18n="lang.label">Language</span><span class="lname" id="lang-name" lang="en">English</span><svg class="ic" style="width:1rem;height:1rem" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <summary class="hbtn"><img id="lang-flag" src="flags/us.svg" alt="" width="20" height="15"><span class="sr">Language</span><span class="lname" id="lang-name">English</span><svg class="ic" style="width:1rem;height:1rem" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <ul class="lang-list" id="lang-list">
-          <li><a href="?lang=en" data-lang="en" lang="en" hreflang="en" aria-current="true"><img class="flag" src="flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span></a></li>
-          <li><a href="?lang=el" data-lang="el" lang="el" hreflang="el"><img class="flag" src="flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span></a></li>
-          <li><a href="?lang=es" data-lang="es" lang="es" hreflang="es"><img class="flag" src="flags/es.svg" alt="" width="20" height="15" loading="lazy"><span>Español</span></a></li>
-          <li><a href="?lang=pt-BR" data-lang="pt-BR" lang="pt-BR" hreflang="pt-BR"><img class="flag" src="flags/br.svg" alt="" width="20" height="15" loading="lazy"><span>Português (Brasil)</span></a></li>
-          <li><a href="?lang=fr" data-lang="fr" lang="fr" hreflang="fr"><img class="flag" src="flags/fr.svg" alt="" width="20" height="15" loading="lazy"><span>Français</span></a></li>
-          <li><a href="?lang=de" data-lang="de" lang="de" hreflang="de"><img class="flag" src="flags/de.svg" alt="" width="20" height="15" loading="lazy"><span>Deutsch</span></a></li>
-          <li><a href="?lang=it" data-lang="it" lang="it" hreflang="it"><img class="flag" src="flags/it.svg" alt="" width="20" height="15" loading="lazy"><span>Italiano</span></a></li>
-          <li><a href="?lang=nl" data-lang="nl" lang="nl" hreflang="nl"><img class="flag" src="flags/nl.svg" alt="" width="20" height="15" loading="lazy"><span>Nederlands</span></a></li>
-          <li><a href="?lang=ru" data-lang="ru" lang="ru" hreflang="ru"><img class="flag" src="flags/ru.svg" alt="" width="20" height="15" loading="lazy"><span>Русский</span></a></li>
-          <li><a href="?lang=ja" data-lang="ja" lang="ja" hreflang="ja"><img class="flag" src="flags/jp.svg" alt="" width="20" height="15" loading="lazy"><span>日本語</span></a></li>
-          <li><a href="?lang=zh-Hans" data-lang="zh-Hans" lang="zh-Hans" hreflang="zh-Hans"><img class="flag" src="flags/cn.svg" alt="" width="20" height="15" loading="lazy"><span>简体中文</span></a></li>
-          <li><a href="?lang=ko" data-lang="ko" lang="ko" hreflang="ko"><img class="flag" src="flags/kr.svg" alt="" width="20" height="15" loading="lazy"><span>한국어</span></a></li>
-          <li><a href="?lang=tr" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
-          <li><a href="?lang=pl" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
-          <li><a href="?lang=id" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
+          <li><a href="./" data-lang="en" lang="en" hreflang="en" aria-current="true"><img class="flag" src="flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span></a></li>
+          <li><a href="el/" data-lang="el" lang="el" hreflang="el"><img class="flag" src="flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span></a></li>
+          <li><a href="es/" data-lang="es" lang="es" hreflang="es"><img class="flag" src="flags/es.svg" alt="" width="20" height="15" loading="lazy"><span>Español</span></a></li>
+          <li><a href="pt-br/" data-lang="pt-BR" lang="pt-BR" hreflang="pt-BR"><img class="flag" src="flags/br.svg" alt="" width="20" height="15" loading="lazy"><span>Português (Brasil)</span></a></li>
+          <li><a href="fr/" data-lang="fr" lang="fr" hreflang="fr"><img class="flag" src="flags/fr.svg" alt="" width="20" height="15" loading="lazy"><span>Français</span></a></li>
+          <li><a href="de/" data-lang="de" lang="de" hreflang="de"><img class="flag" src="flags/de.svg" alt="" width="20" height="15" loading="lazy"><span>Deutsch</span></a></li>
+          <li><a href="it/" data-lang="it" lang="it" hreflang="it"><img class="flag" src="flags/it.svg" alt="" width="20" height="15" loading="lazy"><span>Italiano</span></a></li>
+          <li><a href="nl/" data-lang="nl" lang="nl" hreflang="nl"><img class="flag" src="flags/nl.svg" alt="" width="20" height="15" loading="lazy"><span>Nederlands</span></a></li>
+          <li><a href="ru/" data-lang="ru" lang="ru" hreflang="ru"><img class="flag" src="flags/ru.svg" alt="" width="20" height="15" loading="lazy"><span>Русский</span></a></li>
+          <li><a href="ja/" data-lang="ja" lang="ja" hreflang="ja"><img class="flag" src="flags/jp.svg" alt="" width="20" height="15" loading="lazy"><span>日本語</span></a></li>
+          <li><a href="zh-hans/" data-lang="zh-Hans" lang="zh-Hans" hreflang="zh-Hans"><img class="flag" src="flags/cn.svg" alt="" width="20" height="15" loading="lazy"><span>简体中文</span></a></li>
+          <li><a href="ko/" data-lang="ko" lang="ko" hreflang="ko"><img class="flag" src="flags/kr.svg" alt="" width="20" height="15" loading="lazy"><span>한국어</span></a></li>
+          <li><a href="tr/" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
+          <li><a href="pl/" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
+          <li><a href="id/" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
           <li class="lcredit"><a href="flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></li>
       </ul>
     </details>
-    <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.download">Download</span></a>
+    <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Download</span></a>
   </div>
 </header>
-<div class="mt" id="mt" hidden role="note"><div class="wrap"><span data-i18n="mt.note">This page is a machine translation.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" data-i18n="mt.link">Improve it</a></div></div>
+<div class="mt" id="mt" hidden role="note"><div class="wrap"><span>This page is a machine translation.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md">Improve it</a></div></div>
 
 <main id="main">
 <div id="top"></div>
 <section class="hero" aria-labelledby="h-hero">
   <canvas id="rain" aria-hidden="true"></canvas>
   <div class="wrap">
-    <h1 id="h-hero" data-i18n="hero.h1">Your conversations are stuck on one PC.</h1>
-    <p class="lead strong" data-i18n="hero.l1">Claude Code in Claude Desktop keeps each conversation on the computer where it started. You cannot see it from another computer, laptop, tablet or phone. Synedria moves it, with its whole history, to another PC or to a Mac that stays on.</p>
-    <p class="lead" data-i18n="hero.l2">Then you continue from any computer or from your phone, through Claude&#x27;s Remote Control.</p>
+    <h1 id="h-hero">Are your conversations stuck on one PC?</h1>
+    <p class="lead strong">Claude Code in Claude Desktop keeps each conversation on the computer where it started. You cannot see it from another computer, laptop, tablet or phone. Synedria moves it, with its whole history, to another PC or to a Mac that stays on.</p>
+    <p class="lead">Then you continue from any computer or from your phone, through Claude&#x27;s Remote Control.</p>
     <div class="cta">
       <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-        <span><span data-i18n="hero.download">Download for Windows</span><small data-i18n="hero.free">Free · MIT · version 0.9.0 preview</small></span>
+        <span><span>Download for Windows</span><small>Free · MIT · version 0.9.0 preview</small></span>
       </a>
-      <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span data-i18n="hero.github">View on GitHub</span></a>
-      <a class="ghost" href="presentation/"><svg class="ic" aria-hidden="true"><use href="#i-slides"/></svg><span data-i18n="hero.slides">App presentation</span></a>
+      <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span>View on GitHub</span></a>
+      <a class="ghost" href="presentation/"><svg class="ic" aria-hidden="true"><use href="#i-slides"/></svg><span>App presentation</span></a>
     </div>
-    <div class="term" role="img" aria-label="Example output of a transfer to a server (program output, in English)" data-i18n-attr="aria-label:term.label" translate="no">
-      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em data-i18n="term.example" style="font-style:normal">example</em></span></div>
+    <div class="term" role="img" aria-label="Example output of a transfer to a server (program output, in English)" translate="no">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em style="font-style:normal">example</em></span></div>
       <div class="term-body" id="term" aria-hidden="true" lang="en">
         <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
@@ -525,20 +585,20 @@ ul.langs a .ic { display: none; }
         <div class="tl done"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
       </div>
     </div>
-    <p class="hook"><a href="#proof"><span data-i18n="hero.hook">Did it work on a real office PC?</span></a></p>
+    <p class="hook"><a href="#proof"><span>Did it work on a real office PC?</span></a></p>
   </div>
-  <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="Turn the background animation on or off" data-i18n-attr="aria-label:bg.toggle;title:bg.toggle" title="Turn the background animation on or off"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
+  <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="Turn the background animation on or off" title="Turn the background animation on or off"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
 </section>
 
 <section class="blk" id="proof" aria-labelledby="h-proof"><div class="wrap split">
-  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg><span data-i18n="nav.how">How it works</span></div>
-  <h2 id="h-proof" data-i18n="move.h2">From every computer to one Mac mini.</h2>
-  <p class="t" data-i18n="move.p1">Synedria takes the conversations from each of your computers and moves them, with their whole history, to one Mac mini that stays on.</p>
-  <p data-i18n="move.p2">Then all your computers, your tablet and your phone work on the Mac mini, through Claude&#x27;s Remote Control. No computer needs its own copy any more.</p>
-  <p class="mv-tested"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="move.tested">Tested on a real office PC: 104 conversations moved.</span></p>
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg><span>How it works</span></div>
+  <h2 id="h-proof">From every computer to one Mac mini.</h2>
+  <p class="t">Synedria takes the conversations from each of your computers and moves them, with their whole history, to one Mac mini that stays on.</p>
+  <p>Then all your computers, your tablet and your phone work on the Mac mini, through Claude&#x27;s Remote Control. No computer needs its own copy any more.</p>
+  <p class="mv-tested"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Tested on a real office PC: 104 conversations moved.</span></p>
   <!-- mv-fig:start -->
   <figure class="art mv-dia" id="mv">
-    <p class="sr" data-i18n="move.alt">Diagram in two steps. 1, move: the office PC, a laptop and the home PC each have their own conversations, locked to that computer. They send them into one Mac mini, which fills up. 2, work from anywhere: the conversations stay on the Mac mini. The same computers, a tablet and a phone show the same conversation and send what you type back to the Mac mini, through Remote Control. At the end, more devices join at the same time.</p>
+    <p class="sr">Diagram in two steps. 1, move: the office PC, a laptop and the home PC each have their own conversations, locked to that computer. They send them into one Mac mini, which fills up. 2, work from anywhere: the conversations stay on the Mac mini. The same computers, a tablet and a phone show the same conversation and send what you type back to the Mac mini, through Remote Control. At the end, more devices join at the same time.</p>
     <div class="mv-flow" aria-hidden="true">
       <svg viewBox="0 0 420 356" focusable="false">
           <circle cx="210" cy="270" r="120" fill="url(#mv-g-glow)" class="mv-ph2"/>
@@ -629,118 +689,118 @@ ul.langs a .ic { display: none; }
             <g transform="translate(274.0 286.0)"><circle class="mv-dot" r="3.2" fill="#41d98b" style="--bx:60.0px;--by:-0.0px;--t:.3;animation-delay:-0.9s"/></g>
           </g>
         </svg>
-      <div class="mv-lab mv-l3"><span data-i18n="move.office">Office PC</span><span data-i18n="move.laptop">Laptop</span><span data-i18n="move.home">Home PC</span></div>
-      <div class="mv-lab mv-lhub"><span class="mv-dim" data-i18n="move.tablet">Tablet</span><span class="mv-hub" translate="no">Mac mini</span><span class="mv-dim" data-i18n="move.phone">Phone</span></div>
+      <div class="mv-lab mv-l3"><span>Office PC</span><span>Laptop</span><span>Home PC</span></div>
+      <div class="mv-lab mv-lhub"><span class="mv-dim">Tablet</span><span class="mv-hub" translate="no">Mac mini</span><span class="mv-dim">Phone</span></div>
     </div>
     <div class="mv-capstack" aria-hidden="true">
-      <span class="mv-cap mv-k1"><span data-i18n="move.c1">Conversations are moved to the Mac mini</span></span>
-      <span class="mv-cap mv-k2"><span data-i18n="move.c2">All conversations on the Mac mini</span></span>
-      <span class="mv-cap mv-k3"><span data-i18n="move.c3">Work from any device, through Remote Control</span></span>
-      <span class="mv-cap mv-k4">+ <span data-i18n="move.c4">more devices at the same time</span></span>
+      <span class="mv-cap mv-k1"><span>Conversations are moved to the Mac mini</span></span>
+      <span class="mv-cap mv-k2"><span>All conversations on the Mac mini</span></span>
+      <span class="mv-cap mv-k3"><span>Work from any device, through Remote Control</span></span>
+      <span class="mv-cap mv-k4">+ <span>more devices at the same time</span></span>
     </div>
     <ol class="mv-caplist" aria-hidden="true">
-      <li data-i18n="move.c1">Conversations are moved to the Mac mini</li>
-      <li data-i18n="move.c2">All conversations on the Mac mini</li>
-      <li data-i18n="move.c3">Work from any device, through Remote Control</li>
-      <li data-i18n="move.c4">more devices at the same time</li>
+      <li>Conversations are moved to the Mac mini</li>
+      <li>All conversations on the Mac mini</li>
+      <li>Work from any device, through Remote Control</li>
+      <li>more devices at the same time</li>
     </ol>
     <div class="mv-foot">
       <div class="mv-dashes" aria-hidden="true"><i class="mv-d1"></i><i class="mv-d2"></i><i class="mv-d3"></i><i class="mv-d4"></i></div>
-      <button type="button" class="mv-btn" id="mv-btn" hidden aria-pressed="true" aria-label="Turn the animation of the diagram on or off" title="Turn the animation of the diagram on or off" data-i18n-attr="aria-label:move.toggle;title:move.toggle"><svg class="ic i-on" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button type="button" class="mv-btn" id="mv-btn" hidden aria-pressed="true" aria-label="Turn the animation of the diagram on or off" title="Turn the animation of the diagram on or off"><svg class="ic i-on" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-play"/></svg></button>
     </div>
   </figure>
   <!-- mv-fig:end -->
-  <p class="hook"><a href="#safe"><span data-i18n="proof.p2">A move like that needs care. Here is what it does first.</span></a></p>
+  <p class="hook"><a href="#safe"><span>A move like that needs care. Here is what it does first.</span></a></p>
 </div></section>
 
 <section class="blk alt" id="safe" aria-labelledby="h-safe"><div class="wrap split">
-  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="nav.safety">Safety</span></div>
-  <h2 id="h-safe" data-i18n="safe.h2">It tests first. It never deletes a conversation.</h2>
-  <p class="t" data-i18n="safe.p1">Test import first, and you read the report. Every file is checked with SHA-256. A backup is saved before every change. It never deletes conversations. The originals stay on your PC.</p>
-  <p data-i18n-html="safe.p2">Work that exists only on your PC goes to GitHub first, to <code>transfer/...</code> branches, never to <code>main</code>.</p>
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>Safety</span></div>
+  <h2 id="h-safe">It tests first. It never deletes a conversation.</h2>
+  <p class="t">Test import first, and you read the report. Every file is checked with SHA-256. A backup is saved before every change. It never deletes conversations. The originals stay on your PC.</p>
+  <p>Work that exists only on your PC goes to GitHub first, to <code>transfer/...</code> branches, never to <code>main</code>.</p>
   <div class="art">
     <ul class="checks">
-      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="safe.c1">Test import first</span></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="safe.c2">SHA-256 check on every file</span></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="safe.c3">Backup before every change</span></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="safe.c4">Never deletes conversations</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Test import first</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>SHA-256 check on every file</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Backup before every change</span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Never deletes conversations</span></li>
     </ul>
-    <div class="branch" tabindex="0"><span data-i18n="safe.b1">work only on the PC</span> &rarr; <span class="y">transfer/…</span><br><span class="no">main</span> <span data-i18n="safe.b2">not touched</span></div>
+    <div class="branch" tabindex="0"><span>work only on the PC</span> &rarr; <span class="y">transfer/…</span><br><span class="no">main</span> <span>not touched</span></div>
   </div>
-  <p class="hook"><a href="#pres"><span data-i18n="safe.hook">Safe for one move. What about two machines?</span></a></p>
+  <p class="hook"><a href="#pres"><span>Safe for one move. What about two machines?</span></a></p>
 </div></section>
 
 <section class="blk" id="pres" aria-labelledby="h-pres"><div class="wrap split">
-  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span data-i18n="nav.presence">Presence</span></div>
-  <h2 id="h-pres" data-i18n="pres.h2">Someone is already in this project.</h2>
-  <p class="t" data-i18n="pres.p1">When you open a session, Synedria checks if someone else, or you on another PC, already works in the same project.</p>
-  <p data-i18n="pres.p2">If yes, it writes a warning inside the session. All computers need one shared folder, for example on a cloud drive.</p>
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Presence</span></div>
+  <h2 id="h-pres">Someone is already in this project.</h2>
+  <p class="t">When you open a session, Synedria checks if someone else, or you on another PC, already works in the same project.</p>
+  <p>If yes, it writes a warning inside the session. All computers need one shared folder, for example on a cloud drive.</p>
   <div class="art">
-    <span class="tag" data-i18n="pres.tag">example, the computer name is made up</span>
+    <span class="tag">example, the computer name is made up</span>
     <div class="banner">
       <div class="row" translate="no" lang="en">session start · project: my-app</div>
-      <div class="warn" data-i18n="pres.warn">Synedria: You also have an open session in this project on the computer LAPTOP (last activity 3 minutes ago). Close the session there before you continue here.</div>
+      <div class="warn">Synedria: You also have an open session in this project on the computer LAPTOP (last activity 3 minutes ago). Close the session there before you continue here.</div>
     </div>
   </div>
-  <p class="hook"><a href="#srv"><span data-i18n="pres.hook">And where should the conversations live?</span></a></p>
+  <p class="hook"><a href="#srv"><span>And where should the conversations live?</span></a></p>
 </div></section>
 
 <section class="blk alt" id="srv" aria-labelledby="h-srv"><div class="wrap split">
   <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><span>Mac mini</span></div>
-  <h2 id="h-srv" data-i18n="srv.h2">A Mac mini that never sleeps.</h2>
-  <p class="t" data-i18n="srv.p1">The guide shows how to run a Mac mini as a 24/7 server for your conversations.</p>
-  <p data-i18n="srv.p2">The guide lists what we tested, an Apple Silicon Mac mini with 24 GB, and the problems we found.</p>
+  <h2 id="h-srv">A Mac mini that never sleeps.</h2>
+  <p class="t">The guide shows how to run a Mac mini as a 24/7 server for your conversations.</p>
+  <p>The guide lists what we tested, an Apple Silicon Mac mini with 24 GB, and the problems we found.</p>
   <ul class="art chips">
-    <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><span data-i18n="mac.1">UPS and power cuts</span></li>
-    <li><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg><span data-i18n="mac.2">Automatic restart</span></li>
-    <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><span data-i18n="mac.3">Nightly backup</span></li>
-    <li><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span data-i18n="mac.4">Phone alerts</span></li>
-    <li><svg class="ic" aria-hidden="true"><use href="#i-network"/></svg><span data-i18n="mac.5">Remote access (Tailscale)</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><span>UPS and power cuts</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg><span>Automatic restart</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><span>Nightly backup</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span>Phone alerts</span></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-network"/></svg><span>Remote access (Tailscale)</span></li>
   </ul>
-  <a class="link" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md"><span data-i18n="mac.link">Read the Mac server guide</span><svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
-  <p data-i18n="mac.note" style="margin-top:.5rem;font-size:.9rem">The guide is in English.</p>
+  <a class="link" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md"><span>Read the Mac server guide</span><svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a>
+  <p style="margin-top:.5rem;font-size:.9rem">The guide is in English.</p>
   <div class="buy">
-    <h3 data-i18n="buy.h3">What you need for the server</h3>
+    <h3>What you need for the server</h3>
     <ul>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><div><strong data-i18n="buy.1t">Mac mini, Apple Silicon, 24 GB</strong><span data-i18n="buy.1d">About 0.3 GB per open conversation, so 24 GB holds up to 32. It draws about 26 W and runs without a screen.</span></div></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><div><strong data-i18n="buy.2t">UPS with a USB port</strong><span data-i18n="buy.2d">The USB cable tells the Mac it runs on battery, so it shuts down in order. Put the router on the UPS too.</span></div></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><div><strong data-i18n="buy.3t">External disk for Time Machine</strong><span data-i18n="buy.3d">A local copy every hour.</span></div></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><div><strong data-i18n="buy.4t">Cloud drive</strong><span data-i18n="buy.4d">An encrypted copy every night, away from the office. It also holds the shared folder that Presence uses.</span></div></li>
-      <li><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><div><strong data-i18n="buy.5t">Smart plug (optional)</strong><span data-i18n="buy.5d">A power button you press from your phone.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><div><strong>Mac mini, Apple Silicon, 24 GB</strong><span>About 0.3 GB per open conversation, so 24 GB holds up to 32. It draws about 26 W and runs without a screen.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-ups"/></svg><div><strong>UPS with a USB port</strong><span>The USB cable tells the Mac it runs on battery, so it shuts down in order. Put the router on the UPS too.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><div><strong>External disk for Time Machine</strong><span>A local copy every hour.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><div><strong>Cloud drive</strong><span>An encrypted copy every night, away from the office. It also holds the shared folder that Presence uses.</span></div></li>
+      <li><svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg><div><strong>Smart plug (optional)</strong><span>A power button you press from your phone.</span></div></li>
     </ul>
-    <p class="buy-note" data-i18n="buy.note">This is what we use and measured. Other Mac models are not tested yet.</p>
+    <p class="buy-note">This is what we use and measured. Other Mac models are not tested yet.</p>
   </div>
-  <p class="hook"><a href="#about"><span data-i18n="srv.hook">Who built this?</span></a></p>
+  <p class="hook"><a href="#about"><span>Who built this?</span></a></p>
 </div></section>
 
 <section class="blk" id="about" aria-labelledby="h-about"><div class="wrap">
-  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span data-i18n="about.kick">Who made it</span></div>
-  <h2 id="h-about" data-i18n="about.h2">Built by a civil engineer, with Claude.</h2>
-  <p class="quote" data-i18n="about.q">I am not a programmer. I built Synedria because I needed it.</p>
-  <p data-i18n="about.p">It is a preview. It reads Claude files whose format is not published, so a Claude update can break it, and then it needs a fix. Free, MIT, 15 languages.</p>
-  <p class="hook"><a href="#download"><span data-i18n="about.hook">If a preview is fine for you, the button is below.</span></a></p>
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Who made it</span></div>
+  <h2 id="h-about">Built by a civil engineer, with Claude.</h2>
+  <p class="quote">I am not a programmer. I built Synedria because I needed it.</p>
+  <p>It is a preview. It reads Claude files whose format is not published, so a Claude update can break it, and then it needs a fix. Free, MIT, 15 languages.</p>
+  <p class="hook"><a href="#download"><span>If a preview is fine for you, the button is below.</span></a></p>
 </div></section>
 
 <section class="blk alt final" id="download" aria-labelledby="h-get"><div class="wrap">
-  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.download">Download</span></div>
-  <h2 id="h-get" data-i18n="get.h2">Move your first conversation today.</h2>
-  <p class="t" data-i18n="get.p1">Windows 10 or 11. Free, MIT license.</p>
-  <p data-i18n="get.p2">The first time, Windows shows a warning, because there is no paid signing certificate. Four steps, once.</p>
-  <p data-i18n="get.mac">The app runs on Windows. A Mac works as the server that receives your conversations. A Mac app does not exist yet. It is the main goal of version 1.0.</p>
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Download</span></div>
+  <h2 id="h-get">Move your first conversation today.</h2>
+  <p class="t">Windows 10 or 11. Free, MIT license.</p>
+  <p>The first time, Windows shows a warning, because there is no paid signing certificate. Four steps, once.</p>
+  <p>The app runs on Windows. A Mac works as the server that receives your conversations. A Mac app does not exist yet. It is the main goal of version 1.0.</p>
   <div class="cta">
     <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">
       <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-      <span><span data-i18n="hero.download">Download for Windows</span><small data-i18n="hero.version">Version 0.9.0 preview · ZIP + SHA-256</small></span>
+      <span><span>Download for Windows</span><small>Version 0.9.0 preview · ZIP + SHA-256</small></span>
     </a>
   </div>
-  <div class="cmd"><code id="c-git">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" data-copy="c-git" aria-label="Copy the command" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">Copy</span></button></div>
+  <div class="cmd"><code id="c-git">git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria</code><button type="button" class="copy" data-copy="c-git" aria-label="Copy the command"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
   <div class="how" id="how">
-    <h3 class="how-t" data-i18n="get.how">How do I install it (4 steps)</h3>
+    <h3 class="how-t">How do I install it (4 steps)</h3>
     <ol class="steps">
-      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p data-i18n-html="howopen.1">Download <code>synedria-0.9.0.zip</code> and <code>SHA256SUMS.txt</code>. In PowerShell, run <code>Get-FileHash</code> (below). The result must match the line of the ZIP in <code>SHA256SUMS.txt</code>.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="Copy the command" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">Copy</span></button></div></div></li>
-      <li><span class="n" aria-hidden="true">2</span><div class="st"><p data-i18n-html="howopen.2">Right-click the ZIP > <strong>Properties</strong>. On the <strong>General</strong> tab, select <strong>Unblock</strong> and click <strong>OK</strong>.</p></div></li>
-      <li><span class="n" aria-hidden="true">3</span><div class="st"><p data-i18n-html="howopen.3">Right-click the ZIP > <strong>Extract All...</strong> and choose <code>C:\dev</code>. Double-click <code>C:\dev\synedria\Synedria.cmd</code>.</p></div></li>
-      <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p data-i18n-html="howopen.4">If Windows shows "Windows protected your PC", click <strong>More info</strong> > <strong>Run anyway</strong>.</p></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p>Download <code>synedria-0.9.0.zip</code> and <code>SHA256SUMS.txt</code>. In PowerShell, run <code>Get-FileHash</code> (below). The result must match the line of the ZIP in <code>SHA256SUMS.txt</code>.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.0.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="Copy the command"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div></div></li>
+      <li><span class="n" aria-hidden="true">2</span><div class="st"><p>Right-click the ZIP > <strong>Properties</strong>. On the <strong>General</strong> tab, select <strong>Unblock</strong> and click <strong>OK</strong>.</p></div></li>
+      <li><span class="n" aria-hidden="true">3</span><div class="st"><p>Right-click the ZIP > <strong>Extract All...</strong> and choose <code>C:\dev</code>. Double-click <code>C:\dev\synedria\Synedria.cmd</code>.</p></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p>If Windows shows "Windows protected your PC", click <strong>More info</strong> > <strong>Run anyway</strong>.</p></div></li>
     </ol>
   </div>
 </div></section>
@@ -752,7 +812,7 @@ ul.langs a .ic { display: none; }
     <div class="fgrid">
       <div class="fbrand">
         <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
-        <p class="ftag"><span class="t1" data-i18n="tag.1">Sessions in sync.</span><span class="t2" data-i18n="tag.2">Work in synergy.</span></p>
+        <p class="ftag"><span class="t1">Sessions in sync.</span><span class="t2">Work in synergy.</span></p>
       </div>
       <nav class="fcol" aria-label="Project" translate="no">
         <h3>Project</h3>
@@ -775,7 +835,7 @@ ul.langs a .ic { display: none; }
         <ul>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">Issues</a></li>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" translate="yes" data-i18n="langs.improve">Improve a translation</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" translate="yes">Improve a translation</a></li>
         </ul>
       </nav>
       <nav class="fcol" aria-label="Source" translate="no">
@@ -791,30 +851,30 @@ ul.langs a .ic { display: none; }
     <div class="fbot">
       <div class="fsmall">
         <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
-        <p data-i18n="footer.indep">Independent program, not made by or affiliated with Anthropic.</p>
-        <p class="fpriv"><span data-i18n="footer.privacy">This page has no cookies, no trackers and no external requests. It saves only your language in your browser.</span></p>
+        <p>Independent program, not made by or affiliated with Anthropic.</p>
+        <p class="fpriv"><span>This page has no cookies, no trackers and no external requests. It saves only your language in your browser.</span></p>
       </div>
       <!-- flang:start -->
       <details class="flang">
-        <summary><img class="flag" id="flang-flag" src="flags/us.svg" alt="" width="20" height="15"><span data-i18n="lang.label">Language</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <summary><img class="flag" id="flang-flag" src="flags/us.svg" alt="" width="20" height="15"><span>Language</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <ul class="langs" id="lang-grid">
-      <li><a class="human" href="?lang=en" data-lang="en" lang="en" hreflang="en" aria-current="true"><img class="flag" src="flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
-      <li><a class="human" href="?lang=el" data-lang="el" lang="el" hreflang="el"><img class="flag" src="flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
-      <li><a href="?lang=es" data-lang="es" lang="es" hreflang="es"><img class="flag" src="flags/es.svg" alt="" width="20" height="15" loading="lazy"><span>Español</span></a></li>
-      <li><a href="?lang=pt-BR" data-lang="pt-BR" lang="pt-BR" hreflang="pt-BR"><img class="flag" src="flags/br.svg" alt="" width="20" height="15" loading="lazy"><span>Português (Brasil)</span></a></li>
-      <li><a href="?lang=fr" data-lang="fr" lang="fr" hreflang="fr"><img class="flag" src="flags/fr.svg" alt="" width="20" height="15" loading="lazy"><span>Français</span></a></li>
-      <li><a href="?lang=de" data-lang="de" lang="de" hreflang="de"><img class="flag" src="flags/de.svg" alt="" width="20" height="15" loading="lazy"><span>Deutsch</span></a></li>
-      <li><a href="?lang=it" data-lang="it" lang="it" hreflang="it"><img class="flag" src="flags/it.svg" alt="" width="20" height="15" loading="lazy"><span>Italiano</span></a></li>
-      <li><a href="?lang=nl" data-lang="nl" lang="nl" hreflang="nl"><img class="flag" src="flags/nl.svg" alt="" width="20" height="15" loading="lazy"><span>Nederlands</span></a></li>
-      <li><a href="?lang=ru" data-lang="ru" lang="ru" hreflang="ru"><img class="flag" src="flags/ru.svg" alt="" width="20" height="15" loading="lazy"><span>Русский</span></a></li>
-      <li><a href="?lang=ja" data-lang="ja" lang="ja" hreflang="ja"><img class="flag" src="flags/jp.svg" alt="" width="20" height="15" loading="lazy"><span>日本語</span></a></li>
-      <li><a href="?lang=zh-Hans" data-lang="zh-Hans" lang="zh-Hans" hreflang="zh-Hans"><img class="flag" src="flags/cn.svg" alt="" width="20" height="15" loading="lazy"><span>简体中文</span></a></li>
-      <li><a href="?lang=ko" data-lang="ko" lang="ko" hreflang="ko"><img class="flag" src="flags/kr.svg" alt="" width="20" height="15" loading="lazy"><span>한국어</span></a></li>
-      <li><a href="?lang=tr" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
-      <li><a href="?lang=pl" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
-      <li><a href="?lang=id" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
+      <li><a class="human" href="./" data-lang="en" lang="en" hreflang="en" aria-current="true"><img class="flag" src="flags/us.svg" alt="" width="20" height="15" loading="lazy"><span>English</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
+      <li><a class="human" href="el/" data-lang="el" lang="el" hreflang="el"><img class="flag" src="flags/gr.svg" alt="" width="20" height="15" loading="lazy"><span>Ελληνικά</span><svg class="ic" style="width:1rem;height:1rem;margin-left:auto;color:var(--green-t)" aria-hidden="true"><use href="#i-check"/></svg></a></li>
+      <li><a href="es/" data-lang="es" lang="es" hreflang="es"><img class="flag" src="flags/es.svg" alt="" width="20" height="15" loading="lazy"><span>Español</span></a></li>
+      <li><a href="pt-br/" data-lang="pt-BR" lang="pt-BR" hreflang="pt-BR"><img class="flag" src="flags/br.svg" alt="" width="20" height="15" loading="lazy"><span>Português (Brasil)</span></a></li>
+      <li><a href="fr/" data-lang="fr" lang="fr" hreflang="fr"><img class="flag" src="flags/fr.svg" alt="" width="20" height="15" loading="lazy"><span>Français</span></a></li>
+      <li><a href="de/" data-lang="de" lang="de" hreflang="de"><img class="flag" src="flags/de.svg" alt="" width="20" height="15" loading="lazy"><span>Deutsch</span></a></li>
+      <li><a href="it/" data-lang="it" lang="it" hreflang="it"><img class="flag" src="flags/it.svg" alt="" width="20" height="15" loading="lazy"><span>Italiano</span></a></li>
+      <li><a href="nl/" data-lang="nl" lang="nl" hreflang="nl"><img class="flag" src="flags/nl.svg" alt="" width="20" height="15" loading="lazy"><span>Nederlands</span></a></li>
+      <li><a href="ru/" data-lang="ru" lang="ru" hreflang="ru"><img class="flag" src="flags/ru.svg" alt="" width="20" height="15" loading="lazy"><span>Русский</span></a></li>
+      <li><a href="ja/" data-lang="ja" lang="ja" hreflang="ja"><img class="flag" src="flags/jp.svg" alt="" width="20" height="15" loading="lazy"><span>日本語</span></a></li>
+      <li><a href="zh-hans/" data-lang="zh-Hans" lang="zh-Hans" hreflang="zh-Hans"><img class="flag" src="flags/cn.svg" alt="" width="20" height="15" loading="lazy"><span>简体中文</span></a></li>
+      <li><a href="ko/" data-lang="ko" lang="ko" hreflang="ko"><img class="flag" src="flags/kr.svg" alt="" width="20" height="15" loading="lazy"><span>한국어</span></a></li>
+      <li><a href="tr/" data-lang="tr" lang="tr" hreflang="tr"><img class="flag" src="flags/tr.svg" alt="" width="20" height="15" loading="lazy"><span>Türkçe</span></a></li>
+      <li><a href="pl/" data-lang="pl" lang="pl" hreflang="pl"><img class="flag" src="flags/pl.svg" alt="" width="20" height="15" loading="lazy"><span>Polski</span></a></li>
+      <li><a href="id/" data-lang="id" lang="id" hreflang="id"><img class="flag" src="flags/id.svg" alt="" width="20" height="15" loading="lazy"><span>Bahasa Indonesia</span></a></li>
         </ul>
-        <p class="note" data-i18n="footer.langs">English and Greek are reviewed by a person. The other 13 languages are machine translated.</p>
+        <p class="note">English and Greek are reviewed by a person. The other 13 languages are machine translated.</p>
         <p class="lcredit"><a href="flags/LICENSE" target="_blank" rel="noopener" translate="no">flag-icons (MIT)</a></p>
       </details>
       <!-- flang:end -->
@@ -825,37 +885,11 @@ ul.langs a .ic { display: none; }
 </footer>
 <!-- footer:end -->
 <div class="sr" id="live" aria-live="polite"></div>
-<span id="copied-msg" hidden data-i18n="copy.done">Copied</span>
+<span id="copied-msg" hidden>Copied</span>
 
 <script>
 (function () {
   "use strict";
-  var SUPPORTED = ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"];
-  var FLAGS = { en: "us", el: "gr", es: "es", "pt-BR": "br", fr: "fr", de: "de", it: "it", nl: "nl", ru: "ru", ja: "jp", "zh-Hans": "cn", ko: "kr", tr: "tr", pl: "pl", id: "id" };
-  var NAMES = { en: "English", el: "Ελληνικά", es: "Español", "pt-BR": "Português (Brasil)", fr: "Français", de: "Deutsch", it: "Italiano", nl: "Nederlands", ru: "Русский", ja: "日本語", "zh-Hans": "简体中文", ko: "한국어", tr: "Türkçe", pl: "Polski", id: "Bahasa Indonesia" };
-  var root = document.documentElement;
-
-  /*DETECT-START*/
-  function pickLang(list, supported) {
-    var map = {}, i, alias = { pt: "pt-BR", zh: "zh-Hans", "in": "id" };
-    for (i = 0; i < supported.length; i++) map[supported[i].toLowerCase()] = supported[i];
-    for (i = 0; i < (list ? list.length : 0); i++) {
-      var raw = String(list[i] || "").replace(/_/g, "-").toLowerCase();
-      if (!raw) continue;
-      if (map[raw]) return map[raw];
-      var base = raw.split("-")[0];
-      if (alias[base]) return alias[base];
-      if (map[base]) return map[base];
-    }
-    return "en";
-  }
-  function exactLang(code, supported) {
-    var c = String(code || "").replace(/_/g, "-").toLowerCase();
-    for (var i = 0; i < supported.length; i++) if (supported[i].toLowerCase() === c) return supported[i];
-    return null;
-  }
-  /*DETECT-END*/
-
   /* background: falling code, only in the hero, faint. Stops when the hero is off screen or the tab is hidden. */
   var reduced = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var rain = (function () {
@@ -919,15 +953,6 @@ ul.langs a .ic { display: none; }
   })();
   /* mv-js:end */
 
-  /* translatable nodes: remember the English text that is in the HTML */
-  var items = [];
-  [].forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { items.push({ el: el, k: el.getAttribute("data-i18n"), type: "text", en: el.textContent }); });
-  [].forEach.call(document.querySelectorAll("[data-i18n-html]"), function (el) { items.push({ el: el, k: el.getAttribute("data-i18n-html"), type: "html", en: el.innerHTML }); });
-  [].forEach.call(document.querySelectorAll("[data-i18n-attr]"), function (el) {
-    el.getAttribute("data-i18n-attr").split(";").forEach(function (p) {
-      var a = p.split(":"); items.push({ el: el, k: a[1], type: "attr", attr: a[0], en: el.getAttribute(a[0]) });
-    });
-  });
   /* header: if the row does not fit (long language names, narrow window), hide the version, then the language name, then the section links */
   var topEl = document.querySelector(".top"), topWrap = topEl.querySelector(".wrap");
   function fitTop() {
@@ -938,53 +963,14 @@ ul.langs a .ic { display: none; }
   var fitTimer = 0;
   window.addEventListener("resize", function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitTop, 100); });
 
-  var cache = {}, seq = 0, current = "en";
-  var mt = document.getElementById("mt"), flagImg = document.getElementById("lang-flag"), nameEl = document.getElementById("lang-name");
-
-  function render(code, d) {
-    items.forEach(function (it) {
-      var v = d && d[it.k] != null ? d[it.k] : it.en;
-      if (it.type === "text") it.el.textContent = v;
-      else if (it.type === "html") it.el.innerHTML = v;
-      else it.el.setAttribute(it.attr, v);
-    });
-    current = code;
-    root.setAttribute("lang", code);
-    flagImg.src = "flags/" + FLAGS[code] + ".svg";
-    var fflag = document.getElementById("flang-flag"); if (fflag) fflag.src = flagImg.src;
-    nameEl.textContent = NAMES[code];
-    nameEl.setAttribute("lang", code);
-    [].forEach.call(document.querySelectorAll("[data-lang]"), function (a) {
-      if (a.getAttribute("data-lang") === code) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
-    });
-    mt.hidden = !(d && d.machineTranslated === true);
-    fitTop();
-  }
-  function setLang(code) {
-    var my = ++seq;
-    if (code === "en") { render("en", null); return; }
-    var p = cache[code] || (cache[code] = fetch("i18n/" + code + ".json").then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); }));
-    p.then(function (d) { if (my === seq) render(code, d); }, function () { delete cache[code]; if (my === seq) render("en", null); });
-  }
-
-  /* which language on load: ?lang, then saved choice, then the browser, then English */
-  var chosen = null, q = null, saved = null;
-  try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
-  try { saved = localStorage.getItem("synedria-lang"); } catch (e) {}
-  chosen = exactLang(q, SUPPORTED) || exactLang(saved, SUPPORTED) || pickLang(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language], SUPPORTED);
-  setLang(chosen);
-
-  /* menu and language grid */
+  /* language menu and grid are plain links; the choice is remembered only when the person clicks */
   [].forEach.call(document.querySelectorAll("[data-lang]"), function (a) {
-    a.addEventListener("click", function (ev) {
-      ev.preventDefault();
+    function keep() {
       var code = a.getAttribute("data-lang");
-      try { localStorage.setItem("synedria-lang", code); } catch (e) {}
-      try { if (q !== null) history.replaceState(null, "", "?lang=" + code); } catch (e) {}
-      q = q !== null ? code : null;
-      setLang(code);
-      document.getElementById("langmenu").removeAttribute("open");
-    });
+      try { localStorage.setItem("synedria-lang", code); } catch (e) { if (code === "en") a.search = "?lang=en"; }
+    }
+    a.addEventListener("click", keep);
+    a.addEventListener("auxclick", keep); /* middle button: new tab */
   });
   document.addEventListener("click", function (ev) { var m = document.getElementById("langmenu"); if (m.open && !m.contains(ev.target)) m.removeAttribute("open"); });
   document.addEventListener("keydown", function (ev) {
