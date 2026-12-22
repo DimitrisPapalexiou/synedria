@@ -2,7 +2,7 @@ N = {
 "meta.title": "Synedria: Ihre Claude-Code-Unterhaltungen auf einen anderen PC oder einen Mac verschieben",
 "meta.description": "Ihre Claude-Code-Unterhaltungen stecken auf einem PC fest. Synedria verschiebt sie mit ihrem gesamten Verlauf auf einen anderen PC oder auf einen Mac, der eingeschaltet bleibt. Kostenlos und Open Source (MIT) für Windows.",
 "hero.h1": "Ihre Unterhaltungen stecken auf einem PC fest.",
-"hero.l1": "Claude Code in Claude Desktop behält jede Unterhaltung auf dem Computer, auf dem sie begonnen hat. Synedria verschiebt sie mit ihrem gesamten Verlauf auf einen anderen PC oder auf einen Mac, der eingeschaltet bleibt.",
+"hero.l1": "Claude Code in Claude Desktop behält jede Unterhaltung auf dem Computer, auf dem sie begonnen hat. Auf einem anderen Computer, Laptop, Tablet oder Smartphone sehen Sie sie nicht. Synedria verschiebt sie mit ihrem gesamten Verlauf auf einen anderen PC oder auf einen Mac, der eingeschaltet bleibt.",
 "hero.l2": "Dann machen Sie auf jedem Computer oder auf Ihrem Smartphone weiter, mit dem Remote Control von Claude.",
 "hero.free": "Kostenlos · MIT · Version 0.9.0 preview",
 "hero.hook": "Hat es auf einem echten Büro-PC funktioniert?",

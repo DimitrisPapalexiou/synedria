@@ -2,7 +2,7 @@ N = {
 "meta.title": "Synedria: move your Claude Code conversations to another PC or a Mac",
 "meta.description": "Your Claude Code conversations are stuck on one PC. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Free and open source (MIT) for Windows.",
 "hero.h1": "Your conversations are stuck on one PC.",
-"hero.l1": "Claude Code in Claude Desktop keeps each conversation on the computer where it started. Synedria moves it, with its whole history, to another PC or to a Mac that stays on.",
+"hero.l1": "Claude Code in Claude Desktop keeps each conversation on the computer where it started. You cannot see it from another computer, laptop, tablet or phone. Synedria moves it, with its whole history, to another PC or to a Mac that stays on.",
 "hero.l2": "Then you continue from any computer or from your phone, through Claude's Remote Control.",
 "hero.free": "Free · MIT · version 0.9.0 preview",
 "hero.hook": "Did it work on a real office PC?",

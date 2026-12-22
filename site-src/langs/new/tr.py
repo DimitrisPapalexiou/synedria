@@ -2,7 +2,7 @@ N = {
 "meta.title": "Synedria: Claude Code konuşmalarınızı başka bir PC'ye veya bir Mac'e taşıyın",
 "meta.description": "Claude Code konuşmalarınız tek bir PC'de takılı kaldı. Synedria onları tüm geçmişleriyle birlikte başka bir PC'ye ya da açık kalan bir Mac'e taşır. Windows için ücretsiz ve açık kaynaklı (MIT).",
 "hero.h1": "Konuşmalarınız tek bir PC'de takılı kaldı.",
-"hero.l1": "Claude Desktop içindeki Claude Code, her konuşmayı başladığı bilgisayarda tutar. Synedria onu tüm geçmişiyle birlikte başka bir PC'ye ya da açık kalan bir Mac'e taşır.",
+"hero.l1": "Claude Desktop içindeki Claude Code, her konuşmayı başladığı bilgisayarda tutar. Başka bir bilgisayardan, dizüstünden, tabletten ya da telefondan onu göremezsiniz. Synedria onu tüm geçmişiyle birlikte başka bir PC'ye ya da açık kalan bir Mac'e taşır.",
 "hero.l2": "Sonra istediğiniz bilgisayardan ya da telefonunuzdan, Claude'un Remote Control özelliğiyle devam edersiniz.",
 "hero.free": "Ücretsiz · MIT · sürüm 0.9.0 preview",
 "hero.hook": "Gerçek bir ofis PC'sinde çalıştı mı?",

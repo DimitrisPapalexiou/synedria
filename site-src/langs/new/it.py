@@ -2,7 +2,7 @@ N = {
 "meta.title": "Synedria: sposta le tue conversazioni di Claude Code su un altro PC o su un Mac",
 "meta.description": "Le tue conversazioni di Claude Code sono bloccate su un PC. Synedria le sposta, con tutta la loro cronologia, su un altro PC o su un Mac che resta acceso. Gratuito e open source (MIT) per Windows.",
 "hero.h1": "Le tue conversazioni sono bloccate su un PC.",
-"hero.l1": "Claude Code in Claude Desktop tiene ogni conversazione sul computer in cui è iniziata. Synedria la sposta, con tutta la sua cronologia, su un altro PC o su un Mac che resta acceso.",
+"hero.l1": "Claude Code in Claude Desktop tiene ogni conversazione sul computer in cui è iniziata. Da un altro computer, portatile, tablet o telefono non la vedi. Synedria la sposta, con tutta la sua cronologia, su un altro PC o su un Mac che resta acceso.",
 "hero.l2": "Poi continui da qualsiasi computer o dal telefono, con il Remote Control di Claude.",
 "hero.free": "Gratis · MIT · versione 0.9.0 preview",
 "hero.hook": "Ha funzionato su un vero PC da ufficio?",

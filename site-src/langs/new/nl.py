@@ -2,7 +2,7 @@ N = {
 "meta.title": "Synedria: verplaats uw Claude Code-gesprekken naar een andere pc of een Mac",
 "meta.description": "Uw Claude Code-gesprekken zitten vast op één pc. Synedria verplaatst ze, met hun hele geschiedenis, naar een andere pc of naar een Mac die aan blijft. Gratis en open source (MIT) voor Windows.",
 "hero.h1": "Uw gesprekken zitten vast op één pc.",
-"hero.l1": "Claude Code in Claude Desktop bewaart elk gesprek op de computer waar het begon. Synedria verplaatst het, met zijn hele geschiedenis, naar een andere pc of naar een Mac die aan blijft.",
+"hero.l1": "Claude Code in Claude Desktop bewaart elk gesprek op de computer waar het begon. Op een andere computer, laptop, tablet of telefoon ziet u het niet. Synedria verplaatst het, met zijn hele geschiedenis, naar een andere pc of naar een Mac die aan blijft.",
 "hero.l2": "Daarna gaat u verder vanaf elke computer of vanaf uw telefoon, met de Remote Control van Claude.",
 "hero.free": "Gratis · MIT · versie 0.9.0 preview",
 "hero.hook": "Werkte het op een echte kantoor-pc?",

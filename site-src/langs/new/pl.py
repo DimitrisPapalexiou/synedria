@@ -2,7 +2,7 @@ N = {
 "meta.title": "Synedria: przenieś konwersacje z Claude Code na inny komputer lub na Maca",
 "meta.description": "Twoje konwersacje z Claude Code utknęły na jednym komputerze. Synedria przenosi je, razem z całą historią, na inny komputer albo na Maca, który zostaje włączony. Bezpłatna i o otwartym kodzie (MIT), dla Windows.",
 "hero.h1": "Twoje konwersacje utknęły na jednym komputerze.",
-"hero.l1": "Claude Code w Claude Desktop trzyma każdą konwersację na komputerze, na którym się zaczęła. Synedria przenosi ją, razem z całą historią, na inny komputer albo na Maca, który zostaje włączony.",
+"hero.l1": "Claude Code w Claude Desktop trzyma każdą konwersację na komputerze, na którym się zaczęła. Na innym komputerze, laptopie, tablecie ani telefonie jej nie widać. Synedria przenosi ją, razem z całą historią, na inny komputer albo na Maca, który zostaje włączony.",
 "hero.l2": "Potem kontynuujesz z dowolnego komputera lub z telefonu, przez Remote Control Claude.",
 "hero.free": "Bezpłatna · MIT · wersja 0.9.0 preview",
 "hero.hook": "Czy zadziałało na prawdziwym komputerze w biurze?",

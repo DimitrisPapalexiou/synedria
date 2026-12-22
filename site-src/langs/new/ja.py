@@ -2,7 +2,7 @@ N = {
 "meta.title": "Synedria: Claude Code の会話を別の PC や Mac に移す",
 "meta.description": "Claude Code の会話は 1 台の PC に閉じ込められています。Synedria は、会話を履歴ごと別の PC や、電源を入れたままにする Mac に移します。無料のオープンソース (MIT)、Windows 用です。",
 "hero.h1": "会話が 1 台の PC に閉じ込められています。",
-"hero.l1": "Claude Desktop の Claude Code は、会話を始めたコンピューターに保存します。Synedria は、会話を履歴ごと別の PC や、電源を入れたままにする Mac に移します。",
+"hero.l1": "Claude Desktop の Claude Code は、会話を始めたコンピューターに保存します。別のコンピューター、ノート PC、タブレット、スマートフォンからは見えません。Synedria は、会話を履歴ごと別の PC や、電源を入れたままにする Mac に移します。",
 "hero.l2": "その後は、どのコンピューターからでも、スマートフォンからでも、Claude の Remote Control を使って続けられます。",
 "hero.free": "無料 · MIT · バージョン 0.9.0 preview",
 "hero.hook": "実際の職場の PC で動きましたか。",
