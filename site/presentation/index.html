@@ -23,7 +23,7 @@
 <!-- seo:end -->
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
-/* Ten slides, one at a time: a title, one sentence, one drawing. Same colours and drawings as the site. System fonts only, no external files.
+/* Eleven slides, one at a time: a title, one sentence, one drawing. Same colours and drawings as the site. System fonts only, no external files.
    A slide changes only when the person changes it. The whole page scales with the window through the font size of <html>. */
 :root {
   --bg: #0b0f14; --bg2: #10161d; --line: #1f2933; --text: #e6edf3; --mute: #a3afbc;
@@ -87,7 +87,7 @@ h1 { font-size: clamp(2.1rem, 1.1rem + 3vw, 3.6rem); }
 html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .ln { white-space: pre-line; }
 .say { font-size: clamp(1.1rem, 1rem + .4vw, 1.35rem); line-height: 1.5; color: var(--mute); max-width: 36ch; margin: 1.2rem 0 0; text-wrap: pretty; }
-.wide .say { max-width: 60ch; margin-top: .8rem; }
+.wide .say { max-width: 76ch; margin-top: .8rem; }
 .fine { font: .85rem/1.5 var(--mono); color: var(--mute); margin: 1.4rem 0 0; }
 .fine b { color: var(--text); font-weight: 600; }
 .art { min-width: 0; }
@@ -314,6 +314,23 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .anim .zip { animation: zip 1.3s ease-in both .3s; }
 @keyframes zip { 0% { opacity: 0; transform: translateY(-86px); } 20% { opacity: 1; } 65% { opacity: 1; transform: translateY(0) scale(1); } 80% { opacity: 1; transform: translateY(0) scale(1.08); } 100% { opacity: 0; transform: translateY(0) scale(.4); } }
 
+/* 11: install in four steps. --s = when the step starts */
+.four { list-style: none; margin: 1.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.four li { background: rgba(7, 10, 14, .72); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem 1.1rem; }
+.four li:nth-child(1) { --s: .1s; } .four li:nth-child(2) { --s: 1.4s; } .four li:nth-child(3) { --s: 2.7s; } .four li:nth-child(4) { --s: 4s; }
+.anim .four li { animation: st-on .3s both var(--s); }
+.four svg { display: block; width: 100%; height: auto; margin-bottom: 1rem; }
+.four svg text { font-family: var(--mono); fill: var(--text); }
+.four h3 { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: 1.12rem; font-weight: 600; line-height: 1.25; }
+.four .no { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 6px; background: var(--green); color: var(--btn-ink); font: 600 .95rem var(--mono); }
+.four p { margin: .6rem 0 0; font-size: .95rem; line-height: 1.5; color: var(--mute); }
+.four p b { color: var(--text); font-weight: 600; }
+.anim .ptr { animation: ptr .5s ease-out both calc(var(--s) + .25s); }
+@keyframes ptr { from { opacity: 0; transform: translate(34px, 30px); } 40% { opacity: 1; } }
+.anim .press { animation: press .35s both calc(var(--s) + .75s); }
+@keyframes press { 0% { fill: #22303f; } 40% { fill: #7dffbd; } }
+.anim .tck { stroke-dasharray: 24; animation: ck-tick .24s ease-out both calc(var(--s) + .75s); }
+
 /* 3: the animated diagram of the site */
 /* mv:start (written in site-src/index.src.html, do not edit here) */
 /* how it works: animated diagram. One 12 s cycle, 4 moments: 0-4 s, 4-6 s, 6-9.5 s, 9.5-12 s. Decorative: the text for screen readers is move.alt.
@@ -428,6 +445,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
   .cols > .art { width: 100%; max-width: 34rem; margin: 0 auto; }
   .logo-big svg { width: 11rem; }
   .slide .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .slide .srv-sc { width: 100%; }
   .dash { display: none; }
   .bar { grid-template-columns: 1fr auto; }
@@ -447,7 +465,9 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
   .keys { display: none; }
   .two { grid-template-columns: minmax(0, 1fr); }
   .draw .cap { font-size: 28px; }
-  .slide:last-child .art { max-width: 15rem; }
+  .pcart { max-width: 15rem !important; }
+  .four { grid-template-columns: minmax(0, 1fr); }
+  .four svg { max-width: 15rem; margin-left: auto; margin-right: auto; }
   .five { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
   .five li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9rem; padding: 0 0 0 .9rem; border-top: 0; border-left: 3px solid #24303c; }
   .five li::before { left: -3px; top: 0; width: 3px; height: 100%; transform-origin: top; }
@@ -937,10 +957,10 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       <a class="dl" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><span data-t="hero.download"></span><small data-t="hero.version"></small></span></a>
       <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span data-t="hero.github"></span></a>
     </div>
-    <a class="how" href="../#how" data-t="get.how"></a>
+    <a class="how" href="#11" data-t="get.how"></a>
     <p class="fine" data-t="footer.indep"></p>
   </div>
-  <div class="art sq">
+  <div class="art sq pcart">
     <svg class="draw" viewBox="-30 0 320 200" aria-hidden="true">
       <use href="#d-office" x="10" y="20" width="240" height="168"/>
       <g class="late" style="--d:1.5s"><rect x="21" y="35" width="166" height="13" fill="#0a1a3c"/><circle cx="29" cy="41.5" r="2" fill="#41d98b"/><rect x="21" y="48" width="166" height="1.6" fill="#1fbf6a"/></g>
@@ -948,6 +968,46 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       <g class="zip"><path d="M86 60h26l10 10v34a3 3 0 0 1-3 3H86a3 3 0 0 1-3-3V63a3 3 0 0 1 3-3Z" fill="#141d27" stroke="#41d98b" stroke-width="2" stroke-linejoin="round"/><path d="M112 60v10h10" fill="none" stroke="#41d98b" stroke-width="2" stroke-linejoin="round"/><text x="102.5" y="95" font-size="13" font-weight="600">ZIP</text></g>
     </svg>
   </div>
+</div></section>
+
+<!-- 11 install -->
+<section class="slide" aria-roledescription="slide"><div class="inner wide">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><span data-t="s11.kick"></span></div>
+  <h2 data-t="s11.h"></h2>
+  <p class="say" data-t="s11.p"></p>
+  <div class="art sq"><ol class="four">
+    <li>
+      <svg viewBox="0 0 200 116" aria-hidden="true"><rect x="6" y="6" width="188" height="104" rx="6" fill="#0d1520" stroke="#c3cdd8" stroke-width="1.8"/><path d="M6 24h188" stroke="#3a4a5c" stroke-width="1.4"/><circle cx="17" cy="15" r="2.6" fill="#7aa2ff"/>
+        <text x="22" y="42" font-size="9">Get-FileHash</text><g fill="#41d98b"><rect class="cka-h" style="--i:0" x="22" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:0.75" x="35" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:1.5" x="48" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:2.25" x="61" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:3" x="74" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:3.75" x="87" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:4.5" x="100" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:5.25" x="113" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:6" x="126" y="48" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:6.75" x="139" y="48" width="9" height="11" rx="2"/></g><text x="22" y="78" font-size="9">SHA256SUMS.txt</text><g fill="#41d98b"><rect class="cka-h" style="--i:0" x="22" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:0.75" x="35" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:1.5" x="48" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:2.25" x="61" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:3" x="74" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:3.75" x="87" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:4.5" x="100" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:5.25" x="113" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:6" x="126" y="84" width="9" height="11" rx="2"/><rect class="cka-h" style="--i:6.75" x="139" y="84" width="9" height="11" rx="2"/></g>
+        <g class="popx" style="--d:calc(var(--s) + .95s)"><rect x="160" y="60" width="24" height="24" rx="5" fill="#0f2a20" stroke="#41d98b" stroke-width="1.8"/><path d="m166 72 4.5 4.5 8-9" fill="none" stroke="#41d98b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+      <h3><span class="no">1</span><span data-t="s11.1"></span></h3><p data-h="s11.1d"></p>
+    </li>
+    <li>
+      <svg viewBox="0 0 200 116" aria-hidden="true"><rect x="36" y="4" width="128" height="108" rx="6" fill="#0d1520" stroke="#c3cdd8" stroke-width="1.8"/><path d="M36 21h128" stroke="#3a4a5c" stroke-width="1.4"/>
+        <path d="M50 30h12l6 6v16H50Z" fill="#141d27" stroke="#41d98b" stroke-width="1.6" stroke-linejoin="round"/><path d="M78 35h66M78 44h44" stroke="#3a4a5c" stroke-width="3" stroke-linecap="round"/><path d="M46 61h108" stroke="#1f2933" stroke-width="1.4"/>
+        <rect x="50" y="68" width="13" height="13" rx="2.5" fill="#0f2a20" stroke="#41d98b" stroke-width="1.6"/><path class="tck" d="m53 74.5 3 3 5-6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="69" y="78" font-size="10">Unblock</text>
+        <rect x="118" y="90" width="36" height="15" rx="3" fill="#22303f" stroke="#7aa2ff" stroke-width="1.2"/><text x="136" y="101" font-size="9" text-anchor="middle">OK</text>
+        <path class="ptr" d="M58 76v15l4-3.6 2.7 6 2.6-1.2-2.6-5.8h5.4z" fill="#fff" stroke="#05080c" stroke-width="1"/></svg>
+      <h3><span class="no">2</span><span data-t="s11.2"></span></h3><p data-h="s11.2d"></p>
+    </li>
+    <li>
+      <svg viewBox="0 0 200 116" aria-hidden="true"><path d="M20 30h26l12 12v38a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V33a3 3 0 0 1 3-3Z" fill="#141d27" stroke="#41d98b" stroke-width="2" stroke-linejoin="round"/><path d="M46 30v12h12" fill="none" stroke="#41d98b" stroke-width="2" stroke-linejoin="round"/><text x="37" y="67" font-size="11" text-anchor="middle" font-weight="600">ZIP</text>
+        <path d="M68 57h30" stroke="#3a4a5c" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+        <path d="M112 30h22l7 8h42a4 4 0 0 1 4 4v38a4 4 0 0 1-4 4h-71a4 4 0 0 1-4-4V34a4 4 0 0 1 4-4Z" fill="#1d3157" stroke="#7aa2ff" stroke-width="2" stroke-linejoin="round"/>
+        <g class="late" style="--d:calc(var(--s) + .9s)" fill="#dbe6ff"><rect x="118" y="50" width="12" height="15" rx="2"/><rect x="135" y="50" width="12" height="15" rx="2"/><rect x="152" y="50" width="12" height="15" rx="2" fill="#41d98b"/></g>
+        <rect class="fly" style="--d:calc(var(--s) + .2s);--x:62px;--y:0px" x="62" y="50" width="11" height="14" rx="2" fill="#dbe6ff"/><rect class="fly" style="--d:calc(var(--s) + .4s);--x:62px;--y:0px" x="62" y="50" width="11" height="14" rx="2" fill="#41d98b"/>
+        <text x="148" y="102" font-size="11" text-anchor="middle">C:\dev\synedria</text></svg>
+      <h3><span class="no">3</span><span data-t="s11.3"></span></h3><p data-h="s11.3d"></p>
+    </li>
+    <li>
+      <svg viewBox="0 0 200 116" aria-hidden="true"><rect x="10" y="8" width="150" height="92" rx="4" fill="#1b4a94" stroke="#7aa2ff" stroke-width="1.6"/><path d="M24 26h84" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M24 42h112M24 52h90" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>
+        <rect class="press" x="62" y="72" width="84" height="18" rx="2" fill="#22303f" stroke="#fff" stroke-width="1.2"/><text x="104" y="84.5" font-size="10" text-anchor="middle">Run anyway</text>
+        <path class="ptr" d="M126 82v15l4-3.6 2.7 6 2.6-1.2-2.6-5.8h5.4z" fill="#fff" stroke="#05080c" stroke-width="1"/>
+        <g class="popx" style="--d:calc(var(--s) + 1.2s)"><rect x="142" y="50" width="54" height="60" rx="5" fill="#0d1520" stroke="#41d98b" stroke-width="1.8"/><svg x="147" y="58" width="44" height="44" viewBox="0 0 64 64"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/></svg></g></svg>
+      <h3><span class="no">4</span><span data-t="s11.4"></span></h3><p data-h="s11.4d"></p>
+    </li>
+  </ol></div>
+  <a class="how" href="../#how" data-t="s11.more"></a>
 </div></section>
 
 </main>
@@ -1049,7 +1109,15 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       "s8.fine": "Synedria reads Claude files whose format is not published. After a Claude update, read the release notes first.",
       "s9.a": "I am not a programmer.", "s9.b": "I built it because I needed it.",
       "s9.who": "Dimitris Papalexiou, civil engineer", "s9.with": "Built with Claude",
-      "s10.p": "Free, open source, for Windows 10 or 11."
+      "s10.p": "Free, open source, for Windows 10 or 11.",
+      "s11.kick": "Install",
+      "s11.h": "Installing takes four steps.",
+      "s11.p": "Only once. Windows shows a warning, because there is no paid signing certificate.",
+      "s11.1": "Check the file", "s11.1d": "Run <b>Get-FileHash</b> on the ZIP. The result must match <b>SHA256SUMS.txt</b>.",
+      "s11.2": "Unblock", "s11.2d": "Right-click the ZIP, <b>Properties</b>, select <b>Unblock</b>, then <b>OK</b>.",
+      "s11.3": "Extract", "s11.3d": "<b>Extract All</b> to C:\\dev. Then double-click <b>Synedria.cmd</b>.",
+      "s11.4": "Run", "s11.4d": "<b>More info</b>, then <b>Run anyway</b>. Keep the black window open.",
+      "s11.more": "The same steps in detail, on the site"
     },
     el: {
       /* site-el:start (texts of the site, build_site.py writes them) */
@@ -1131,7 +1199,15 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       "s8.fine": "Το Synedria διαβάζει αρχεία του Claude που δεν έχουν δημοσιευμένη μορφή. Μετά από ενημέρωση του Claude, διάβασε πρώτα τις σημειώσεις έκδοσης.",
       "s9.a": "Δεν είμαι προγραμματιστής.", "s9.b": "Το έφτιαξα επειδή το χρειαζόμουν.",
       "s9.who": "Δημήτρης Παπαλεξίου, πολιτικός μηχανικός", "s9.with": "Φτιάχτηκε με το Claude",
-      "s10.p": "Δωρεάν, ανοιχτός κώδικας, για Windows 10 ή 11."
+      "s10.p": "Δωρεάν, ανοιχτός κώδικας, για Windows 10 ή 11.",
+      "s11.kick": "Εγκατάσταση",
+      "s11.h": "Η εγκατάσταση έχει τέσσερα βήματα.",
+      "s11.p": "Μία φορά. Τα Windows δείχνουν προειδοποίηση, επειδή δεν υπάρχει πληρωμένο πιστοποιητικό υπογραφής.",
+      "s11.1": "Έλεγχος αρχείου", "s11.1d": "Τρέξε <b>Get-FileHash</b> στο ZIP. Το αποτέλεσμα πρέπει να είναι ίδιο με το <b>SHA256SUMS.txt</b>.",
+      "s11.2": "Άρση αποκλεισμού", "s11.2d": "Δεξί κλικ στο ZIP, <b>Ιδιότητες</b>, <b>Κατάργηση αποκλεισμού (Unblock)</b>, μετά <b>OK</b>.",
+      "s11.3": "Αποσυμπίεση", "s11.3d": "<b>Εξαγωγή όλων (Extract All)</b> στο C:\\dev. Μετά διπλό κλικ στο <b>Synedria.cmd</b>.",
+      "s11.4": "Εκτέλεση", "s11.4d": "<b>Περισσότερες πληροφορίες (More info)</b>, μετά <b>Εκτέλεση οπωσδήποτε (Run anyway)</b>. Κράτα ανοιχτό το μαύρο παράθυρο.",
+      "s11.more": "Τα ίδια βήματα αναλυτικά, στο site"
     }
   };
 
@@ -1209,7 +1285,7 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
       if (on) dash.children[i].setAttribute("aria-current", "true"); else dash.children[i].removeAttribute("aria-current");
     });
     $("count").textContent = (n + 1) + " / " + TOTAL;
-    nextBtn.disabled = n === TOTAL - 1;
+    nextBtn.style.visibility = n === TOTAL - 1 ? "hidden" : ""; /* the last slide has only "Previous" */
     $("s1").classList.remove("enter");
     if (quiet) { playId++; all(".sq", slides[n]).forEach(function (el) { el.classList.remove("anim", "go"); }); }
     else play(slides[n]);
