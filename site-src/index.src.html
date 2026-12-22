@@ -52,7 +52,8 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .rt-line::after { content: ""; position: absolute; left: 0; top: 0; height: 100%; width: var(--x); background: linear-gradient(90deg, var(--blue), var(--green)) 0 0 / var(--w, 100%) 100%; transition: width .35s ease-out; }
 .rt-tok { position: absolute; z-index: 3; left: var(--l, 0px); top: .18rem; width: 1.6rem; height: 1.31rem; margin-left: -.8rem; overflow: visible; pointer-events: none; fill: #3d74ff; fill: color-mix(in srgb, #1fbf6a calc(var(--p) * 100%), #3d74ff); stroke: #0a1a3c; stroke-width: 1.2; transform: translateX(var(--x)); transition: transform .35s ease-out, opacity .25s; }
 .rt-tok .tx { fill: none; stroke: #eaf1ff; stroke-width: 1.5; stroke-linecap: round; }
-.top.home .nav .rt-tok { opacity: 0; transform: translateX(var(--x)) scale(.25); }
+/* at the top of the page the conversation is still inside the PC; it comes out with the first scroll */
+.top.start .rt-tok, .top.home .nav .rt-tok { opacity: 0; transform: translateX(var(--x)) scale(.25); }
 .rt-tok.mrun { display: none; left: 1.1rem; top: auto; bottom: -.42rem; width: 1.35rem; height: 1.1rem; margin: 0; }
 .top.fit3 .rt-tok.mrun { display: block; }
 .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
@@ -603,7 +604,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 <symbol id="i-gh" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
 </svg>
 <a class="skip" href="#main" data-i18n="a11y.skip">{{a11y.skip}}</a>
-<header class="top">
+<header class="top start">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Synedria">
       <svg viewBox="0 0 64 64" role="img" aria-label="{{logo.alt}}" data-i18n-attr="aria-label:logo.alt">
@@ -1110,10 +1111,10 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     var from = blocks.map(function (b) { return b ? b.getBoundingClientRect().top + y - innerHeight * .35 : 0; });
     for (k = 1; k <= last; k++) if (y >= from[k]) i = k;
     var f = i < last ? Math.max(0, Math.min(1, (y - from[i]) / (from[i + 1] - from[i]))) : 0;
-    var c = stops.map(function (a) { return a.offsetLeft + a.offsetWidth / 2; }), x = i < last ? c[i] + (c[i + 1] - c[i]) * f : c[last], p = (i + f) / last, small = !navEl.offsetWidth;
+    var c = stops.map(function (a) { return a.offsetLeft + a.offsetWidth / 2; }), out = y > 8 && !i ? 27 : 0, x = i < last ? c[i] + out + (c[i + 1] - c[i] - out) * f : c[last], p = (i + f) / last, small = !navEl.offsetWidth;
     navEl.style.setProperty("--l", c[0] + "px"); navEl.style.setProperty("--w", c[last] - c[0] + "px");
     topEl.style.setProperty("--p", p.toFixed(4)); topEl.style.setProperty("--x", (small ? p * (innerWidth - 56) : x - c[0]).toFixed(1) + "px");
-    topEl.classList.toggle("home", i === last);
+    topEl.classList.toggle("start", y <= 8); topEl.classList.toggle("home", i === last);
     stops.forEach(function (a, n) { a.classList.toggle("past", n < i); a.classList.toggle("now", n === i); if (n === i && n) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
   }
   function routeSoon() { if (!routeWait) { routeWait = true; requestAnimationFrame(route); } }
