@@ -4,6 +4,7 @@ N = {
 "hero.h1": "Percakapan Anda terkunci di satu PC?",
 "hero.l1": "Claude Code di Claude Desktop menyimpan setiap percakapan di komputer tempat percakapan itu dimulai. Dari komputer, tablet, atau ponsel lain, percakapan itu bisa dilihat lewat Remote Control hanya selama PC tersebut tetap menyala dan tidak tidur. PC itu bisa mati atau macet, dan selama percakapan berjalan di sana, pekerjaan Anda yang lain menjadi lambat.",
 "hero.l2": "Synedria memindahkan percakapan, lengkap dengan seluruh riwayatnya, ke komputer yang berperan sebagai server dan menyala 24 jam: PC lain atau Mac mini. Setelah itu Anda melanjutkan dari komputer mana pun atau dari ponsel, lewat Remote Control milik Claude.",
+"pres.folder": "folder bersama",
 "hero.free": "Gratis · MIT · versi 0.9.1 preview",
 "hero.hook": "Apakah berhasil di PC kantor sungguhan?",
 "term.example": "contoh",

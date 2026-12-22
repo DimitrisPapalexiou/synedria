@@ -4,6 +4,7 @@ N = {
 "hero.h1": "Stecken Ihre Unterhaltungen auf einem PC fest?",
 "hero.l1": "Claude Code in Claude Desktop behält jede Unterhaltung auf dem Computer, auf dem sie begonnen hat. Auf einem anderen Computer, Tablet oder Smartphone sehen Sie sie über Remote Control, nur solange dieser PC eingeschaltet und wach bleibt. Dieser PC kann sich ausschalten oder hängen bleiben, und solange die Unterhaltungen darauf laufen, wird Ihre andere Arbeit langsamer.",
 "hero.l2": "Synedria verschiebt die Unterhaltungen mit ihrem gesamten Verlauf auf einen Computer, der als Server dient und rund um die Uhr eingeschaltet bleibt: einen anderen PC oder einen Mac mini. Dann machen Sie auf jedem Computer oder auf Ihrem Smartphone weiter, mit dem Remote Control von Claude.",
+"pres.folder": "gemeinsamer Ordner",
 "hero.free": "Kostenlos · MIT · Version 0.9.1 preview",
 "hero.hook": "Hat es auf einem echten Büro-PC funktioniert?",
 "term.example": "Beispiel",

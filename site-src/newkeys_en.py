@@ -4,6 +4,7 @@ N = {
 "hero.h1": "Are your conversations stuck on one PC?",
 "hero.l1": "Claude Code in Claude Desktop keeps each conversation on the computer where it started. From another computer, tablet or phone you see it through Remote Control, only while that PC stays on and awake. That PC can shut down or freeze, and while conversations run on it, your other work slows down.",
 "hero.l2": "Synedria moves the conversations, with their whole history, to a computer that acts as the server and stays on around the clock: another PC or a Mac mini. Then you continue from any computer or from your phone, through Claude's Remote Control.",
+"pres.folder": "shared folder",
 "hero.free": "Free · MIT · version 0.9.1 preview",
 "hero.hook": "Did it work on a real office PC?",
 "term.example": "example",

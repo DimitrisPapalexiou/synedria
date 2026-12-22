@@ -4,6 +4,7 @@ N = {
 "hero.h1": "Le tue conversazioni sono bloccate su un PC?",
 "hero.l1": "Claude Code in Claude Desktop tiene ogni conversazione sul computer in cui è iniziata. Da un altro computer, tablet o telefono la vedi con Remote Control, solo finché quel PC resta acceso e non va in sospensione. Quel PC può spegnersi o bloccarsi, e finché le conversazioni girano lì, gli altri tuoi lavori rallentano.",
 "hero.l2": "Synedria sposta le conversazioni, con tutta la loro cronologia, su un computer che fa da server e resta acceso 24 ore su 24: un altro PC o un Mac mini. Poi continui da qualsiasi computer o dal telefono, con il Remote Control di Claude.",
+"pres.folder": "cartella condivisa",
 "hero.free": "Gratis · MIT · versione 0.9.1 preview",
 "hero.hook": "Ha funzionato su un vero PC da ufficio?",
 "term.example": "esempio",

@@ -4,6 +4,7 @@ N = {
 "hero.h1": "Vos conversations sont bloquées sur un PC ?",
 "hero.l1": "Claude Code dans Claude Desktop garde chaque conversation sur l'ordinateur où elle a commencé. Depuis un autre ordinateur, une tablette ou un téléphone, vous la voyez avec Remote Control, seulement tant que ce PC reste allumé et hors veille. Ce PC peut s'éteindre ou se figer, et tant que les conversations tournent dessus, vos autres travaux ralentissent.",
 "hero.l2": "Synedria déplace les conversations, avec tout leur historique, vers un ordinateur qui sert de serveur et reste allumé 24 heures sur 24 : un autre PC ou un Mac mini. Vous continuez ensuite depuis n'importe quel ordinateur ou depuis votre téléphone, avec le Remote Control de Claude.",
+"pres.folder": "dossier partagé",
 "hero.free": "Gratuit · MIT · version 0.9.1 preview",
 "hero.hook": "Cela a-t-il marché sur un vrai PC de bureau ?",
 "term.example": "exemple",

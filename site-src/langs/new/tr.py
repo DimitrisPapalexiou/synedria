@@ -4,6 +4,7 @@ N = {
 "hero.h1": "Konuşmalarınız tek bir PC'de takılı mı kaldı?",
 "hero.l1": "Claude Desktop içindeki Claude Code, her konuşmayı başladığı bilgisayarda tutar. Başka bir bilgisayardan, tabletten ya da telefondan onu Remote Control ile, yalnızca o PC açık ve uyanık kaldığı sürece görebilirsiniz. O PC kapanabilir ya da donabilir ve konuşmalar onun üzerinde çalıştıkça diğer işleriniz yavaşlar.",
 "hero.l2": "Synedria konuşmaları tüm geçmişiyle birlikte, sunucu görevi gören ve 24 saat açık kalan bir bilgisayara taşır: başka bir PC ya da bir Mac mini. Sonra istediğiniz bilgisayardan ya da telefonunuzdan, Claude'un Remote Control özelliğiyle devam edersiniz.",
+"pres.folder": "paylaşılan klasör",
 "hero.free": "Ücretsiz · MIT · sürüm 0.9.1 preview",
 "hero.hook": "Gerçek bir ofis PC'sinde çalıştı mı?",
 "term.example": "örnek",

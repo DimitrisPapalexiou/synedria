@@ -4,6 +4,7 @@ N = {
 "hero.h1": "Twoje konwersacje utknęły na jednym komputerze?",
 "hero.l1": "Claude Code w Claude Desktop trzyma każdą konwersację na komputerze, na którym się zaczęła. Na innym komputerze, tablecie czy telefonie widać ją przez Remote Control tylko wtedy, gdy tamten komputer jest włączony i nie śpi. Tamten komputer może się wyłączyć albo zawiesić, a dopóki działają na nim konwersacje, inne prace idą wolniej.",
 "hero.l2": "Synedria przenosi konwersacje, razem z całą historią, na komputer, który pełni rolę serwera i jest włączony całą dobę: inny komputer albo Mac mini. Potem kontynuujesz z dowolnego komputera lub z telefonu, przez Remote Control Claude.",
+"pres.folder": "folder współdzielony",
 "hero.free": "Bezpłatna · MIT · wersja 0.9.1 preview",
 "hero.hook": "Czy zadziałało na prawdziwym komputerze w biurze?",
 "term.example": "przykład",
