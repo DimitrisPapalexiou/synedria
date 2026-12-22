@@ -164,12 +164,12 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
 
-footer { position: relative; overflow: hidden; color: var(--mute); font-size: .92rem; background: radial-gradient(700px 300px at 0% 0%, rgba(61, 116, 255, .13), transparent 70%), radial-gradient(700px 300px at 100% 0%, rgba(31, 191, 106, .09), transparent 70%), var(--bg); }
+footer { position: relative; overflow: hidden; color: var(--mute); font-size: .92rem; background: #040608; }
 footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--blue), var(--green)); }
 footer p { margin: 0; }
 footer a { color: var(--mute); text-decoration: none; }
 footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.fmain { padding: 3.6rem 0 0; }
+.fmain { padding: 2rem 0 0; }
 .fgrid { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
 .fbrand { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; }
 .fbrand .fname { display: inline-flex; align-items: center; gap: .75rem; font: 500 1.85rem var(--mono); letter-spacing: -.01em; color: var(--text); }
@@ -200,7 +200,7 @@ ul.langs a.human { color: var(--text); }
 ul.langs a .flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
 ul.langs a .ic { display: none; }
 .flang .note { margin-top: .6rem; width: 31rem; font-size: .78rem; }
-.fwm { margin: 1.6rem 0 -.18em; font: 600 min(19vw, 12.5rem)/1 var(--mono); letter-spacing: -.045em; text-align: center; white-space: nowrap; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .22; -webkit-mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); user-select: none; pointer-events: none; }
+.fwm { margin: 2.6rem 0 0; font: 600 min(19vw, 12.5rem)/.95 var(--mono); letter-spacing: -.045em; text-align: center; white-space: nowrap; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .32; -webkit-mask-image: linear-gradient(#000 35%, rgba(0, 0, 0, .3) 100%); mask-image: linear-gradient(#000 35%, rgba(0, 0, 0, .3) 100%); user-select: none; pointer-events: none; }
 
 @media (max-width: 960px) {
   .fgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -407,10 +407,11 @@ ul.langs a .ic { display: none; }
 </main>
 
 <footer>
+  <div class="fwm" aria-hidden="true" translate="no">synedria</div>
   <div class="fmain"><div class="wrap">
     <div class="fgrid">
       <div class="fbrand">
-        <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
+        <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg></a>
         <p class="ftag" data-i18n="hero.tagline">{{hero.tagline}}</p>
         <a class="fmit" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE"><b translate="no">MIT</b><span class="sr">, </span><span data-i18n="stat.license">{{stat.license}}</span></a>
       </div>
@@ -463,7 +464,6 @@ ul.langs a .ic { display: none; }
       </details>
     </div>
   </div></div>
-  <div class="fwm" aria-hidden="true" translate="no">synedria</div>
   <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
 </footer>
 <div class="sr" id="live" aria-live="polite"></div>
