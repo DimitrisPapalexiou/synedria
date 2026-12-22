@@ -44,4 +44,6 @@ N = {
 "mac.5": "원격 접속 (Tailscale)",
 "about.kick": "만든 사람",
 "hero.slides": "앱 소개",
+"tag.1": "세션은 동기화로,",
+"tag.2": "작업은 시너지로.",
 }

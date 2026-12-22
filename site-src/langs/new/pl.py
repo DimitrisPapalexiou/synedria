@@ -44,4 +44,6 @@ N = {
 "mac.5": "Dostęp zdalny (Tailscale)",
 "about.kick": "Kto to zrobił",
 "hero.slides": "Prezentacja aplikacji",
+"tag.1": "Sesje w synchronizacji.",
+"tag.2": "Praca w synergii.",
 }

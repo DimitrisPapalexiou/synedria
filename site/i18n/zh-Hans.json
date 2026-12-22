@@ -27,7 +27,6 @@
  "hero.l1": "Claude Desktop 中的 Claude Code 会把每个对话保存在它开始时所在的计算机上。Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。",
  "hero.l2": "然后你可以在任何计算机或手机上，通过 Claude 的 Remote Control 继续。",
  "hero.slides": "应用介绍",
- "hero.tagline": "会话同步，协同工作。",
  "hero.version": "版本 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "下载 <code>synedria-0.9.0.zip</code> 和 <code>SHA256SUMS.txt</code>。在 PowerShell 中运行 <code>Get-FileHash</code> (见下方)。结果必须与 <code>SHA256SUMS.txt</code> 中 ZIP 那一行相同。",
  "howopen.2": "右键单击 ZIP > <strong>Properties</strong>。在 <strong>General</strong> 标签页上选中 <strong>Unblock</strong>，然后单击 <strong>OK</strong>。",
@@ -75,7 +74,8 @@
  "srv.hook": "这是谁做的？",
  "srv.p1": "指南介绍如何把 Mac mini 用作 24/7 服务器来存放你的对话。",
  "srv.p2": "指南列出了我们测试过的配置，即配备 Apple Silicon 和 24 GB 的 Mac mini，以及我们发现的问题。",
- "stat.license": "免费开源",
+ "tag.1": "会话同步，",
+ "tag.2": "协同工作。",
  "term.example": "示例",
  "term.label": "向服务器传输的输出示例 (程序输出，英文)"
 }

@@ -44,4 +44,6 @@ N = {
 "mac.5": "远程访问 (Tailscale)",
 "about.kick": "作者",
 "hero.slides": "应用介绍",
+"tag.1": "会话同步，",
+"tag.2": "协同工作。",
 }

@@ -44,4 +44,6 @@ N = {
 "mac.5": "Uzaktan erişim (Tailscale)",
 "about.kick": "Kim yaptı",
 "hero.slides": "Uygulama sunumu",
+"tag.1": "Eşitlenmiş oturumlar.",
+"tag.2": "Uyum içinde çalışma.",
 }

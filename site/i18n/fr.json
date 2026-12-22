@@ -27,7 +27,6 @@
  "hero.l1": "Claude Code dans Claude Desktop garde chaque conversation sur l'ordinateur où elle a commencé. Synedria la déplace, avec tout son historique, vers un autre PC ou vers un Mac qui reste allumé.",
  "hero.l2": "Vous continuez ensuite depuis n'importe quel ordinateur ou depuis votre téléphone, avec le Remote Control de Claude.",
  "hero.slides": "Présentation de l'app",
- "hero.tagline": "Sessions synchronisées. Travail en synergie.",
  "hero.version": "Version 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "Téléchargez <code>synedria-0.9.0.zip</code> et <code>SHA256SUMS.txt</code>. Dans PowerShell, exécutez <code>Get-FileHash</code> (ci-dessous). Le résultat doit être identique à la ligne du ZIP dans <code>SHA256SUMS.txt</code>.",
  "howopen.2": "Faites un clic droit sur le ZIP > <strong>Properties</strong>. Dans l'onglet <strong>General</strong>, cochez <strong>Unblock</strong> et cliquez sur <strong>OK</strong>.",
@@ -75,7 +74,8 @@
  "srv.hook": "Qui a créé cela ?",
  "srv.p1": "Le guide montre comment utiliser un Mac mini comme serveur 24 h/24 pour vos conversations.",
  "srv.p2": "Le guide indique ce que nous avons testé, un Mac mini avec Apple Silicon et 24 GB, et les problèmes que nous avons trouvés.",
- "stat.license": "gratuit et open source",
+ "tag.1": "Sessions synchronisées.",
+ "tag.2": "Travail en synergie.",
  "term.example": "exemple",
  "term.label": "Exemple de sortie d'un transfert vers un serveur (sortie du programme, en anglais)"
 }

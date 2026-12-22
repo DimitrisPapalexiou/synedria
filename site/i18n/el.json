@@ -27,7 +27,6 @@
  "hero.l1": "Το Claude Code στο Claude Desktop κρατά κάθε συνομιλία στον υπολογιστή όπου ξεκίνησε. Το Synedria τη μεταφέρει, με όλο το ιστορικό, σε άλλο PC ή σε ένα Mac που μένει ανοιχτό.",
  "hero.l2": "Έτσι συνεχίζεις από όποιον υπολογιστή θέλεις ή από το κινητό, μέσω του Remote Control του Claude.",
  "hero.slides": "Παρουσίαση της εφαρμογής",
- "hero.tagline": "Συνεδρίες σε συγχρονισμό. Δουλειά σε συνέργεια.",
  "hero.version": "Έκδοση 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "Κατέβασε το <code>synedria-0.9.0.zip</code> και το <code>SHA256SUMS.txt</code>. Στο PowerShell τρέξε το <code>Get-FileHash</code> (παρακάτω). Το αποτέλεσμα πρέπει να είναι ίδιο με τη γραμμή του ZIP στο <code>SHA256SUMS.txt</code>.",
  "howopen.2": "Δεξί κλικ στο ZIP > <strong>Properties</strong>. Στην καρτέλα <strong>General</strong>, τσέκαρε το <strong>Unblock</strong> και πάτησε <strong>OK</strong>.",
@@ -75,7 +74,8 @@
  "srv.hook": "Ποιος το έφτιαξε;",
  "srv.p1": "Ο οδηγός δείχνει πώς να τρέχεις έναν Mac mini σαν server που δουλεύει 24/7, για τις συνομιλίες σου.",
  "srv.p2": "Ο οδηγός γράφει τι δοκιμάσαμε, έναν Mac mini με Apple Silicon και 24 GB, και τα προβλήματα που βρήκαμε.",
- "stat.license": "δωρεάν, ανοιχτός κώδικας",
+ "tag.1": "Συνεδρίες σε συγχρονισμό.",
+ "tag.2": "Δουλειά σε συνέργεια.",
  "term.example": "παράδειγμα",
  "term.label": "Παράδειγμα εξόδου μιας μεταφοράς σε server (έξοδος προγράμματος, στα αγγλικά)"
 }

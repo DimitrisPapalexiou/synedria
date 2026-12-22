@@ -27,7 +27,6 @@
  "hero.l1": "Claude Code di Claude Desktop menyimpan setiap percakapan di komputer tempat percakapan itu dimulai. Synedria memindahkannya, lengkap dengan seluruh riwayatnya, ke PC lain atau ke Mac yang tetap menyala.",
  "hero.l2": "Setelah itu Anda melanjutkan dari komputer mana pun atau dari ponsel, lewat Remote Control milik Claude.",
  "hero.slides": "Presentasi aplikasi",
- "hero.tagline": "Sesi yang tersinkron. Kerja yang bersinergi.",
  "hero.version": "Versi 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "Unduh <code>synedria-0.9.0.zip</code> dan <code>SHA256SUMS.txt</code>. Di PowerShell, jalankan <code>Get-FileHash</code> (di bawah). Hasilnya harus sama dengan baris ZIP di <code>SHA256SUMS.txt</code>.",
  "howopen.2": "Klik kanan ZIP > <strong>Properties</strong>. Di tab <strong>General</strong>, pilih <strong>Unblock</strong> lalu klik <strong>OK</strong>.",
@@ -75,7 +74,8 @@
  "srv.hook": "Siapa yang membuat ini?",
  "srv.p1": "Panduan ini menunjukkan cara menjalankan Mac mini sebagai server 24/7 untuk percakapan Anda.",
  "srv.p2": "Panduan ini mencantumkan apa yang kami uji, yaitu Mac mini dengan Apple Silicon dan 24 GB, serta masalah yang kami temukan.",
- "stat.license": "gratis dan sumber terbuka",
+ "tag.1": "Sesi yang tersinkron.",
+ "tag.2": "Kerja yang bersinergi.",
  "term.example": "contoh",
  "term.label": "Contoh keluaran transfer ke server (keluaran program, dalam bahasa Inggris)"
 }

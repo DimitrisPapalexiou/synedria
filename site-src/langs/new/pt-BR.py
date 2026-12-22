@@ -44,4 +44,6 @@ N = {
 "mac.5": "Acesso remoto (Tailscale)",
 "about.kick": "Quem fez",
 "hero.slides": "Apresentação do app",
+"tag.1": "Sessões em sincronia.",
+"tag.2": "Trabalho em sinergia.",
 }

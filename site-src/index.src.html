@@ -190,10 +190,10 @@ footer a:hover { color: var(--text); text-decoration: underline; text-underline-
 .fbrand .fname { display: inline-flex; align-items: center; gap: .75rem; font: 500 1.85rem var(--mono); letter-spacing: -.01em; color: var(--text); }
 .fbrand .fname:hover { text-decoration: none; color: #fff; }
 .fbrand .fname svg { width: 3rem; height: 3rem; flex: none; }
-.fbrand .ftag { font-size: 1.02rem; line-height: 1.45; color: var(--text); max-width: 20ch; }
-footer a.fmit { display: inline-flex; align-items: center; gap: .5rem; margin-top: .2rem; padding: .3rem .8rem .3rem .35rem; font-size: .84rem; line-height: 1.35; color: var(--text); background: rgba(31, 191, 106, .08); border: 1px solid rgba(31, 191, 106, .45); border-radius: 99px; }
-footer a.fmit:hover { background: rgba(31, 191, 106, .16); border-color: var(--green-t); text-decoration: none; }
-.fmit b { font: 600 .72rem var(--mono); letter-spacing: .04em; color: var(--btn-ink); background: var(--green-t); border-radius: 99px; padding: .12rem .5rem; flex: none; }
+.fbrand .ftag { display: grid; gap: .35rem; margin-top: .2rem; font-size: 1.05rem; line-height: 1.35; color: var(--text); }
+.ftag span { display: flex; align-items: center; gap: .6rem; }
+.ftag span::before { content: ""; flex: none; width: .7rem; height: .7rem; border-radius: 50%; border: 2.5px solid var(--blue); }
+.ftag .t2::before { border-color: var(--green); }
 .fcol h3 { margin: .35rem 0 .9rem; font: 600 .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
 .fcol ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
 .fbot { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem 2rem; margin-top: 2.8rem; padding-top: 1.4rem; border-top: 1px solid var(--line); font-size: .84rem; }
@@ -427,8 +427,7 @@ ul.langs a .ic { display: none; }
     <div class="fgrid">
       <div class="fbrand">
         <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg></a>
-        <p class="ftag" data-i18n="hero.tagline">{{hero.tagline}}</p>
-        <a class="fmit" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE"><b translate="no">MIT</b><span class="sr">, </span><span data-i18n="stat.license">{{stat.license}}</span></a>
+        <p class="ftag"><span class="t1" data-i18n="tag.1">{{tag.1}}</span><span class="t2" data-i18n="tag.2">{{tag.2}}</span></p>
       </div>
       <nav class="fcol" aria-label="Project" translate="no">
         <h3>Project</h3>

@@ -44,4 +44,6 @@ N = {
 "mac.5": "Fernzugriff (Tailscale)",
 "about.kick": "Wer es gemacht hat",
 "hero.slides": "App-Präsentation",
+"tag.1": "Sitzungen synchron.",
+"tag.2": "Arbeit in Synergie.",
 }

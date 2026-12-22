@@ -44,4 +44,6 @@ N = {
 "mac.5": "Akses jarak jauh (Tailscale)",
 "about.kick": "Siapa pembuatnya",
 "hero.slides": "Presentasi aplikasi",
+"tag.1": "Sesi yang tersinkron.",
+"tag.2": "Kerja yang bersinergi.",
 }

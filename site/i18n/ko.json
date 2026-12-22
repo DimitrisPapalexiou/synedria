@@ -27,7 +27,6 @@
  "hero.l1": "Claude Desktop의 Claude Code는 각 대화를 시작한 컴퓨터에 보관합니다. Synedria는 대화를 전체 기록과 함께 다른 PC나 계속 켜 두는 Mac으로 옮깁니다.",
  "hero.l2": "그런 다음 어떤 컴퓨터에서든 휴대폰에서든 Claude의 Remote Control로 이어서 작업합니다.",
  "hero.slides": "앱 소개",
- "hero.tagline": "세션은 동기화로, 작업은 시너지로.",
  "hero.version": "버전 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "<code>synedria-0.9.0.zip</code>과 <code>SHA256SUMS.txt</code>를 다운로드합니다. PowerShell에서 <code>Get-FileHash</code>를 실행합니다(아래). 결과가 <code>SHA256SUMS.txt</code>의 ZIP 줄과 같아야 합니다.",
  "howopen.2": "ZIP을 마우스 오른쪽 단추로 클릭 > <strong>Properties</strong>. <strong>General</strong> 탭에서 <strong>Unblock</strong>을 선택하고 <strong>OK</strong>를 클릭합니다.",
@@ -75,7 +74,8 @@
  "srv.hook": "누가 만들었을까요?",
  "srv.p1": "가이드는 Mac mini를 대화용 24시간 서버로 운영하는 방법을 보여 줍니다.",
  "srv.p2": "가이드에는 우리가 테스트한 것, 즉 Apple Silicon과 24 GB를 갖춘 Mac mini와 발견한 문제가 나와 있습니다.",
- "stat.license": "무료 오픈 소스",
+ "tag.1": "세션은 동기화로,",
+ "tag.2": "작업은 시너지로.",
  "term.example": "예시",
  "term.label": "서버로 전송하는 출력 예시(프로그램 출력, 영어)"
 }

@@ -27,7 +27,6 @@
  "hero.l1": "Claude Desktop içindeki Claude Code, her konuşmayı başladığı bilgisayarda tutar. Synedria onu tüm geçmişiyle birlikte başka bir PC'ye ya da açık kalan bir Mac'e taşır.",
  "hero.l2": "Sonra istediğiniz bilgisayardan ya da telefonunuzdan, Claude'un Remote Control özelliğiyle devam edersiniz.",
  "hero.slides": "Uygulama sunumu",
- "hero.tagline": "Eşitlenmiş oturumlar. Uyum içinde çalışma.",
  "hero.version": "Sürüm 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "<code>synedria-0.9.0.zip</code> ve <code>SHA256SUMS.txt</code> dosyalarını indirin. PowerShell'de <code>Get-FileHash</code> komutunu çalıştırın (aşağıda). Sonuç, <code>SHA256SUMS.txt</code> içindeki ZIP satırıyla aynı olmalıdır.",
  "howopen.2": "ZIP'e sağ tıklayın > <strong>Properties</strong>. <strong>General</strong> sekmesinde <strong>Unblock</strong> kutusunu işaretleyin ve <strong>OK</strong> düğmesine tıklayın.",
@@ -75,7 +74,8 @@
  "srv.hook": "Bunu kim yaptı?",
  "srv.p1": "Kılavuz, bir Mac mini'yi konuşmalarınız için 7/24 sunucu olarak nasıl çalıştıracağınızı gösterir.",
  "srv.p2": "Kılavuz, neyi test ettiğimizi, yani Apple Silicon'lı ve 24 GB'lı bir Mac mini'yi, ve bulduğumuz sorunları listeler.",
- "stat.license": "ücretsiz ve açık kaynaklı",
+ "tag.1": "Eşitlenmiş oturumlar.",
+ "tag.2": "Uyum içinde çalışma.",
  "term.example": "örnek",
  "term.label": "Bir sunucuya aktarımın çıktı örneği (program çıktısı, İngilizce)"
 }
