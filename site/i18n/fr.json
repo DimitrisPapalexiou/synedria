@@ -120,5 +120,6 @@
  "tag.1": "Sessions synchronisées.",
  "tag.2": "Travail en synergie.",
  "term.example": "exemple",
- "term.label": "Exemple de sortie d'un transfert vers un serveur (sortie du programme, en anglais)"
+ "term.label": "Exemple de sortie d'un transfert vers un serveur (sortie du programme, en anglais)",
+ "top.btn": "Retour en haut de la page"
 }

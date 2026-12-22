@@ -88,4 +88,5 @@ N = {
 "f.security": "安全",
 "f.contributing": "参与贡献",
 "git.label": "使用 git 时，你会获得 main 的每一项新更改，Synedria 会自动更新。",
+"top.btn": "返回顶部",
 }

@@ -143,6 +143,7 @@ f=re.sub(r'[ ]*<!-- flang:start -->.*?<!-- flang:end -->\n','',part(tpl[c1:],'fo
 f=re.sub(r'[ ]*<!-- mt:start -->.*?<!-- mt:end -->\n','',f,flags=re.S).replace('@@TRQ@@','')
 f=re.sub(r'[ ]*<!-- DONATE.*?-->\n','',f).replace('href="#top"','href="../"').replace('href="presentation/"','href="../presentation/"').replace('href="roadmap/"','href="./"')
 s=put(css,'footer',part(tpl[c0:c1],'footer'))+put(rest,'footer',markup(f))
+s=put(s,'totop-js',part(tpl,'totop-js'))
 s=texts(s,f)
 open(p,'w',encoding='utf-8').write(s)
 print('shared parts copied to presentation/ and roadmap/')

@@ -88,4 +88,5 @@ N = {
 "f.security": "Beveiliging",
 "f.contributing": "Bijdragen",
 "git.label": "Met git krijgt u elke nieuwe wijziging van main, en Synedria werkt zichzelf bij.",
+"top.btn": "Terug naar boven",
 }

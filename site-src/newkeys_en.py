@@ -88,4 +88,5 @@ N = {
 "f.security": "Security",
 "f.contributing": "Contributing",
 "git.label": "With git you get every new change of main, and Synedria updates itself.",
+"top.btn": "Back to top",
 }

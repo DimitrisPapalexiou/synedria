@@ -88,4 +88,5 @@ N = {
 "f.security": "Güvenlik",
 "f.contributing": "Katkıda bulunma",
 "git.label": "git ile main dalındaki her yeni değişikliği alırsınız ve Synedria kendini günceller.",
+"top.btn": "Başa dön",
 }

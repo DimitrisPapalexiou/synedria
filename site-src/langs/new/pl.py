@@ -88,4 +88,5 @@ N = {
 "f.security": "Zabezpieczenia",
 "f.contributing": "Współtworzenie",
 "git.label": "Dzięki git dostajesz każdą nową zmianę z gałęzi main, a Synedria aktualizuje się sama.",
+"top.btn": "Wróć na górę",
 }

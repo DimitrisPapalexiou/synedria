@@ -88,4 +88,5 @@ N = {
 "f.security": "セキュリティ",
 "f.contributing": "貢献する",
 "git.label": "git を使うと main の新しい変更がすべて届き、Synedria は自動的に更新されます。",
+"top.btn": "ページの先頭へ",
 }

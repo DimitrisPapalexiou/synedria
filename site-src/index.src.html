@@ -45,10 +45,28 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .bname { display: inline-flex; align-items: baseline; gap: .45rem; }
 .bver { font: 500 .72rem var(--mono); letter-spacing: 0; color: var(--mute); opacity: .7; }
 .top.fit1 .bver { display: none; }
-.nav { display: flex; gap: .15rem; margin: 0 0 0 1rem; }
+/* --p: 0 = top of the page (PC), 1 = the Mac mini block. --x: the same in px, along the line */
+.top { --p: 0; --x: 0px; }
+.nav { position: relative; display: grid; grid-template-columns: 1.7rem repeat(4, auto); flex: 1 0 auto; max-width: 28rem; margin: 0 auto 0 .7rem; }
+.rt-line { position: absolute; top: .82rem; left: var(--l, 0px); width: var(--w, 0px); height: 3px; background: #26364f; }
+.rt-line::after { content: ""; position: absolute; left: 0; top: 0; height: 100%; width: var(--x); background: linear-gradient(90deg, var(--blue), var(--green)) 0 0 / var(--w, 100%) 100%; transition: width .35s ease-out; }
+.rt-tok { position: absolute; z-index: 3; left: var(--l, 0px); top: .18rem; width: 1.6rem; height: 1.31rem; margin-left: -.8rem; overflow: visible; pointer-events: none; fill: #3d74ff; fill: color-mix(in srgb, #1fbf6a calc(var(--p) * 100%), #3d74ff); stroke: #0a1a3c; stroke-width: 1.2; transform: translateX(var(--x)); transition: transform .35s ease-out, opacity .25s; }
+.rt-tok .tx { fill: none; stroke: #eaf1ff; stroke-width: 1.5; stroke-linecap: round; }
+.top.home .nav .rt-tok { opacity: 0; transform: translateX(var(--x)) scale(.25); }
+.rt-tok.mrun { display: none; left: 1.1rem; top: auto; bottom: -.42rem; width: 1.35rem; height: 1.1rem; margin: 0; }
+.top.fit3 .rt-tok.mrun { display: block; }
 .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
-.nav a { color: var(--mute); text-decoration: none; font-size: .92rem; padding: .45rem .6rem; border-radius: 8px; transition: color .15s, background-color .15s; }
-.nav a:hover { color: #fff; background: rgba(61, 116, 255, .18); }
+.nav a { display: flex; flex-direction: column; align-items: center; gap: .12rem; padding: .1rem .38rem .2rem; color: var(--mute); text-decoration: none; font-size: .82rem; line-height: 1.3; border-radius: 8px; transition: color .15s; }
+.nav a.rt-pc { padding-left: 0; padding-right: 0; }
+.nav b { position: relative; z-index: 1; display: grid; place-items: center; height: 1.6rem; }
+.nav b:empty::before { content: ""; width: .7rem; height: .7rem; background: #0b1a35; border: 2px solid #4a5f85; border-radius: 3px; transition: background-color .25s, border-color .25s; }
+.nav a.past b:empty::before, .nav a.now b:empty::before { background: var(--green-t); border-color: var(--green-t); }
+.rt-pc .ic { width: 1.5rem; height: 1.5rem; color: var(--blue-t); fill: #0b1a35; }
+.rt-mac svg { width: 2.1rem; height: 1.45rem; overflow: visible; }
+.rt-led { fill: #3a4a5c; transition: fill .25s; }
+.top.home .rt-led { fill: #7dffbd; filter: drop-shadow(0 0 5px #41d98b); }
+.nav a:hover, .nav a.now { color: var(--text); }
+.nav a:hover b:empty::before { border-color: var(--green-t); }
 .brand svg { width: 2.9rem; height: 2.9rem; display: block; }
 .hbtn { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .75rem; font: inherit; font-size: .9rem; color: var(--text); background: transparent; border: 1px solid #2b3a5a; border-radius: 9px; text-decoration: none; cursor: pointer; }
 .hbtn { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s; }
@@ -449,11 +467,21 @@ ul.langs a .ic { display: none; }
   .fbrand .fname svg { width: 2.6rem; height: 2.6rem; }
   .fbot { flex-direction: column-reverse; }
 }
+/* arrow at the bottom right: back to the top of the page */
+.totop { position: fixed; z-index: 25; right: max(1.1rem, env(safe-area-inset-right)); bottom: 1.1rem; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; color: var(--text); background: rgba(16, 24, 38, .9); border: 1px solid #2b3a5a; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .2s, transform .2s, visibility 0s linear .2s, background-color .15s, color .15s, border-color .15s; }
+.totop.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.totop svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.totop:hover { color: var(--btn-ink); background: var(--green-t); border-color: var(--green-t); }
+.totop:hover svg { transform: translateY(-3px); }
+footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
+@media (max-width: 1100px) { .fbot { padding-right: 3.6rem; } }
+@media (prefers-reduced-motion: reduce) { .totop, .totop svg { transition: none; } }
 /* footer:end */
 
 @media (max-width: 960px) {
   .steps { grid-template-columns: 1fr; }
   .nav { display: none; }
+  .rt-tok.mrun { display: block; }
   .split { display: block; }
   .split > .art { margin-top: 1.9rem; }
   .blk { padding: 3.5rem 0; }
@@ -472,7 +500,7 @@ ul.langs a .ic { display: none; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
 @media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
-@media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before, .rt-tok, .rt-line::after { transition: none; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 @@GO@@</head>
 <body>
@@ -492,6 +520,7 @@ ul.langs a .ic { display: none; }
 <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></symbol>
 <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 17v4"/></symbol>
 <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6v-1.6c0-.9.5-1.6 1.2-2.3A6 6 0 1 0 7.8 13.6C8.5 14.3 9 15 9 15.9z"/><path d="M10 20.5h4"/></symbol>
+<symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M9 20h6M12 16v4"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-ups" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/></symbol>
 <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
@@ -570,14 +599,19 @@ ul.langs a .ic { display: none; }
       <svg viewBox="0 0 64 64" role="img" aria-label="{{logo.alt}}" data-i18n-attr="aria-label:logo.alt">
         <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
-        <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
+        <path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
       <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.1</span></span>
     </a>
-    <nav class="nav" aria-label="{{nav.label}}" data-i18n-attr="aria-label:nav.label">
-      <a href="#safe" data-i18n="nav.safety">{{nav.safety}}</a>
-      <a href="#pres" data-i18n="nav.presence">{{nav.presence}}</a>
-      <a href="#srv">Mac mini</a>
+    <!-- the route: a conversation leaves the PC, stops at every part of the page and goes into the Mac mini (script: "route") -->
+    <nav class="nav" id="nav" aria-label="{{nav.label}}" data-i18n-attr="aria-label:nav.label">
+      <i class="rt-line" aria-hidden="true"></i>
+      <a class="rt-pc" href="#top" tabindex="-1" aria-hidden="true"><b><svg class="ic"><use href="#i-pc"/></svg></b></a>
+      <a href="#proof"><b></b><span data-i18n="nav.how">{{nav.how}}</span></a>
+      <a href="#safe"><b></b><span data-i18n="nav.safety">{{nav.safety}}</span></a>
+      <a href="#pres"><b></b><span data-i18n="nav.presence">{{nav.presence}}</span></a>
+      <a class="rt-mac" href="#srv"><b><svg viewBox="0 0 110 76" aria-hidden="true"><use href="#d-mini"/><circle class="rt-led" cx="88" cy="46" r="6"/></svg></b><span translate="no">Mac mini</span></a>
+      <svg class="rt-tok" viewBox="0 0 22 18" aria-hidden="true"><path d="M4.5 1h13A3.5 3.5 0 0 1 21 4.5v5a3.5 3.5 0 0 1-3.5 3.5H9.5L5 17v-4h-.5A3.5 3.5 0 0 1 1 9.5v-5A3.5 3.5 0 0 1 4.5 1Z"/><path class="tx" d="M5.5 5.5h11M5.5 8.6h7"/></svg>
     </nav>
     <details class="lang" id="langmenu">
       <summary class="hbtn"><img id="lang-flag" src="flags/@@FLAG@@.svg" alt="" width="20" height="15"><span class="sr" data-i18n="lang.label">{{lang.label}}</span><span class="lname" id="lang-name">@@LANGNAME@@</span><svg class="ic" style="width:1rem;height:1rem" aria-hidden="true"><use href="#i-chev"/></svg></summary>
@@ -588,6 +622,7 @@ ul.langs a .ic { display: none; }
     </details>
     <a class="hbtn pri dl" href="#download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="nav.download">{{nav.download}}</span></a>
   </div>
+  <svg class="rt-tok mrun" viewBox="0 0 22 18" aria-hidden="true"><path d="M4.5 1h13A3.5 3.5 0 0 1 21 4.5v5a3.5 3.5 0 0 1-3.5 3.5H9.5L5 17v-4h-.5A3.5 3.5 0 0 1 1 9.5v-5A3.5 3.5 0 0 1 4.5 1Z"/><path class="tx" d="M5.5 5.5h11M5.5 8.6h7"/></svg>
 </header>
 
 <main id="main">
@@ -900,7 +935,7 @@ ul.langs a .ic { display: none; }
   <div class="fmain"><div class="wrap">
     <div class="fgrid">
       <div class="fbrand">
-        <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
+        <a class="fname" href="#top" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
         <p class="ftag"><span class="t1" data-i18n="tag.1">{{tag.1}}</span><span class="t2" data-i18n="tag.2">{{tag.2}}</span></p>
       </div>
       <nav class="fcol" aria-label="{{f.project}}" data-i18n-attr="aria-label:f.project">
@@ -960,6 +995,7 @@ ul.langs a .ic { display: none; }
     </div>
   </div></div>
   <div class="fwm" aria-hidden="true" translate="no">synedria</div>
+  <a class="totop" id="totop" href="#" aria-label="{{top.btn}}" title="{{top.btn}}" data-i18n-attr="aria-label:top.btn;title:top.btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M5.5 12 12 5.5l6.5 6.5"/></svg></a>
   <!-- DONATE: Ko-fi and PayPal links go here when they exist -->
 </footer>
 <!-- footer:end -->
@@ -1054,6 +1090,41 @@ ul.langs a .ic { display: none; }
   fitTop();
   var fitTimer = 0;
   window.addEventListener("resize", function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitTop, 100); });
+
+  /* route: the conversation in the header moves with the page. Each stop is where that block reaches 35% of the screen. */
+  var navEl = document.getElementById("nav"), stops = [].slice.call(navEl.querySelectorAll("a")), blocks = stops.map(function (a) { return a.hash === "#top" ? null : document.querySelector(a.hash); });
+  var routeWait = false;
+  function route() {
+    routeWait = false;
+    var y = window.scrollY, last = stops.length - 1, i = 0, k;
+    var from = blocks.map(function (b) { return b ? b.getBoundingClientRect().top + y - innerHeight * .35 : 0; });
+    for (k = 1; k <= last; k++) if (y >= from[k]) i = k;
+    var f = i < last ? Math.max(0, Math.min(1, (y - from[i]) / (from[i + 1] - from[i]))) : 0;
+    var c = stops.map(function (a) { return a.offsetLeft + a.offsetWidth / 2; }), x = i < last ? c[i] + (c[i + 1] - c[i]) * f : c[last], p = (i + f) / last, small = !navEl.offsetWidth;
+    navEl.style.setProperty("--l", c[0] + "px"); navEl.style.setProperty("--w", c[last] - c[0] + "px");
+    topEl.style.setProperty("--p", p.toFixed(4)); topEl.style.setProperty("--x", (small ? p * (innerWidth - 56) : x - c[0]).toFixed(1) + "px");
+    topEl.classList.toggle("home", i === last);
+    stops.forEach(function (a, n) { a.classList.toggle("past", n < i); a.classList.toggle("now", n === i); if (n === i && n) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); });
+  }
+  function routeSoon() { if (!routeWait) { routeWait = true; requestAnimationFrame(route); } }
+  window.addEventListener("scroll", routeSoon, { passive: true });
+  window.addEventListener("resize", function () { setTimeout(routeSoon, 120); });
+  window.addEventListener("load", routeSoon);
+  route();
+
+  /* totop-js:start */
+  /* arrow at the bottom right: it appears after the first screen */
+  (function () {
+    var b = document.getElementById("totop"), rain = document.getElementById("bg-btn");
+    function see() { b.classList.toggle("on", window.scrollY > innerHeight * .9 && !(rain && rain.getBoundingClientRect().bottom > innerHeight - 80)); }
+    window.addEventListener("scroll", see, { passive: true }); window.addEventListener("resize", see); see();
+    b.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      document.querySelector(".brand").focus({ preventScroll: true });
+    });
+  })();
+  /* totop-js:end */
 
   /* language menu and grid are plain links; the choice is remembered only when the person clicks */
   [].forEach.call(document.querySelectorAll("[data-lang]"), function (a) {

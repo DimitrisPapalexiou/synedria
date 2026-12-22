@@ -88,4 +88,5 @@ N = {
 "f.security": "보안",
 "f.contributing": "기여하기",
 "git.label": "git을 사용하면 main의 새 변경 사항을 모두 받고 Synedria가 스스로 업데이트됩니다.",
+"top.btn": "맨 위로",
 }

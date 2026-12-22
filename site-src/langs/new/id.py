@@ -88,4 +88,5 @@ N = {
 "f.security": "Keamanan",
 "f.contributing": "Cara berkontribusi",
 "git.label": "Dengan git Anda mendapat setiap perubahan baru di main, dan Synedria memperbarui dirinya sendiri.",
+"top.btn": "Kembali ke atas",
 }

@@ -11,7 +11,7 @@ body::after{{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;ba
 .b{{display:flex;align-items:center;gap:22px;font:500 50px ui-monospace,SFMono-Regular,Menlo,monospace}}svg{{width:92px;height:92px}}
 h1{{margin:0;font-size:76px;line-height:1.14;font-weight:700;letter-spacing:-.015em;text-wrap:balance}}
 p{{margin:0;font-size:32px;color:#9aa7b4}}
-</style><div class="b"><svg viewBox="0 0 64 64"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</div>
+</style><div class="b"><svg viewBox="0 0 64 64"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</div>
 <h1>{h}</h1><p>Claude Code &middot; Windows &rarr; PC, Mac &middot; MIT &middot; synedria.dev</p></html>'''
 os.makedirs(f'{SITE}/og',exist_ok=True)
 for c in sys.argv[1:] or CODES:

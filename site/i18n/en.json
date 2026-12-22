@@ -120,5 +120,6 @@
  "tag.1": "Sessions in sync.",
  "tag.2": "Work in synergy.",
  "term.example": "example",
- "term.label": "Example output of a transfer to a server (program output, in English)"
+ "term.label": "Example output of a transfer to a server (program output, in English)",
+ "top.btn": "Back to top"
 }

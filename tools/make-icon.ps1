@@ -30,8 +30,8 @@ function New-LogoBitmap([int]$size) {
   $x1 = [single](23.4 * $k - $rr); $x2 = [single](40.6 * $k - $rr); $y = [single](32 * $k - $rr)
   $g.DrawEllipse($blue, $x1, $y, $dd, $dd)
   $g.DrawEllipse($green, $x2, $y, $dd, $dd)
-  # The blue ring passes over the green one at the top crossing (arc from -70 to -40 degrees).
-  if ($size -gt 24) { $g.DrawArc($blue, $x1, $y, $dd, $dd, [single]290, [single]30) }
+  # The blue ring passes over the green one at the top crossing (arc from -78 to -38 degrees: the crossing is 40.8 to 75.2 degrees wide).
+  if ($size -gt 24) { $g.DrawArc($blue, $x1, $y, $dd, $dd, [single]282, [single]40) }
 
   $blue.Dispose(); $green.Dispose(); $g.Dispose()
   return $bmp

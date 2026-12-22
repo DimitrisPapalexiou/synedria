@@ -88,4 +88,5 @@ N = {
 "f.security": "Sécurité",
 "f.contributing": "Contribuer",
 "git.label": "Avec git, vous recevez chaque nouveau changement de main et Synedria se met à jour tout seul.",
+"top.btn": "Retour en haut de la page",
 }

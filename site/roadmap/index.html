@@ -187,6 +187,15 @@ ul.langs a .ic { display: none; }
   .fbrand .fname svg { width: 2.6rem; height: 2.6rem; }
   .fbot { flex-direction: column-reverse; }
 }
+/* arrow at the bottom right: back to the top of the page */
+.totop { position: fixed; z-index: 25; right: max(1.1rem, env(safe-area-inset-right)); bottom: 1.1rem; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; color: var(--text); background: rgba(16, 24, 38, .9); border: 1px solid #2b3a5a; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .2s, transform .2s, visibility 0s linear .2s, background-color .15s, color .15s, border-color .15s; }
+.totop.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.totop svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.totop:hover { color: var(--btn-ink); background: var(--green-t); border-color: var(--green-t); }
+.totop:hover svg { transform: translateY(-3px); }
+footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
+@media (max-width: 1100px) { .fbot { padding-right: 3.6rem; } }
+@media (prefers-reduced-motion: reduce) { .totop, .totop svg { transition: none; } }
 /* footer:end */
 
 @media (max-width: 640px) {
@@ -223,7 +232,7 @@ ul.langs a .ic { display: none; }
       <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
         <circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/>
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
-        <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
+        <path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
       <span>synedria</span>
     </a>
@@ -336,7 +345,7 @@ ul.langs a .ic { display: none; }
   <div class="fmain"><div class="wrap">
     <div class="fgrid">
       <div class="fbrand">
-        <a class="fname" href="../" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
+        <a class="fname" href="../" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
         <p class="ftag"><span class="t1" data-t="tag.1"></span><span class="t2" data-t="tag.2"></span></p>
       </div>
       <nav class="fcol" data-a="aria-label:f.project">
@@ -382,6 +391,7 @@ ul.langs a .ic { display: none; }
     </div>
   </div></div>
   <div class="fwm" aria-hidden="true" translate="no">synedria</div>
+  <a class="totop" id="totop" href="#" data-a="aria-label:top.btn;title:top.btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M5.5 12 12 5.5l6.5 6.5"/></svg></a>
 </footer>
 <!-- footer:end -->
 
@@ -412,6 +422,7 @@ ul.langs a .ic { display: none; }
       "f.contributing": "Contributing",
       "footer.indep": "Independent program, not made by or affiliated with Anthropic.",
       "footer.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser.",
+      "top.btn": "Back to top",
       /* site-en:end */
       title: "Synedria: roadmap and releases",
       skip: "Skip to the content",
@@ -494,6 +505,7 @@ ul.langs a .ic { display: none; }
       "f.contributing": "Συνεισφορά",
       "footer.indep": "Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.",
       "footer.privacy": "Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου.",
+      "top.btn": "Στην αρχή της σελίδας",
       /* site-el:end */
       title: "Synedria: σχέδιο και εκδόσεις",
       skip: "Μετάβαση στο περιεχόμενο",
@@ -590,6 +602,20 @@ ul.langs a .ic { display: none; }
       render(c);
     });
   });
+
+  /* totop-js:start (written in site-src/index.src.html, do not edit here) */
+  /* arrow at the bottom right: it appears after the first screen */
+  (function () {
+    var b = document.getElementById("totop"), rain = document.getElementById("bg-btn");
+    function see() { b.classList.toggle("on", window.scrollY > innerHeight * .9 && !(rain && rain.getBoundingClientRect().bottom > innerHeight - 80)); }
+    window.addEventListener("scroll", see, { passive: true }); window.addEventListener("resize", see); see();
+    b.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      document.querySelector(".brand").focus({ preventScroll: true });
+    });
+  })();
+  /* totop-js:end */
 
   render(pickLang());
 })();
