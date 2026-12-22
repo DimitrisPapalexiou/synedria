@@ -27,6 +27,9 @@ for c in CODES:
     for k in old_needed: d[k]=old[k]
     n=newdict(c); assert set(n)==newkeys,(c,set(n)^newkeys)
     d.update(n); d['pres.warn']=warn(c); d['nav.presence']=json.load(open(f'{ROOT}/locales/{c}.json',encoding='utf-8'))['tab.presence']
+    # 'Mac mini' and 'Remote Control' never break across two lines (no-break space)
+    for k,v in d.items():
+        if isinstance(v,str) and not k.startswith('meta.'): d[k]=v.replace('Mac mini','Mac\u00a0mini').replace('Remote Control','Remote\u00a0Control')
     out[c]=d
 en=out['en']
 order=['meta.language','machineTranslated']+sorted(k for k in en if k not in ('meta.language','machineTranslated'))

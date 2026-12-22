@@ -33,12 +33,12 @@ code { font-family: var(--mono); font-size: .92em; color: var(--text); overflow-
 h1, h2, h3 { text-wrap: balance; hyphens: manual; margin: 0; overflow-wrap: break-word; }
 .wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
 
-/* header (same as the slides page) */
+/* header (same look as the site) */
 .top { position: sticky; top: 0; z-index: 30; background: linear-gradient(90deg, rgba(9, 22, 56, .98), rgba(9, 28, 46, .98)); }
-.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
-.top .row { display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; padding: 0 clamp(.75rem, 3vw, 1.5rem); }
-.brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; font: 600 1.3rem var(--mono); margin-right: auto; }
-.brand svg { width: 2.2rem; height: 2.2rem; display: block; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--blue), var(--green)); }
+.top .row { display: flex; align-items: center; gap: .6rem; min-height: 4.5rem; padding: 0 clamp(.75rem, 3vw, 1.5rem); }
+.brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); text-decoration: none; font: 500 1.6rem var(--mono); letter-spacing: -.01em; margin-right: auto; }
+.brand svg { width: 2.9rem; height: 2.9rem; display: block; }
 .langsw { display: inline-flex; border: 1px solid #3a4b70; border-radius: 9px; overflow: hidden; }
 .langsw button { font: 600 .85rem var(--mono); min-height: 2.5rem; min-width: 2.6rem; padding: 0 .55rem; color: var(--text); background: transparent; border: 0; cursor: pointer; }
 .langsw button + button { border-left: 1px solid #3a4b70; }
@@ -108,30 +108,64 @@ html:lang(el) h1, html:lang(el) h2 { letter-spacing: 0; }
 .ghost { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.9rem; padding: .6rem 1.1rem; color: var(--text); text-decoration: none; border: 1px solid #3a4b70; border-radius: 10px; font-size: 1rem; transition: background-color .15s, border-color .15s; }
 .ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 
-footer { position: relative; margin-top: 2rem; background: var(--bg2); color: var(--mute); font-size: .9rem; }
-footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--green)); opacity: .7; }
+/* footer:start (written in site-src/index.src.html, do not edit here) */
+footer { position: relative; overflow: hidden; color: var(--mute); font-size: .92rem; background: #040608; }
+footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--blue), var(--green)); }
 footer p { margin: 0; }
 footer a { color: var(--mute); text-decoration: none; }
 footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.sf-main { padding: 2.8rem 0 2rem; background: radial-gradient(560px 220px at 0% 0%, rgba(61, 116, 255, .12), transparent 70%); }
-.sf-main .wrap { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1.6rem 2rem; }
-.sf-brand { display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
-footer a.sf-name { display: inline-flex; align-items: center; gap: .7rem; font: 500 1.6rem var(--mono); color: var(--text); }
-footer a.sf-name:hover { text-decoration: none; color: #fff; }
-.sf-name svg { width: 2.6rem; height: 2.6rem; flex: none; }
-.sf-tag { color: var(--text); max-width: 24ch; }
-footer a.sf-mit { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .8rem .3rem .35rem; font-size: .84rem; color: var(--text); background: rgba(31, 191, 106, .08); border: 1px solid rgba(31, 191, 106, .45); border-radius: 99px; }
-footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: none; }
-.sf-mit b { font: 600 .72rem var(--mono); letter-spacing: .04em; color: var(--btn-ink); background: var(--green-t); border-radius: 99px; padding: .12rem .5rem; }
-.sf-links { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: .55rem 2rem; }
-.sf-bar { border-top: 1px solid var(--line); background: var(--bg); padding: 1.1rem 0 1.8rem; font-size: .82rem; }
-.sf-bar .wrap { display: grid; gap: .45rem; }
-.sf-bar .sf-copy { color: var(--text); }
+.fmain { padding: 3.6rem 0 0; }
+.fgrid { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+.fbrand { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; }
+.fbrand .fname { display: inline-flex; align-items: center; gap: .75rem; font: 500 1.85rem var(--mono); letter-spacing: -.01em; color: var(--text); }
+.fbrand .fname:hover { text-decoration: none; color: #fff; }
+.fbrand .fname svg { width: 3rem; height: 3rem; flex: none; }
+.fbrand .ftag { display: grid; gap: .35rem; margin-top: .2rem; font-size: 1.05rem; line-height: 1.35; color: var(--text); }
+.ftag span { display: flex; align-items: center; gap: .6rem; }
+.ftag span::before { content: ""; flex: none; width: .7rem; height: .7rem; border-radius: 50%; border: 2.5px solid var(--blue); }
+.ftag .t2::before { border-color: var(--green); }
+.fcol h3 { margin: .35rem 0 .9rem; font: 600 .75rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+.fcol ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.fbot { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem 2rem; margin-top: 2.8rem; padding-top: 1.4rem; border-top: 1px solid var(--line); font-size: .84rem; }
+.fsmall { display: grid; gap: .35rem; max-width: 60ch; }
+.fsmall .fcopy { color: var(--text); }
+.fver { font: .76rem var(--mono); color: var(--green-t); border: 1px solid #24403a; border-radius: 99px; padding: .05rem .45rem; margin-left: .35rem; }
+.fsmall .fpriv { font-size: .8rem; }
+.flang { flex: none; position: relative; }
+.flang summary { list-style: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid #2b3a5a; border-radius: 9px; color: var(--text); background: rgba(16, 22, 29, .6); cursor: pointer; font-size: .88rem; }
+.flang summary::-webkit-details-marker { display: none; }
+.flang summary:hover, .flang[open] summary { border-color: var(--blue-t); }
+.flang summary .ic { width: 1rem; height: 1rem; }
+.flang[open] summary .chev { transform: rotate(180deg); }
+ul.langs { list-style: none; margin: .6rem 0 0; padding: .4rem; width: 31rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .1rem .4rem; background: var(--bg2); border: 1px solid #2b3a5a; border-radius: 12px; }
+ul.langs a { display: flex; align-items: center; gap: .45rem; font-size: .86rem; color: var(--mute); padding: .4rem .5rem; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.langs a:hover { color: var(--text); background: rgba(255, 255, 255, .05); text-decoration: none; }
+ul.langs a[aria-current="true"] { color: var(--green-t); background: rgba(31, 191, 106, .1); }
+ul.langs a.human { color: var(--text); }
+ul.langs a .flag { border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
+ul.langs a .ic { display: none; }
+.flang .note { margin-top: .6rem; width: 31rem; font-size: .78rem; }
+.fwm { margin: 1.8rem 0 -.18em; font: 600 min(19vw, 12.5rem)/1 var(--mono); letter-spacing: -.045em; text-align: center; white-space: nowrap; background: linear-gradient(90deg, var(--blue), var(--green)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .3; -webkit-mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); mask-image: linear-gradient(#000 45%, rgba(0, 0, 0, .15) 92%); user-select: none; pointer-events: none; }
+@media (max-width: 960px) {
+  .fgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fbrand { grid-column: 1 / -1; margin-bottom: .6rem; }
+}
+@media (max-width: 600px) {
+  .fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fcol li a { display: block; padding: .4rem 0; }
+  .fcol ul { gap: 0; }
+  .fmain { padding-top: 2.8rem; }
+  .fbrand .fname { font-size: 1.6rem; }
+  .fbrand .fname svg { width: 2.6rem; height: 2.6rem; }
+  .fbot { flex-direction: column-reverse; }
+}
+/* footer:end */
 
 @media (max-width: 640px) {
   body { font-size: 17px; }
   .wrap { padding: 0 16px; }
-  .brand { font-size: 1.15rem; }
+  .brand { font-size: 1.25rem; }
+  .brand svg { width: 2.2rem; height: 2.2rem; }
   .blk { padding: 3.2rem 0 3.6rem; }
   .hero .wrap { padding-bottom: 2.4rem; }
   .plan li { padding-left: 3.1rem; }
@@ -266,28 +300,59 @@ footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: no
 
 </main>
 
+<!-- footer:start (written in site-src/index.src.html, do not edit here) -->
 <footer>
-  <div class="sf-main"><div class="wrap">
-    <div class="sf-brand">
-      <a class="sf-name" href="../" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
-      <p class="sf-tag" data-t="f.tag"></p>
-      <a class="sf-mit" href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE"><b translate="no">MIT</b><span data-t="f.oss"></span></a>
+  <div class="fmain"><div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <a class="fname" href="../" aria-label="Synedria"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="23.4" cy="32" r="15.5" fill="none" stroke="#3d74ff" stroke-width="6"/><circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/><path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/></svg>synedria</a>
+        <p class="ftag"><span class="t1" data-t="tag.1"></span><span class="t2" data-t="tag.2"></span></p>
+      </div>
+      <nav class="fcol" aria-label="Project" translate="no">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">Download</a></li>
+          <li><a href="../presentation/">Slides</a></li>
+          <li><a href="./">Roadmap</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Changelog</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Guides" translate="no">
+        <h3>Guides</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md">Mac server guide</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria#readme">README</a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Community" translate="no">
+        <h3>Community</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues">Issues</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md" translate="yes" data-t="langs.improve"></a></li>
+        </ul>
+      </nav>
+      <nav class="fcol" aria-label="Source" translate="no">
+        <h3>Source</h3>
+        <ul>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE">MIT license</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CONTRIBUTING.md">Contributing</a></li>
+        </ul>
+      </nav>
     </div>
-    <ul class="sf-links" translate="no">
-      <li><a href="../">synedria.dev</a></li>
-      <li><a href="../presentation/">Slides</a></li>
-      <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/latest">Download</a></li>
-      <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Changelog</a></li>
-      <li><a href="https://github.com/DimitrisPapalexiou/synedria">GitHub</a></li>
-      <li><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Questions</a></li>
-    </ul>
+    <div class="fbot">
+      <div class="fsmall">
+        <p class="fcopy" translate="no">&copy; 2026 Dimitris Papalexiou<span class="fver">v0.9.0</span></p>
+        <p data-t="footer.indep"></p>
+        <p class="fpriv"><span data-t="footer.privacy"></span></p>
+      </div>
+    </div>
   </div></div>
-  <div class="sf-bar"><div class="wrap">
-    <p class="sf-copy" translate="no">&copy; 2026 Dimitris Papalexiou</p>
-    <p data-t="f.indep"></p>
-    <p data-t="f.privacy"></p>
-  </div></div>
+  <div class="fwm" aria-hidden="true" translate="no">synedria</div>
 </footer>
+<!-- footer:end -->
 
 <script>
 (function () {
@@ -296,6 +361,13 @@ footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: no
   /* All texts. Greek: plain literal short sentences, no dash, no hedging words. Names of tabs, files and settings stay as in the program. */
   var T = {
     en: {
+      /* site-en:start (texts of the site, build_site.py writes them) */
+      "tag.1": "Sessions in sync.",
+      "tag.2": "Work in synergy.",
+      "langs.improve": "Improve a translation",
+      "footer.indep": "Independent program, not made by or affiliated with Anthropic.",
+      "footer.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser.",
+      /* site-en:end */
       title: "Synedria: roadmap and releases",
       skip: "Skip to the content",
       back: "Back to the site", backAria: "Synedria, back to the site", langLabel: "Language",
@@ -333,7 +405,7 @@ footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: no
       "m.1": "New website with 15 languages (20 Dec 2026). New layout with alternating sections (21 Dec 2026).",
       "m.2": "A \"If you have a Mac\" section in the README and a \"Which Mac\" note in the Mac server guide (20 Dec 2026).",
       "m.3": "Remote access with Tailscale added to the Mac mini block of the website and the README (21 Dec 2026).",
-      "m.4": "A <a href=\"../presentation/\">presentation page</a> with 11 slides, in English and Greek (21 Dec 2026).",
+      "m.4": "A <a href=\"../presentation/\">presentation page</a> with 12 slides, in English and Greek (21 Dec 2026).",
       "m.5": "Python and JavaScript tests run on Linux in GitHub Actions. Newer GitHub Actions, Dependabot for actions and a <code>SECURITY.md</code> file (20 Dec 2026).",
       "r.badge": "First public release",
       "r.h": "0.9.0 preview",
@@ -352,13 +424,15 @@ footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: no
       "l.rel": "All releases on GitHub",
       "l.log": "Changelog (CHANGELOG.md)",
 
-      "f.license": "MIT license. Copyright (c) 2026 Dimitris Papalexiou.",
-      "f.indep": "Independent program, not made by or affiliated with Anthropic.",
-      "f.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser.",
-      "f.tag": "Sessions in sync. Work in synergy.",
-      "f.oss": "free and open source"
     },
     el: {
+      /* site-el:start (texts of the site, build_site.py writes them) */
+      "tag.1": "Συνεδρίες σε συγχρονισμό.",
+      "tag.2": "Δουλειά σε συνέργεια.",
+      "langs.improve": "Βελτίωσε μια μετάφραση",
+      "footer.indep": "Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.",
+      "footer.privacy": "Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου.",
+      /* site-el:end */
       title: "Synedria: σχέδιο και εκδόσεις",
       skip: "Μετάβαση στο περιεχόμενο",
       back: "Πίσω στο site", backAria: "Synedria, πίσω στο site", langLabel: "Γλώσσα",
@@ -373,17 +447,17 @@ footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: no
       "a.note": "Πρώτα ο κύριος στόχος.",
       "a.main": "Κύριος στόχος",
       "a.1": "Μια έκδοση του παραθύρου του Synedria για Mac, ώστε να τη χρησιμοποιεί όποιος έχει MacBook. Σήμερα το παράθυρο τρέχει μόνο σε Windows.",
-      "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Η φάση 1 είναι χτισμένη: ένα script στο Terminal, το <code>move-to-server.py</code>. Οι δοκιμές σε πραγματικούς υπολογιστές εκκρεμούν, άρα δεν έχει δοκιμαστεί ακόμα σε δύο πραγματικούς Mac. Υπάρχει και script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
+      "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Η φάση 1 είναι χτισμένη: ένα script στο Terminal, το <code>move-to-server.py</code>. Οι δοκιμές σε πραγματικούς υπολογιστές εκκρεμούν, άρα δεν έχει δοκιμαστεί ακόμα σε δύο πραγματικά Mac. Υπάρχει και script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
       "a.3": "Μεταφορά συνομιλιών από τον server πίσω σε έναν υπολογιστή, με παράθυρο.",
       "a.4": "Ένα πεδίο στη σελίδα για τον φάκελο που έχει τα project σου, αντί να αλλάζεις το <code>config.json</code> με το χέρι.",
       "a.5": "Προειδοποίηση για το <code>cleanupPeriodDays</code> (30 ημέρες από προεπιλογή) στον server, επειδή το Claude Code σβήνει τις παλιές συνομιλίες μετά από αυτό το διάστημα.",
-      "a.6": "Πρόγραμμα ελέγχου, μόνο για ανάγνωση, για έναν Mac server. Δείχνει τι είναι σωστό και τι όχι: αναστολή λειτουργίας, επανεκκίνηση μετά από διακοπή ρεύματος, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, ταπετσαρία.",
+      "a.6": "Πρόγραμμα ελέγχου, μόνο για ανάγνωση, για ένα Mac server. Δείχνει τι είναι σωστό και τι όχι: αναστολή λειτουργίας, επανεκκίνηση μετά από διακοπή ρεύματος, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, ταπετσαρία.",
       "a.7": "Έλεγχος παρουσίας για Mac. Σήμερα είναι πρόγραμμα PowerShell και τρέχει μόνο σε Windows.",
       "a.8": "Μια σημείωση «Συμβατότητα»: ποια έκδοση του Claude Code δοκιμάστηκε.",
       "a.9": "Δοκιμές σε καθαρό PC, σε laptop με Windows, σε MacBook και σε Mac mini.",
       "b.h": "Ιδέες, δεν έχουν αποφασιστεί ακόμα",
       "b.note": "Τίποτα εδώ δεν έχει αποφασιστεί. Δεν υποσχόμαστε τίποτα από αυτά.",
-      "b.1": "Εγκατάσταση του server συνομιλιών στον Mac mini μέσα από το πρόγραμμα, με δοκιμαστική εκτέλεση και κουμπί αναίρεσης.",
+      "b.1": "Εγκατάσταση του server συνομιλιών στο Mac mini μέσα από το πρόγραμμα, με δοκιμαστική εκτέλεση και κουμπί αναίρεσης.",
       "b.2": "Μια σελίδα-πίνακας που δείχνει όλες τις συνομιλίες του server και ποιες περιμένουν εσένα.",
       "b.3": "Υπογραφή κώδικα για το πρόγραμμα των Windows, ώστε τα Windows να μη δείχνουν προειδοποίηση.",
       "b.4": "Έτοιμα scripts για τα εργαλεία του server που χρησιμοποιούμε (ειδοποιήσεις, αντίγραφο, UPS), μόνο για ό,τι έχουμε δοκιμάσει.",
@@ -396,7 +470,7 @@ footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: no
       "m.1": "Νέο site σε 15 γλώσσες (20 Δεκεμβρίου 2026). Νέα διάταξη με εναλλασσόμενες ενότητες (21 Δεκεμβρίου 2026).",
       "m.2": "Ενότητα «Αν έχεις Mac» στο README και σημείωση «Which Mac» στον οδηγό Mac server (20 Δεκεμβρίου 2026).",
       "m.3": "Απομακρυσμένη πρόσβαση με Tailscale, στο μπλοκ του Mac mini στο site και στο README (21 Δεκεμβρίου 2026).",
-      "m.4": "Μια <a href=\"../presentation/\">σελίδα παρουσίασης</a> με 11 διαφάνειες, στα αγγλικά και στα ελληνικά (21 Δεκεμβρίου 2026).",
+      "m.4": "Μια <a href=\"../presentation/\">σελίδα παρουσίασης</a> με 12 διαφάνειες, στα αγγλικά και στα ελληνικά (21 Δεκεμβρίου 2026).",
       "m.5": "Τα τεστ Python και JavaScript τρέχουν σε Linux στο GitHub Actions. Νεότερα GitHub Actions, Dependabot για τα actions και αρχείο <code>SECURITY.md</code> (20 Δεκεμβρίου 2026).",
       "r.badge": "Πρώτη δημόσια έκδοση",
       "r.h": "0.9.0 preview",
@@ -409,17 +483,12 @@ footer a.sf-mit:hover { background: rgba(31, 191, 106, .16); text-decoration: no
       "r.5": "Έλεγχος παρουσίας με 4 hook.",
       "r.6": "15 γλώσσες. Τα αγγλικά και τα ελληνικά τα έχει ελέγξει άνθρωπος.",
       "r.7": "Άδεια MIT.",
-      "r.8": "Οδηγός για να τρέχεις έναν Mac mini ως server.",
+      "r.8": "Οδηγός για να τρέχεις ένα Mac mini ως server.",
       "r.ok": "Ελέγχθηκε στην πράξη: 104 συνομιλίες από PC με Windows 11 σε Mac mini, αποστολή και λήψη ανάμεσα σε 2 PC, παρουσία ανάμεσα σε 2 PC.",
       "r.no": "Δεν ελέγχθηκε ακόμα: καθαρό PC που δεν είχε ποτέ Synedria.",
       "l.rel": "Όλες οι εκδόσεις στο GitHub",
       "l.log": "Αρχείο αλλαγών (CHANGELOG.md, στα αγγλικά)",
 
-      "f.license": "Άδεια MIT. Copyright (c) 2026 Dimitris Papalexiou.",
-      "f.indep": "Ανεξάρτητο πρόγραμμα, δεν το έφτιαξε η Anthropic και δεν συνδέεται με αυτήν.",
-      "f.privacy": "Η σελίδα δεν έχει cookies, trackers ή εξωτερικά αιτήματα. Αποθηκεύει στον browser μόνο τη γλώσσα σου.",
-      "f.tag": "Συνεδρίες σε συγχρονισμό. Δουλειά σε συνέργεια.",
-      "f.oss": "δωρεάν, ανοιχτός κώδικας"
     }
   };
 
