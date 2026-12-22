@@ -43,4 +43,5 @@ N = {
 "srv.p2": "指南列出了我们测试过的配置，即配备 Apple Silicon 和 24 GB 的 Mac mini，以及我们发现的问题。",
 "mac.5": "远程访问 (Tailscale)",
 "about.kick": "作者",
+"hero.slides": "应用介绍",
 }

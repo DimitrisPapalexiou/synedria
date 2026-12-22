@@ -43,4 +43,5 @@ N = {
 "srv.p2": "가이드에는 우리가 테스트한 것, 즉 Apple Silicon과 24 GB를 갖춘 Mac mini와 발견한 문제가 나와 있습니다.",
 "mac.5": "원격 접속 (Tailscale)",
 "about.kick": "만든 사람",
+"hero.slides": "앱 소개",
 }

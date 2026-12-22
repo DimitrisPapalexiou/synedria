@@ -40,14 +40,17 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 /* header */
 .top { position: sticky; top: 0; z-index: 30; background: linear-gradient(90deg, rgba(9, 22, 56, .96), rgba(9, 28, 46, .96)); backdrop-filter: blur(8px); border-bottom: 0; }
 .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--blue), var(--green)); }
-.top .wrap { display: flex; align-items: center; gap: .5rem; min-height: 4rem; }
+.top .wrap { display: flex; align-items: center; gap: .5rem; min-height: 4.5rem; }
 .top .wrap > * { flex-shrink: 0; white-space: nowrap; }
-.brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); text-decoration: none; font: 500 1.4rem var(--mono); letter-spacing: -.01em; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); text-decoration: none; font: 500 1.6rem var(--mono); letter-spacing: -.01em; }
+.bname { display: inline-flex; align-items: flex-start; gap: .4rem; }
+.bver { font: 500 .68rem var(--mono); letter-spacing: 0; color: var(--mute); opacity: .7; margin-top: .1rem; }
+.top.fit1 .bver { display: none; }
 .nav { display: flex; gap: .15rem; margin: 0 0 0 1rem; }
 .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
 .nav a { color: var(--mute); text-decoration: none; font-size: .92rem; padding: .45rem .6rem; border-radius: 8px; transition: color .15s, background-color .15s; }
 .nav a:hover { color: #fff; background: rgba(61, 116, 255, .18); }
-.brand svg { width: 2.45rem; height: 2.45rem; display: block; }
+.brand svg { width: 2.9rem; height: 2.9rem; display: block; }
 .hbtn { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.4rem; padding: 0 .75rem; font: inherit; font-size: .9rem; color: var(--text); background: transparent; border: 1px solid #2b3a5a; border-radius: 9px; text-decoration: none; cursor: pointer; }
 .hbtn { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s; }
 .hbtn:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); color: #fff; }
@@ -92,7 +95,15 @@ h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: 
 .ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); color: #fff; }
 .term { margin-top: 2.2rem; background: #070a0e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); font-family: var(--mono); }
 .term-bar { display: flex; align-items: center; gap: .45rem; padding: .65rem .9rem; border-bottom: 1px solid var(--line); font-size: .75rem; color: var(--mute); }
-.term-bar i { width: .65rem; height: .65rem; border-radius: 50%; background: #2a3541; display: inline-block; }
+.term-bar i { position: relative; width: .75rem; height: .75rem; border-radius: 50%; background: #2a3541; display: inline-block; transition: background-color .15s; }
+.term-bar i::after { position: absolute; inset: 0; display: grid; place-items: center; font: 700 .58rem/1 var(--sans); color: rgba(0, 0, 0, .6); opacity: 0; transition: opacity .15s; }
+.term-bar i:nth-child(1)::after { content: "\00d7"; }
+.term-bar i:nth-child(2)::after { content: "\2212"; }
+.term-bar i:nth-child(3)::after { content: "+"; }
+.term:hover .term-bar i:nth-child(1) { background: #ff5f57; }
+.term:hover .term-bar i:nth-child(2) { background: #febc2e; }
+.term:hover .term-bar i:nth-child(3) { background: #28c840; }
+.term-bar:hover i::after { opacity: 1; }
 .term-bar span { margin-left: auto; }
 .term-body { padding: 1rem 1.1rem 1.2rem; font-size: .85rem; line-height: 1.75; min-height: 12.5rem; overflow-wrap: anywhere; }
 .term .p { color: var(--green-t); }
@@ -247,6 +258,7 @@ ul.langs a .ic { display: none; }
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
 <symbol id="i-rain" viewBox="0 0 24 24"><path d="M6 3v5M6 12v3M12 4v8M12 16v4M18 3v3M18 10v7"/></symbol>
 <symbol id="i-rain-off" viewBox="0 0 24 24"><path d="M6 3v5M6 12v3M12 4v8M12 16v4M18 3v3M18 10v7" opacity=".45"/><path d="M3.5 20.5 20.5 3.5"/></symbol>
+<symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="m10.3 8 4.4 2.25-4.4 2.25z"/><path d="M12 16.5v3.5M8.5 20.5h7"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-ups" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/></symbol>
 <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
@@ -264,7 +276,7 @@ ul.langs a .ic { display: none; }
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
         <path d="M28.7 17.43A15.5 15.5 0 0 1 35.27 22.04" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
-      <span>synedria</span>
+      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.0</span></span>
     </a>
     <nav class="nav" aria-label="{{nav.label}}" data-i18n-attr="aria-label:nav.label">
       <a href="#safe" data-i18n="nav.safety">{{nav.safety}}</a>
@@ -287,7 +299,6 @@ ul.langs a .ic { display: none; }
 <section class="hero" aria-labelledby="h-hero">
   <canvas id="rain" aria-hidden="true"></canvas>
   <div class="wrap">
-    <span class="pill"><i></i>v0.9.0 · preview</span>
     <h1 id="h-hero" data-i18n="hero.h1">{{hero.h1}}</h1>
     <p class="lead strong" data-i18n="hero.l1">{{hero.l1}}</p>
     <p class="lead" data-i18n="hero.l2">{{hero.l2}}</p>
@@ -297,7 +308,7 @@ ul.langs a .ic { display: none; }
         <span><span data-i18n="hero.download">{{hero.download}}</span><small data-i18n="hero.free">{{hero.free}}</small></span>
       </a>
       <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span data-i18n="hero.github">{{hero.github}}</span></a>
-      <a class="ghost" href="presentation/"><span aria-hidden="true">&#9656;</span><span translate="no">Slides</span></a>
+      <a class="ghost" href="presentation/"><svg class="ic" aria-hidden="true"><use href="#i-slides"/></svg><span data-i18n="hero.slides">{{hero.slides}}</span></a>
     </div>
     <div class="term" role="img" aria-label="{{term.label}}" data-i18n-attr="aria-label:term.label" translate="no">
       <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em data-i18n="term.example" style="font-style:normal">{{term.example}}</em></span></div>

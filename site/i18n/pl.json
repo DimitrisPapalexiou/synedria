@@ -26,6 +26,7 @@
  "hero.hook": "Czy zadziałało na prawdziwym komputerze w biurze?",
  "hero.l1": "Claude Code w Claude Desktop trzyma każdą konwersację na komputerze, na którym się zaczęła. Synedria przenosi ją, razem z całą historią, na inny komputer albo na Maca, który zostaje włączony.",
  "hero.l2": "Potem kontynuujesz z dowolnego komputera lub z telefonu, przez Remote Control Claude.",
+ "hero.slides": "Prezentacja aplikacji",
  "hero.tagline": "Sesje w synchronizacji. Praca w synergii.",
  "hero.version": "Wersja 0.9.0 preview · ZIP + SHA-256",
  "howopen.1": "Pobierz <code>synedria-0.9.0.zip</code> i <code>SHA256SUMS.txt</code>. W PowerShell uruchom <code>Get-FileHash</code> (poniżej). Wynik musi być taki sam jak wiersz pliku ZIP w <code>SHA256SUMS.txt</code>.",

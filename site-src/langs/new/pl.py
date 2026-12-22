@@ -43,4 +43,5 @@ N = {
 "srv.p2": "Przewodnik wymienia, co testowaliśmy, czyli Mac mini z Apple Silicon i 24 GB, oraz problemy, które znaleźliśmy.",
 "mac.5": "Dostęp zdalny (Tailscale)",
 "about.kick": "Kto to zrobił",
+"hero.slides": "Prezentacja aplikacji",
 }

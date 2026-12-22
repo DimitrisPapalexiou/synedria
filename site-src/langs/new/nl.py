@@ -43,4 +43,5 @@ N = {
 "srv.p2": "De gids vermeldt wat we hebben getest, een Mac mini met Apple Silicon en 24 GB, en de problemen die we hebben gevonden.",
 "mac.5": "Toegang op afstand (Tailscale)",
 "about.kick": "Wie het maakte",
+"hero.slides": "Presentatie van de app",
 }

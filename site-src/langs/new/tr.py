@@ -43,4 +43,5 @@ N = {
 "srv.p2": "Kılavuz, neyi test ettiğimizi, yani Apple Silicon'lı ve 24 GB'lı bir Mac mini'yi, ve bulduğumuz sorunları listeler.",
 "mac.5": "Uzaktan erişim (Tailscale)",
 "about.kick": "Kim yaptı",
+"hero.slides": "Uygulama sunumu",
 }

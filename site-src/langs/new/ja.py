@@ -43,4 +43,5 @@ N = {
 "srv.p2": "ガイドには、テストした環境(Apple Silicon の Mac mini、24 GB)と、見つかった問題を記載しています。",
 "mac.5": "リモートアクセス (Tailscale)",
 "about.kick": "作った人",
+"hero.slides": "アプリの紹介",
 }

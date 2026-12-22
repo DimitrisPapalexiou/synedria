@@ -43,4 +43,5 @@ N = {
 "srv.p2": "Panduan ini mencantumkan apa yang kami uji, yaitu Mac mini dengan Apple Silicon dan 24 GB, serta masalah yang kami temukan.",
 "mac.5": "Akses jarak jauh (Tailscale)",
 "about.kick": "Siapa pembuatnya",
+"hero.slides": "Presentasi aplikasi",
 }
