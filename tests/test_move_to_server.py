@@ -602,6 +602,29 @@ class Execute(Base):
         self.assertEqual(self.leftovers(), [])                  # ... and is gone
         self.assertFalse([k for k, _ in self.server.log if k == 'scp'])
 
+    def test_second_move_with_new_messages_is_not_ok(self):
+        # The server keeps the copy of the first move (the importer never writes over a file). The newer
+        # messages of this Mac do not arrive: the run must say so, by name and with its own exit code.
+        code, out, err = self.run_main('--execute', '--only', 'rook')
+        self.assertEqual(code, 0, out + err)
+        sid = SIDS['rook']
+        src = os.path.join(self.mac.projects, '-Users-a-dev-rook', sid + '.jsonl')
+        with open(src, 'ab') as f:
+            for i in range(5):
+                f.write(J({'parentUuid': 'u1' if i == 0 else 'n%d' % (i - 1), 'type': 'user', 'uuid': 'n%d' % i,
+                           'message': {'role': 'user', 'content': 'more %d' % i}, 'cwd': self.mac.A_ROOT + '/rook',
+                           'sessionId': sid, 'timestamp': '2026-12-22T10:0%d:00.000Z' % i}) + b'\n')
+        code, out, err = self.run_main('--execute', '--only', 'rook')
+        self.assertEqual(code, mts.EXIT_NOT_UPDATED, out + err)
+        self.assertNotEqual(code, 0)
+        self.assertIn('Verify: NOT UPDATED', out)
+        self.assertIn('NOT updated on the server: 1 conversations', out)
+        self.assertIn(sid, out[out.index('NOT updated on the server'):])
+        self.assertNotIn('Verify: OK', out)
+        # the server copy is the old one, never written over
+        dest = os.path.join(self.server.home, '.claude', 'projects', claude_code_folder(self.server.dev + '/rook'), sid + '.jsonl')
+        self.assertEqual(len(read(dest).splitlines()), 2)
+
     def test_verify_problem_gives_exit_8_and_still_cleans(self):
         bad = os.path.join(self.base, 'bad-verify.py')
         write(bad, '#!/usr/bin/env python3\nimport json\nprint(json.dumps({"ok": False, "list": [{"id": "x", "found": False, "ok": False}]}))\n')

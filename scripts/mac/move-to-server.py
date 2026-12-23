@@ -32,7 +32,10 @@ its own copies: the temp folder here and ~/synedria-transfer/<job> on the server
 Python 3.8 or newer. ASCII only.
 Exit codes: 0 ok, 1 bad arguments, 2 refused (safety rule), 3 server not usable, 4 export failed,
 5 copy failed, 6 import failed, 7 a copy of the package could not be removed, 8 verify failed,
-9 the move is done but the files step had a problem, 128+N stopped by signal N (Ctrl+C 130, SIGTERM 143).
+9 the move is done but the files step had a problem, 10 the move is done but some conversations were NOT
+updated (the server had an older copy from an earlier move; the importer never writes over a file, so the
+newer messages of this Mac are not there: the final report names them), 128+N stopped by signal N
+(Ctrl+C 130, SIGTERM 143).
 Ctrl+C, SIGTERM and SIGHUP end the run in an orderly way: the temp folder here and the job folder on the
 server are removed, except a job folder whose importer still runs on the server (it is kept and named).
 """
@@ -64,6 +67,7 @@ PUSH_SCRIPT = os.path.join(os.path.dirname(HERE), 'transfer', 'push-transfer-bra
 
 EXIT_OK, EXIT_ARGS, EXIT_REFUSED, EXIT_SERVER, EXIT_EXPORT, EXIT_COPY, EXIT_IMPORT, EXIT_LEFT, EXIT_VERIFY, \
     EXIT_FILES = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+EXIT_NOT_UPDATED = 10
 STALE_TEMP_SECONDS = 24 * 3600
 CLEANUP_TIMEOUTS = (20, 60, 20, 20)     # seconds: ask for pids, rm -rf, rmdir, other small commands
 TEMP_RX = re.compile(r'^synedria-move-[A-Za-z0-9_]{8}$')
@@ -1036,7 +1040,8 @@ class Run(object):
         projects = self.info.home.rstrip('/') + '/.claude/projects'
         for i in range(0, len(ids), VERIFY_CHUNK):
             chunk = ids[i:i + VERIFY_CHUNK]
-            script = ('cd "$1" || exit 90; "$2" verify-transfer.py --root "$3" --projects "$4" --ids "$5" '
+            # --package: each conversation is also compared with its copy in the package (not updated?).
+            script = ('cd "$1" || exit 90; "$2" verify-transfer.py --root "$3" --projects "$4" --ids "$5" --package pkg '
                       '< /dev/null > verify.json 2> verify.err; echo "exit=$?"')
             res = self.t.sh(script, self.rd, self.info.python_path, self.info.root, projects, ','.join(chunk))
             local = self.local_path('verify.json')
@@ -1056,7 +1061,8 @@ class Run(object):
                 continue
             allok = allok and bool(doc.get('ok'))
             items.extend(doc.get('list', []))
-        self.verify = {'ok': allok, 'why': '', 'checked': len(items), 'list': items}
+        stale = [x.get('id') for x in items if x.get('notUpdated')]
+        self.verify = {'ok': allok, 'why': '', 'checked': len(items), 'list': items, 'notUpdated': stale}
         self.t.run(['rm', '-f', self.remote_path('verify-transfer.py'), self.remote_path('verify.json'),
                     self.remote_path('verify.err')], timeout=60)
         good = sum(1 for x in items if x.get('ok'))
@@ -1065,6 +1071,10 @@ class Run(object):
             if not x.get('ok'):
                 say('  PROBLEM: %s found=%s bad lines=%s missing parents=%s cwd inside=%s' % (
                     x.get('id'), x.get('found'), x.get('bad'), x.get('missingParents'), x.get('cwdInside')))
+            elif x.get('notUpdated'):
+                warn('NOT UPDATED: %s: the server had this conversation already, and %s messages of this Mac '
+                     'are NOT there (server %s lines, this Mac %s lines). Keep it on this Mac.'
+                     % (x.get('id'), x.get('missingMessages'), x.get('lines'), x.get('packageLines')))
 
     # -- files outside git --
 
@@ -1337,8 +1347,14 @@ class Run(object):
         if parsed.get('desktopBackup'):
             L.append('Backup of the Claude Desktop records folder: ' + parsed['desktopBackup'])
         v = self.verify or {}
-        L.append('Verify: %s (%d conversations checked)' % ('OK' if v.get('ok') else 'PROBLEM' + (' - ' + v['why'] if v.get('why') else ''),
-                                                          v.get('checked', 0)))
+        stale = v.get('notUpdated') or []
+        only_stale = bool(stale) and all(x.get('ok') for x in v.get('list', []))
+        L.append('Verify: %s (%d conversations checked)' % ('OK' if v.get('ok') else (
+            'NOT UPDATED' if only_stale else 'PROBLEM' + (' - ' + v['why'] if v.get('why') else '')), v.get('checked', 0)))
+        if stale:
+            L.append('NOT updated on the server: %d conversations. The server had them already from an earlier move, '
+                     'and the importer never writes over a file, so the newer messages of this Mac are NOT there. '
+                     'Do not archive or delete them here: %s' % (len(stale), ', '.join(stale)))
         if self.args.files:
             if self.files_error:
                 L.append('Files outside git: PROBLEM - ' + self.files_error)
@@ -1379,6 +1395,9 @@ class Run(object):
         if self.remote_removed is False or self.local_pkg_removed is False or self.local_files_removed is False:
             return EXIT_LEFT
         if self.args.execute and self.verify is not None and not self.verify.get('ok'):
+            v = self.verify
+            if v.get('notUpdated') and all(x.get('ok') for x in v.get('list', [])):
+                return EXIT_NOT_UPDATED
             return EXIT_VERIFY
         if self.args.files and self.files_error:
             return EXIT_FILES

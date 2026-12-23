@@ -100,6 +100,11 @@ const states = [
   ['prepare running, no push asked', { ok: true, job: { id: 'i', phase: 'prepare', state: 'running', step: 'export', host: 'tango', files: true, push: false }, log: '' }],
   ['scan done, push plan', Object.assign({}, scanView, { pushPlan: PUSHPLAN })],
   ['prepare ready, push blocked by .env', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, projects: ['Rook'], remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 1, pushKept: 0, pushFailed: 0 }, sessions: sessions, pushReport: PUSHPLAN }],
+  ['apply done, one not updated', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i', notUpdated: ['2222'] },
+    sessions: sessions.concat([Object.assign({}, sessions[0], { id: '2222', title: 'Stale talk', archived: false })]),
+    verify: { ok: false, compared: true, notUpdated: ['2222'], list: [{ id: '1111', found: true, ok: true, lines: 9, bad: 0 }, { id: '2222', found: true, ok: true, lines: 2, bad: 0, notUpdated: true, missingMessages: 5, packageLines: 7 }] } }],
+  ['verify done, not updated kept in the job', { ok: true, job: { id: 'i', phase: 'verify', state: 'done', step: 'verify', host: 'tango', remoteDir: '/r/i', notUpdated: ['1111'] }, sessions: sessions,
+    verify: { ok: true, compared: false, list: [{ id: '1111', found: true, ok: true, lines: 2, bad: 0 }] } }],
   ['files failed', { ok: true, job: { id: 'i', phase: 'files', state: 'failed', step: 'files', host: 'tango', files: true, error: 'server.err.localLeft', remoteDir: '/r/i' }, needsCleanup: true }]
 ];
 
@@ -161,6 +166,16 @@ for (const lang of ['en', 'el']) {
     if (name === 'prepare running, no push asked') check(b.innerHTML.indexOf(ctx.t('server.step.push')) < 0, lang + ' no box checked: no GitHub step');
     if (name === 'prepare running, push step') check(b.innerHTML.indexOf(ctx.t('server.step.push').substring(0, 20)) > 0, lang + ' box checked: the GitHub step is shown');
     if (name === 'prepare ready, push blocked by .env') check(b.innerHTML.indexOf('conf/.env') > 0 && b.innerHTML.indexOf('note amber') > 0, lang + ' push with a .env in a commit: an amber note names the file');
+    if (name === 'apply done, one not updated') {
+      const h = b.innerHTML;
+      const arch = h.indexOf(ctx.t('server.done.archiveTitle'));
+      const left = h.indexOf(ctx.t('server.left.title'));
+      check(h.indexOf('srv-hero good') < 0 && h.indexOf('srv-hero warn') > 0, lang + ' not updated: no green proof');
+      check(left > 0 && left < arch && h.indexOf('Stale talk') > left && h.indexOf('Stale talk') < arch, lang + ' not updated: named in "What was NOT transferred", before "Safe to archive"');
+      check(h.indexOf('data-cont="2222"') < 0 && h.indexOf('data-cont="1111"') > arch, lang + ' not updated: not in the list "Safe to archive" (the other one is)');
+      check(ctx.srvSafeSessions(view, view.job).length === 1, lang + ' not updated: the archive count leaves it out');
+    }
+    if (name === 'verify done, not updated kept in the job') check(b.innerHTML.indexOf('srv-hero good') < 0 && b.innerHTML.indexOf(ctx.t('server.left.title')) > 0 && b.innerHTML.indexOf('data-cont="1111"') < 0, lang + ' a later check without the package keeps "not updated"');
     if (name === 'files failed') check(b.innerHTML.indexOf('srvCancel') > 0, lang + ' files failed with a copy left: the page offers the cleanup');
   }
   // The connection card, with and without a good test.

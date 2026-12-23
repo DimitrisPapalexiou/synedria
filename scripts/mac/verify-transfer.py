@@ -2,7 +2,7 @@
 # -*- coding: ascii -*-
 """Synedria: check on the receiving computer that moved conversations are there and readable.
 
-  verify-transfer.py --ids ID[,ID...] --root DIR [--projects DIR]
+  verify-transfer.py --ids ID[,ID...] --root DIR [--projects DIR] [--package DIR]
 
 For each conversation id it looks for <projects>/*/<id>.jsonl (default projects folder:
 ~/.claude/projects) and reports, as JSON on stdout:
@@ -10,6 +10,12 @@ For each conversation id it looks for <projects>/*/<id>.jsonl (default projects 
   missingParents (parentUuid that points to no line), cwdInside / cwdOutside (cwd values under
   --root or not; cwdOutsideValues: up to 5 of the others), first / last timestamp, ok.
 ok: lines, no bad line, no missing parent, and the conversation works in --root (cwdInside > 0).
+--package DIR (the package folder of the move, with manifest.json): each conversation is also compared
+with its copy in the package. notUpdated: the server file lacks messages of the package (uuid values;
+without uuid values: fewer lines, or an older last timestamp). That happens when the server had the
+conversation already from an earlier move: the importer never writes over a file, so the newer messages
+of this computer did not arrive. packageLines, packageLast, missingMessages tell how much.
+The top "ok" is false when a conversation is not ok or not updated; "notUpdated" lists those ids.
 A few cwd values elsewhere are not a fault: a side note of the Claude app, or a "cd" to another
 folder, keeps the folder of the other computer.
 It only reads. It never prints the text of a conversation.
@@ -26,7 +32,64 @@ import sys
 ID_RX = re.compile(r'^[0-9a-fA-F-]{8,64}$')
 
 
-def check(path, sid, root):
+def read_package_copy(path):
+    """Lines, uuid values and the last timestamp of the copy of a conversation in the package."""
+    lines, uuids, last = 0, set(), ''
+    with open(path, 'r', encoding='utf-8', errors='replace') as f:
+        for line in f:
+            if not line.strip():
+                continue
+            lines += 1
+            try:
+                o = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(o, dict):
+                continue
+            u = o.get('uuid')
+            if u:
+                uuids.add(u)
+            t = o.get('timestamp')
+            if isinstance(t, str) and t > last:
+                last = t
+    return lines, uuids, last
+
+
+def package_files(package):
+    """id -> path of its transcript in the package (from manifest.json). {} when there is no package."""
+    out = {}
+    try:
+        with open(os.path.join(package, 'manifest.json'), 'rb') as f:
+            m = json.loads(f.read().decode('utf-8-sig'))
+    except (OSError, ValueError):
+        return out
+    for e in m.get('files', []) if isinstance(m, dict) else []:
+        if not isinstance(e, dict) or e.get('kind') != 'transcript':
+            continue
+        parts = str(e.get('path', '')).split('/')
+        if len(parts) != 3 or not parts[2].endswith('.jsonl') or '..' in parts or '' in parts:
+            continue
+        out[parts[2][:-len('.jsonl')]] = os.path.join(package, *parts)
+    return out
+
+
+def compare(r, server_uuids, pkg_path):
+    """Adds the comparison with the package copy to the result r of check()."""
+    try:
+        lines, uuids, last = read_package_copy(pkg_path)
+    except OSError:
+        return
+    r['packageLines'] = lines
+    r['packageLast'] = last
+    if uuids:
+        missing = len(uuids - server_uuids)
+    else:
+        missing = max(0, lines - r['lines'])
+    r['missingMessages'] = missing
+    r['notUpdated'] = bool(missing > 0 or (last and r['last'] and r['last'] < last))
+
+
+def check(path, sid, root, uuids_out=None):
     r = {'id': sid, 'found': True, 'path': path, 'bytes': os.path.getsize(path), 'lines': 0, 'bad': 0,
          'otherIds': 0, 'missingParents': 0, 'cwdInside': 0, 'cwdOutside': 0, 'first': '', 'last': ''}
     uuids, parents, other, outside = set(), [], set(), {}
@@ -69,6 +132,8 @@ def check(path, sid, root):
     r['missingParents'] = sum(1 for p in parents if p not in uuids)
     r['cwdOutsideValues'] = [k for k, _ in sorted(outside.items(), key=lambda kv: -kv[1])[:5]]
     r['ok'] = (r['lines'] > 0 and r['bad'] == 0 and r['missingParents'] == 0 and r['cwdInside'] > 0)
+    if uuids_out is not None:
+        uuids_out.update(uuids)
     return r
 
 
@@ -77,7 +142,9 @@ def main():
     ap.add_argument('--ids', required=True)
     ap.add_argument('--root', required=True)
     ap.add_argument('--projects', default=os.path.join(os.path.expanduser('~'), '.claude', 'projects'))
+    ap.add_argument('--package', default='')
     a = ap.parse_args()
+    pkg = package_files(a.package) if a.package else {}
     out = []
     for sid in [x.strip() for x in a.ids.split(',') if x.strip()]:
         if not ID_RX.match(sid):
@@ -88,12 +155,17 @@ def main():
             out.append({'id': sid, 'found': False, 'ok': False})
             continue
         try:
-            r = check(hits[0], sid, a.root)
+            seen = set()
+            r = check(hits[0], sid, a.root, seen)
+            if sid in pkg:
+                compare(r, seen, pkg[sid])
         except OSError as exc:
             r = {'id': sid, 'found': True, 'path': hits[0], 'ok': False, 'error': str(exc)}
         r['copies'] = len(hits)
         out.append(r)
-    json.dump({'ok': all(x.get('ok') for x in out) and bool(out), 'root': a.root, 'list': out}, sys.stdout, indent=1)
+    stale = [x['id'] for x in out if x.get('notUpdated')]
+    json.dump({'ok': all(x.get('ok') for x in out) and bool(out) and not stale, 'root': a.root,
+               'compared': bool(pkg), 'notUpdated': stale, 'list': out}, sys.stdout, indent=1)
     sys.stdout.write('\n')
     return 0
 

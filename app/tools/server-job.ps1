@@ -216,7 +216,7 @@ function Invoke-RemoteImport([string]$mode) {
 # indexer can hold a file for a moment). True when the folder is gone.
 # Checks on the server that every conversation of the job is there and readable
 # (scripts/mac/verify-transfer.py, read only). Keeps verify.json in the job folder.
-function Invoke-RemoteVerify {
+function Invoke-RemoteVerify([bool]$withPackage) {
   $rd = [string]$job['remoteDir']
   $m = $null
   try { $m = Read-SynJson (Join-Path $JobDir 'manifest.json') } catch { $m = $null }
@@ -238,9 +238,14 @@ function Invoke-RemoteVerify {
   if ($r.code -ne 0) { Log $r.text; return $false }
   $c = Invoke-SynScp @($Verifier, ([string]$job['host'] + ':' + $rd + '/verify-transfer.py'))
   if ($c.code -ne 0) { Log ('verify: copy failed ' + $c.text); return $false }
+  # --package pkg: each conversation is also compared with its copy in the package, while the package is
+  # still there (right after the import). A conversation that the server had already from an earlier move
+  # keeps its old copy (the importer never writes over a file): "not updated".
+  $pkgArg = ''
+  if ($withPackage) { $pkgArg = ' --package pkg' }
   $script = @(
     ("cd '" + $rd + "' || exit 90"),
-    ("python3 verify-transfer.py --root '" + $root + "' --ids '" + ($ids -join ',') + "' < /dev/null > verify.json 2> verify.err"),
+    ("python3 verify-transfer.py --root '" + $root + "' --ids '" + ($ids -join ',') + "'" + $pkgArg + " < /dev/null > verify.json 2> verify.err"),
     'echo "exit=$?"',
     'rm -f verify-transfer.py'
   ) -join "`n"
@@ -253,7 +258,9 @@ function Invoke-RemoteVerify {
   try { $v = Read-SynJson $local } catch { $v = $null }
   $job['verifiedAt'] = Get-SynNowIso
   $job['verifyOk'] = [bool]($v -and $v.ok -eq $true)
-  Log ('verify ok: ' + $job['verifyOk'])
+  # Kept in the job: a later check runs without the package and cannot see it again.
+  if ($v -and $v.compared -eq $true) { $job['notUpdated'] = @($v.notUpdated | Where-Object { $_ } | ForEach-Object { [string]$_ }) }
+  Log ('verify ok: ' + $job['verifyOk'] + ', not updated: ' + (@($job['notUpdated']) -join ','))
   return $true
 }
 
@@ -495,7 +502,7 @@ try {
     if ($code -ne 0) { Finish 'failed' 'server.err.import' ('exit ' + $code) }
     $job['applied'] = $true
     Step 'verify'
-    if (-not (Invoke-RemoteVerify)) { $job['verifyOk'] = $false }
+    if (-not (Invoke-RemoteVerify $true)) { $job['verifyOk'] = $false }
     # The package holds the .env files in clear form: away before the (long) copy of the files.
     if (Remove-RemoteDir 'pkg') { Log 'package on the server removed' } else { Log 'the package on the server was NOT removed'; $job['remoteLeft'] = $true }
     if ($job['files'] -eq $true) {
@@ -512,7 +519,7 @@ try {
 
   if ($phase -eq 'verify') {
     Step 'verify'
-    if (-not (Invoke-RemoteVerify)) { Finish 'failed' 'server.err.verify' '' }
+    if (-not (Invoke-RemoteVerify $false)) { Finish 'failed' 'server.err.verify' '' }
     Finish 'done' '' ''
   }
 

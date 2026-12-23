@@ -271,14 +271,16 @@ function srvRenderJob() {
     return;
   }
   if ((job.phase === 'apply' || job.phase === 'verify' || job.phase === 'files') && job.state === 'done') {
-    h = srvProofHtml(v, job) +
+    // "Safe to archive" holds only the conversations that are on the server with every message of this computer.
+    var safe = srvSafeSessions(v, job);
+    h = srvProofHtml(v, job) + srvNotMovedHtml(v, job, true) +
       note('amber', th('server.done.never', { host: job.host })) +
       (job.remoteLeft ? note('amber', th('server.done.remoteLeft', { dir: job.remoteDir })) : '') +
       srvPushHtml(v, job) + srvFilesHtml(v, job, true) +
       '<h4 class="srv-h4">' + esc(t('server.done.archiveTitle')) + '</h4><p class="muted small-t mt0">' + th('server.done.archiveLead') + '</p>' +
-      srvArchiveCount(v.sessions) +
+      srvArchiveCount(safe) +
       '<p class="muted small-t mt0">' + th('server.cont.lead', { host: job.host }) + '</p>' +
-      srvSessionsHtml(v.sessions, true, v.verify, job) + srvReport('server.report.import', v.importReport) + srvReport('server.log', v.log) +
+      srvSessionsHtml(safe, true, v.verify, job) + srvReport('server.report.import', v.importReport) + srvReport('server.log', v.log) +
       (v.needsCleanup ? '' : srvSourcePick()) +
       '<div class="actions">' + srvBtn('srvVerify', 'check-circle', t('server.verify.btn')) +
       (job.files === true && !v.needsCleanup ? srvBtn('srvFiles', 'refresh', t('server.files.again')) : '') +
@@ -290,6 +292,32 @@ function srvRenderJob() {
   box.innerHTML = srvCard('computers', t('server.scan.title'), note('', esc(t('server.cancelled'))) + startBtn);
 }
 
+// The moved conversations without those that the server has only in an older copy.
+function srvSafeSessions(v, job) {
+  var S = srvStaleIds(v, job);
+  return arr(v.sessions).filter(function (s) { return !S[s.id]; });
+}
+
+// One visible section "What was NOT transferred" on the ready card and on the done card. Every item is a
+// fact with a number; the section is not shown when there is nothing to say.
+function srvNotMovedHtml(v, job, done) {
+  var items = [];
+  if (done) {
+    var S = srvStaleIds(v, job);
+    var stale = arr(v.sessions).filter(function (s) { return S[s.id]; });
+    var n = Object.keys(S).length;
+    if (n) {
+      items.push(th('server.left.stale', { n: n, host: job.host }) +
+        '<ul class="steps">' + (stale.length ? stale : Object.keys(S).map(function (id) { return { id: id }; })).map(function (s) {
+          return '<li class="small-t">' + esc(s.title || t('sessions.noTitle')) + (s.project ? ' <span class="muted">(' + esc(s.project) + ')</span>' : '') + ' <span class="mono muted">' + esc(s.id) + '</span></li>';
+        }).join('') + '</ul>');
+    }
+  }
+  if (!items.length) return '';
+  return '<div class="srv-left"><h4 class="srv-h4">' + esc(t('server.left.title')) + '</h4>' +
+    items.map(function (x) { return note('amber', x); }).join('') + '</div>';
+}
+
 // cleanupPeriodDays of the server below 365 (or not set): Claude Code there can delete the moved
 // conversations. Only a warning; Synedria does not change the setting.
 function srvCleanupNote(job) {
@@ -299,21 +327,37 @@ function srvCleanupNote(job) {
   return note('warn', th(c === 'missing' || c === 'nofile' ? 'server.cleanup.unset' : 'server.cleanup.unknown'));
 }
 
+// The ids of the conversations that the server had already from an earlier move and that did NOT get the
+// newer messages of this computer (verify-transfer.py --package, kept in the job for a later check).
+function srvStaleIds(v, job) {
+  var S = {};
+  arr(job && job.notUpdated).forEach(function (id) { if (id) S[id] = true; });
+  arr(v && v.verify && v.verify.list).forEach(function (x) { if (x && x.notUpdated) S[x.id] = true; });
+  return S;
+}
+
 // The proof that the move worked: what the server itself said after the import (verify-transfer.py).
 function srvProofHtml(v, job) {
   var V = v.verify, L = V ? arr(V.list) : [];
   var lines = 0, bad = 0, okN = 0;
+  var S = srvStaleIds(v, job), staleN = Object.keys(S).length;
   L.forEach(function (x) { lines += Number(x.lines) || 0; bad += Number(x.bad) || 0; if (x.ok) okN++; });
-  var good = !!(V && V.ok);
-  var head = '<div class="srv-hero ' + (good ? 'good' : (V ? 'warn' : 'plain')) + '"><span class="srv-hero-ic">' + ic(good ? 'check-circle' : (V ? 'alert' : 'check')) + '</span><div>' +
-    '<h3>' + esc(t(good ? 'server.proof.title' : (V ? 'server.proof.titleWarn' : 'server.title.done'), { host: job.host })) + '</h3>' +
-    '<p>' + (good ? th('server.proof.lead', { host: job.host }) : (V ? th('server.proof.leadWarn', { n: L.length - okN }) : th('server.proof.none'))) + '</p></div></div>';
+  var good = !!(V && okN === L.length && L.length && !staleN);
+  // Orange, not green: some conversations are on the server only in an older copy.
+  var stale = !!(V && okN === L.length && staleN);
+  var cls = good ? 'good' : (V ? 'warn' : 'plain');
+  var title = good ? 'server.proof.title' : (stale ? 'server.proof.titleStale' : (V ? 'server.proof.titleWarn' : 'server.title.done'));
+  var lead = good ? th('server.proof.lead', { host: job.host }) : (stale ? th('server.proof.leadStale', { n: staleN, host: job.host }) :
+    (V ? th('server.proof.leadWarn', { n: L.length - okN }) : th('server.proof.none')));
+  var head = '<div class="srv-hero ' + cls + '"><span class="srv-hero-ic">' + ic(good ? 'check-circle' : (V ? 'alert' : 'check')) + '</span><div>' +
+    '<h3>' + esc(t(title, { host: job.host })) + '</h3>' + '<p>' + lead + '</p></div></div>';
   if (!V) return head;
   function stat(n, label, cls) { return '<div class="stat"><span class="tile ' + (cls || 't-ok') + '">' + ic(cls === 't-am' ? 'alert' : 'check') + '</span><div><b>' + esc(String(n)) + '</b><span>' + esc(label) + '</span></div></div>'; }
   return head + '<div class="stats srv-stats">' +
     stat(okN + ' / ' + L.length, t('server.proof.sessions')) +
     stat(lines.toLocaleString(), t('server.proof.lines')) +
-    stat(bad, t('server.proof.bad'), bad ? 't-am' : 't-ok') + '</div>' +
+    stat(bad, t('server.proof.bad'), bad ? 't-am' : 't-ok') +
+    (staleN ? stat(staleN, t('server.proof.stale', { n: staleN }), 't-am') : '') + '</div>' +
     '<p class="muted small-t">' + esc(t('server.proof.when', { when: fmtDate(job.verifiedAt || job.endedAt) })) + '</p>';
 }
 
@@ -484,8 +528,10 @@ function srvSessionsHtml(list, forArchive, verify, job) {
   var cont = !!(forArchive && job);
   var byId = {};
   if (verify) arr(verify.list).forEach(function (x) { byId[x.id] = x; });
+  var S = cont ? srvStaleIds(SRV.view, job) : {};
   function vcell(id) {
     var x = byId[id];
+    if (S[id]) return '<span class="pill p-am" title="' + esc(tt('server.proof.rowStaleHint', { n: (x && x.missingMessages) || 0 })) + '">' + esc(t('server.proof.rowStale')) + '</span>';
     if (!x) return '';
     if (x.ok) {
       var other = Number(x.cwdOutside) || 0;
@@ -546,7 +592,7 @@ function srvClick(e) {
   if (b.id === 'srvVerify' && job) { srvStart('/api/server/verify', { id: job.id }, b); return; }
   if (b.id === 'srvArchCheck') { busy(b, true); srvLoadJob(); return; }
   if (b.id === 'srvCopyList' && SRV.view) {
-    var text = arr(SRV.view.sessions).map(function (s) { return s.project + '\t' + (s.title || '') + '\t' + s.id; }).join('\n');
+    var text = srvSafeSessions(SRV.view, job || {}).map(function (s) { return s.project + '\t' + (s.title || '') + '\t' + s.id; }).join('\n');
     copyText(text, b);
   }
 }
