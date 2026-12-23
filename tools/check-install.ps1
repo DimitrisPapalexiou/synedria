@@ -81,6 +81,22 @@ try {
 Head '3. Setup (Synedria settings)'
 $cfgPath = Get-SynConfigPath
 if (Test-Path -LiteralPath $cfgPath) { Show 'ok' 'Settings file' $cfgPath } else { Show 'bad' 'Settings file' 'missing. Run the setup on the page.' }
+# Claude Desktop is an MSIX app. When it starts Synedria (for example an AI agent ran Start-Process), every
+# NEW file that Synedria writes under %LOCALAPPDATA% can go to a private folder of the Claude app:
+# Packages\Claude_*\LocalCache\Local\Synedria. Only the Claude app sees it, and Windows deletes it when
+# Claude is uninstalled or reset (also the backups in it). A double-click on Synedria.cmd avoids it.
+$privCopies = @()
+$pkgRoot = Join-Path $env:LOCALAPPDATA 'Packages'
+if (Test-Path -LiteralPath $pkgRoot) {
+  foreach ($d in @(Get-ChildItem -LiteralPath $pkgRoot -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue)) {
+    $pc = Join-Path $d.FullName 'LocalCache\Local\Synedria'
+    if (Test-Path -LiteralPath $pc) { $privCopies += $pc }
+  }
+}
+if ($privCopies.Count -eq 0) { Show 'ok' 'Private copy (Claude app)' 'none' }
+foreach ($pc in $privCopies) {
+  Show 'bad' 'Private copy (Claude app)' ($pc + '  Synedria wrote settings or backups here, inside the Claude app. Only Claude sees this folder, and Windows deletes it when Claude is uninstalled or reset. Close Synedria, start it with a double-click on Synedria.cmd, and copy the backups folder from here to a safe place.')
+}
 Show 'info' 'Name' (Get-OrEmpty ([string]$cfg.personName))
 Show 'info' 'Language' (Get-OrEmpty ([string]$cfg.language))
 Show 'info' 'Work mode' (Get-OrEmpty ([string]$cfg.workMode))

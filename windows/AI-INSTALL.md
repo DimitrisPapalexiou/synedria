@@ -77,11 +77,7 @@ Expected last line: `ALL TESTS PASSED`. The tests use folders in `%TEMP%` only.
 
 ## Step 4. Start Synedria
 
-Tell the user to double-click `C:\dev\synedria\Synedria.cmd`, or start it for them:
-
-```powershell
-Start-Process -FilePath C:\dev\synedria\Synedria.cmd
-```
+Ask the user to double-click `C:\dev\synedria\Synedria.cmd`. **Do not start it yourself.** When you run inside Claude Desktop, Windows treats your commands as part of the Claude app (an MSIX package): every new file that Synedria then writes under `%LOCALAPPDATA%` goes to a private folder of the Claude app (`%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\Synedria`). Only the Claude app sees that folder, and Windows deletes it when Claude is uninstalled or reset. The settings, the name and the backups of Synedria would be lost, and a later double-click would show an empty setup. Wait until the user says that the page is open.
 
 A black window opens (the local server) and the browser opens `http://localhost:4747/`. The user must keep the black window open while they use the page. The first time, the **Setup** opens by itself (a few short steps; nothing changes until the user clicks a button in a step). Let the user go through it, or follow Step 5 below. To stop: button **Close Synedria** in the page, or close the black window.
 
@@ -126,6 +122,7 @@ Each answer contains `ok` and, for a and c, `backup` (the path of the backup fil
 
 | Problem | Cause | Fix |
 |---|---|---|
+| The setup is empty again, or the backups are missing, after Synedria was started from Claude | Synedria was started by a command of Claude Desktop, and its files went to the private folder of the Claude app | Run `tools\check-install.cmd`: a line "Private copy (Claude app)" shows the folder. Start Synedria only with a double-click on `Synedria.cmd`, and copy the backups from that folder to a safe place |
 | Double-click on `Synedria.cmd` shows "Windows protected your PC" | The ZIP came from the internet | Click **More info** > **Run anyway**, or unblock the ZIP before extracting (Step 2) |
 | "Cannot listen on http://localhost:4747/" | Another program uses port 4747 | Set another port in `%LOCALAPPDATA%\Synedria\config.json`, for example `"port": 4848` |
 | The page says "Synedria is not running" | The black window was closed | Double-click `Synedria.cmd` again |
