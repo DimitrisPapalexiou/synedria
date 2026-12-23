@@ -89,6 +89,33 @@ class VerifyPackage(unittest.TestCase):
         d = self.run_it()
         self.assertEqual(d['notUpdated'], [SID])
 
+    def assert_not_compared(self, d):
+        self.assertFalse(d['ok'])
+        self.assertFalse(d['compared'])
+        self.assertFalse(d['list'][0]['ok'])
+        self.assertTrue(d['list'][0]['notCompared'])
+
+    def test_what_cannot_be_compared_is_not_ok(self):
+        L = [line('a', None, '2026-12-01T10:00:00Z'), line('b', 'a', '2026-12-01T10:01:00Z')]
+        self.put(L[:1], L)
+        man = os.path.join(self.pkg, 'manifest.json')
+        with open(man) as f:
+            good = f.read()
+        for text in ('{broken', json.dumps({'files': []})):          # broken manifest; id not in it
+            with open(man, 'w') as f:
+                f.write(text)
+            self.assert_not_compared(self.run_it())
+        with open(man, 'w') as f:
+            f.write(good)
+        copy = os.path.join(self.pkg, 'projects', 'C--dev-rook', SID + '.jsonl')
+        with open(copy, 'w'):                                         # an empty copy
+            pass
+        self.assert_not_compared(self.run_it())
+        os.remove(copy)                                               # no copy in the package
+        self.assert_not_compared(self.run_it())
+        os.remove(man)                                                # no package at all
+        self.assert_not_compared(self.run_it())
+
     def test_without_the_package_nothing_is_compared(self):
         old = [line('a', None, '2026-12-01T10:00:00Z')]
         self.put(old, old + [line('b', 'a', '2026-12-02T10:00:00Z')])

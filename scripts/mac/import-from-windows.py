@@ -2003,6 +2003,8 @@ class Run(object):
         self.desktop = []
         self.different = []
         self.different_ids = []
+        self.different_files = []       # (project name, path in the history folder)
+        self.env_different = []         # (project name, path in the project folder)
         self.desk = None
         self.app_running = False
         self.notes = []
@@ -2188,6 +2190,7 @@ def do_conversations(run):
         project.lines.add(stats)
         if status == 'different':
             run.different.append(run.layout.join(run.layout.home_logical, '.claude', 'projects', hf.new_name, *rel))
+            run.different_files.append((project.name, list(rel)))
             if len(rel) == 1 and is_jsonl:
                 # a conversation that this computer has already, with other content: it is NOT updated
                 run.different_ids.append(rel[0][:-len('.jsonl')])
@@ -2218,17 +2221,33 @@ def env_skip(run, project, dest):
     return ''
 
 
+def same_file(path, digest):
+    """True when the file has this SHA-256. A file that cannot be read counts as different."""
+    h = hashlib.sha256()
+    try:
+        with open(path, 'rb') as f:
+            for block in iter(lambda: f.read(BUF), b''):
+                h.update(block)
+    except OSError:
+        return False
+    return h.hexdigest() == str(digest).lower()
+
+
 def do_env(run):
     """Place the .env files. Never prints or logs what is inside them."""
     if run.args.no_env:
         return
-    for _entry, src, project, rel in run.env:
+    for entry, src, project, rel in run.env:
         if not project.selected:
             continue
         dest = os.path.join(project.target_phys, *rel)
         why = env_skip(run, project, dest)
         if why:
             project.env[why] += 1
+            if why == 'exists' and not same_file(dest, entry['sha256']):
+                # left alone; only the fact "other content" is reported, never what is inside
+                project.env['exists different'] += 1
+                run.env_different.append((project.name, list(rel)))
             continue
         if not run.execute:
             project.env['placed'] += 1
@@ -2540,8 +2559,8 @@ def build_report(run):
                 add('- %s: %d .env not placed, the folder `%s` does not exist. Clone the project, then run again.'
                     % (p.name, p.env['no project folder'], p.target_logical))
             if p.env['exists']:
-                add('- %s: %d .env not placed, a file with that name is already there (not compared, not changed).'
-                    % (p.name, p.env['exists']))
+                add('- %s: %d .env not placed, a file with that name is already there (not changed). With other '
+                    'content than in the package: %d.' % (p.name, p.env['exists'], p.env['exists different']))
             if p.env['other git origin']:
                 add('- %s: %d .env not placed, the folder `%s` is a checkout of another repository (%s, the package '
                     'says %s). Check the name with --map; when the folder is right, run again with '
@@ -2629,7 +2648,8 @@ def build_parser():
     p.add_argument('--report', metavar='FILE', help='also write the report to this file (Markdown)')
     p.add_argument('--summary', metavar='FILE',
                    help='also write a short summary for programs to this NEW file (JSON): the conversations that '
-                        'are already here with other content (left alone) and the .env files that are not placed')
+                        'are already here with other content (left alone), other files of the history and .env files '
+                        'that are already here with other content, and the .env files that are not placed')
     p.add_argument('--keep-temp', action='store_true', help='keep the temp folder of an extracted .7z')
     return p
 
@@ -2714,8 +2734,13 @@ def build_summary(run):
             for why in ENV_LOST:
                 if p.env[why]:
                     env.append({'project': p.name, 'why': why, 'n': p.env[why], 'folder': p.target_logical})
+    # memory, tool results ...; the files next to a conversation that is itself in the list are not repeated
+    ids = set(run.different_ids)
+    files = [{'project': name, 'path': '/'.join(rel)} for name, rel in run.different_files
+             if rel[0] not in ids and '/'.join(rel)[:-len('.jsonl')] not in ids]
     return {'execute': bool(run.execute), 'differentConversations': list(run.different_ids),
-            'differentFiles': len(run.different), 'envNotPlaced': env}
+            'differentFiles': files, 'envNotPlaced': env,
+            'envDifferent': [{'project': name, 'path': '/'.join(rel)} for name, rel in run.env_different]}
 
 
 def run_import(run):

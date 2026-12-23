@@ -625,6 +625,39 @@ class Execute(Base):
         dest = os.path.join(self.server.home, '.claude', 'projects', claude_code_folder(self.server.dev + '/rook'), sid + '.jsonl')
         self.assertEqual(len(read(dest).splitlines()), 2)
 
+    def test_changed_memory_and_env_are_named_in_a_second_move(self):
+        mem = os.path.join(self.mac.projects, '-Users-a-dev-rook', 'memory', 'MEMORY.md')
+        write(mem, 'one\n')
+        code, out, err = self.run_main('--execute', '--only', 'rook')
+        self.assertEqual(code, 0, out + err)
+        write(mem, 'one\ntwo\n')
+        write(os.path.join(self.mac.src, 'rook', '.env'), 'API_KEY=' + ENV_SECRET + '\nNEWKEY=2\n')
+        code, out, err = self.run_main('--execute', '--only', 'rook')
+        self.assertEqual(code, 0, out + err)
+        left = out[out.rindex('What was NOT transferred:'):]
+        self.assertIn('rook: memory/MEMORY.md', left)
+        self.assertIn('.env files already on the server with other content', left)
+        self.assertIn('rook: .env', left)
+        self.assertNotIn('NEWKEY', out + err)
+
+    def test_messages_written_here_after_the_package_was_made(self):
+        # Claude stays open: a message lands in the conversation between the export and the end of the move.
+        sid = SIDS['rook']
+        src = os.path.join(self.mac.projects, '-Users-a-dev-rook', sid + '.jsonl')
+        real = mts.Run.import_step
+
+        def late(run, mode):
+            if mode == 'execute':
+                with open(src, 'ab') as f:
+                    f.write(J({'parentUuid': 'u1', 'type': 'user', 'uuid': 'late', 'cwd': self.mac.A_ROOT + '/rook',
+                               'sessionId': sid}) + b'\n')
+            return real(run, mode)
+        with mock.patch.object(mts.Run, 'import_step', late):
+            code, out, err = self.run_main('--execute', '--only', 'rook')
+        self.assertEqual(code, mts.EXIT_NOT_UPDATED, out + err)
+        self.assertIn('Written on this Mac after the package was made', out)
+        self.assertIn(sid, out[out.index('Written on this Mac after'):])
+
     def test_what_was_not_transferred_is_named(self):
         # A conversation opened in the source folder itself (not in a project), and a project whose folder is
         # not on the server yet: its .env file cannot be placed. Both are named, before and after the move.

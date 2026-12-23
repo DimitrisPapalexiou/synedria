@@ -33,8 +33,8 @@ Python 3.8 or newer. ASCII only.
 Exit codes: 0 ok, 1 bad arguments, 2 refused (safety rule), 3 server not usable, 4 export failed,
 5 copy failed, 6 import failed, 7 a copy of the package could not be removed, 8 verify failed,
 9 the move is done but the files step had a problem, 10 the move is done but some conversations were NOT
-updated (the server had an older copy from an earlier move; the importer never writes over a file, so the
-newer messages of this Mac are not there: the final report names them), 128+N stopped by signal N
+updated (the server had an older copy from an earlier move, and the importer never writes over a file; or
+something was written in them on this Mac after the package was made: the final report names them), 128+N stopped by signal N
 (Ctrl+C 130, SIGTERM 143).
 Ctrl+C, SIGTERM and SIGHUP end the run in an orderly way: the temp folder here and the job folder on the
 server are removed, except a job folder whose importer still runs on the server (it is kept and named).
@@ -733,6 +733,7 @@ class Run(object):
         self.exec_import = None
         self.verify = None
         self.verify_checked = 0
+        self.grown = []
         self.push = None
         self.files_dry = None
         self.files_result = None
@@ -900,7 +901,8 @@ class Run(object):
                 skipped.append(line[len('RESULT skipped '):])
         self.push = {'tag': tag, 'pushed': pushed, 'kept': kept, 'failed': failed, 'code': res.code,
                      'blocked': blocked, 'skipped': skipped}
-        for line in res.out.splitlines()[-40:]:
+        # every line: nothing goes to GitHub that this list does not show
+        for line in res.out.splitlines():
             say('  ' + line)
         if blocked:
             warn('NOT pushed, a .env file is inside commits that GitHub does not have: %s' % ', '.join(blocked))
@@ -985,9 +987,9 @@ class Run(object):
         name = 'import-' + mode
         # The pid file lets a stopped run see that the importer is still alive on the server (ssh without a
         # terminal does not stop it). exec: the pid is the one of the importer, and the exit code is its own.
-        script = ('cd "$1" || exit 90; PY="$2"; REP="$3"; OUT="$4"; PID="$5"; shift 5; rm -f "$REP" "$OUT" "$PID"; '
+        script = ('cd "$1" || exit 90; PY="$2"; REP="$3"; OUT="$4"; PID="$5"; shift 5; rm -f "$REP" "$REP.json" "$OUT" "$PID"; '
                   'echo $$ > "$PID"; '
-                  'exec "$PY" import-from-windows.py pkg --report "$REP" "$@" < /dev/null > "$OUT" 2>&1')
+                  'exec "$PY" import-from-windows.py pkg --report "$REP" --summary "$REP.json" "$@" < /dev/null > "$OUT" 2>&1')
         say('')
         say('Importer on the server: %s ...' % ('DRY RUN' if mode == 'dryrun' else 'REAL RUN'))
         res = self.t.sh(script, self.rd, self.info.python_path, name + '.md', name + '.out', name + '.pid',
@@ -1013,10 +1015,42 @@ class Run(object):
             self.fail(EXIT_IMPORT, 'The report of the importer could not be fetched: %s' % got.text[-300:])
         say(report.rstrip())
         data = {'report': report, 'parsed': parse_import_report(report)}
+        data['parsed']['summary'] = self.fetch_json(name + '.md.json')
         if mode == 'dryrun':
             self.dry_import = data
         else:
             self.exec_import = data
+
+    def fetch_json(self, name):
+        """A small JSON file of the job folder on the server ({} when it cannot be read)."""
+        local = self.local_path(name)
+        if self.t.get(self.remote_path(name), local).code != 0:
+            return {}
+        try:
+            with open(local, 'rb') as f:
+                doc = json.loads(f.read().decode('utf-8'))
+        except (OSError, ValueError):
+            return {}
+        return doc if isinstance(doc, dict) else {}
+
+    def grown_sessions(self):
+        """Conversations written to on this Mac after the package was made: those messages are not on the server."""
+        root = '~/.claude/projects'
+        for x in self.args.export_arg:
+            if x.startswith('--projects-root='):
+                root = x.split('=', 1)[1]
+        root = os.path.expanduser(root)
+        out = []
+        for f in (self.manifest or {}).get('files', []):
+            parts = str(f.get('path', '')).split('/')
+            if f.get('kind') != 'transcript' or len(parts) != 3:
+                continue
+            try:
+                if os.path.getsize(os.path.join(root, parts[1], parts[2])) != int(f.get('bytes', -1)):
+                    out.append(parts[2][:-len('.jsonl')])
+            except (OSError, ValueError):
+                continue
+        return out
 
     def verify_step(self):
         ids = []
@@ -1072,7 +1106,9 @@ class Run(object):
         good = sum(1 for x in items if x.get('ok'))
         say('  %d of %d conversations are present and readable.' % (good, len(items)))
         for x in items:
-            if not x.get('ok'):
+            if x.get('notCompared'):
+                say('  PROBLEM: %s could not be compared with the package' % x.get('id'))
+            elif not x.get('ok'):
                 say('  PROBLEM: %s found=%s bad lines=%s missing parents=%s cwd inside=%s' % (
                     x.get('id'), x.get('found'), x.get('bad'), x.get('missingParents'), x.get('cwdInside')))
             elif x.get('notUpdated'):
@@ -1292,6 +1328,18 @@ class Run(object):
         stale = (self.verify or {}).get('notUpdated') or []
         if execute and stale:
             L.append('  - Not updated on the server (older copy there): %d conversations: %s' % (len(stale), ', '.join(stale)))
+        if execute and self.grown:
+            L.append('  - Written on this Mac after the package was made (those messages are only here): %d conversations: %s'
+                     % (len(self.grown), ', '.join(self.grown)))
+        s = (parsed or {}).get('summary') or {}
+        if not execute and s.get('differentConversations'):
+            L.append('  - Already on the server with other content, not updated: %d conversations: %s'
+                     % (len(s['differentConversations']), ', '.join(s['differentConversations'])))
+        for key, what in (('differentFiles', 'Files of the history (memory, tool results)'), ('envDifferent', '.env files')):
+            rows = ['%s: %s' % (x.get('project'), x.get('path')) for x in s.get(key) or []]
+            if rows:
+                L.append('  - %s already on the server with other content, left as they are there: %d (%s%s)'
+                         % (what, len(rows), '; '.join(rows[:20]), ' ...' if len(rows) > 20 else ''))
         if self.push and self.push.get('blocked'):
             L.append('  - Not pushed, a .env file is inside the commits: ' + ', '.join(self.push['blocked']))
         if self.push and self.push.get('skipped'):
@@ -1335,6 +1383,7 @@ class Run(object):
         return out
 
     def finish_execute(self):
+        self.grown = self.grown_sessions()
         self.remove_remote_job()
         text = self.final_report()
         say('')
@@ -1429,6 +1478,8 @@ class Run(object):
             if v.get('notUpdated') and all(x.get('ok') for x in v.get('list', [])):
                 return EXIT_NOT_UPDATED
             return EXIT_VERIFY
+        if self.grown:
+            return EXIT_NOT_UPDATED
         if self.args.files and self.files_error:
             return EXIT_FILES
         return EXIT_OK

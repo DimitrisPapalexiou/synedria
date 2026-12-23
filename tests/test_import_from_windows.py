@@ -1133,6 +1133,25 @@ class Import(TempCase):
         for secret in ENV_SECRETS:
             self.assertNotIn(secret, read(summary).decode('utf-8') + read(summary2).decode('utf-8'))
 
+    def test_summary_names_other_files_with_other_content(self):
+        # A second move after more work: memory and .env changed on the other computer, this one keeps its own.
+        code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--execute')
+        self.assertEqual(code, 0, err)
+        for rel, data in (('projects/C---works-Rook/memory/MEMORY.md', b'- newer notes\n'), ('env/Rook/.env', b'API_KEY=NEW_FAKE\n')):
+            write(self.pkg.path(rel), data)
+            e = self.pkg.entry(rel)
+            e['bytes'], e['sha256'] = len(data), sha(data)
+        self.pkg.save()
+        summary = os.path.join(self.base, 'summary-3.json')
+        code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--execute', '--summary', summary)
+        self.assertEqual(code, 0, err)
+        d = json.loads(read(summary).decode('utf-8'))
+        self.assertEqual(d['differentConversations'], [])
+        self.assertEqual(d['differentFiles'], [{'project': 'Rook', 'path': 'memory/MEMORY.md'}])
+        self.assertEqual(d['envDifferent'], [{'project': 'Rook', 'path': '.env'}])       # sub/.env.local is the same
+        self.assertNotIn('NEW_FAKE', out + read(summary).decode('utf-8'))
+        self.assertNotIn(b'NEW_FAKE', read(os.path.join(self.home, 'dev', 'rook', '.env')))
+
     def test_no_env(self):
         code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--execute', '--no-env')
         self.assertEqual(code, 0, err)
