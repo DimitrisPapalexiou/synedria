@@ -818,7 +818,9 @@ function renderTransfer() {
     P.forEach(function (p, i) { h += xferRow(p, i, r); });
     h += '</div>';
   }
-  h += '<details class="more"><summary>' + ic('chevron') + esc(t('transfer.folder')) + ' <span class="mono">' + esc(r.dir) + '</span></summary><div style="margin-top:12px">' +
+  // A team without an own transfer folder, or no shared folder at all: the folder must be chosen first.
+  if (r.dirProblem) h += note('amber', th(r.dirProblem, { dir: r.dir }));
+  h += '<details class="more"' + (r.dirProblem ? ' open' : '') + '><summary>' + ic('chevron') + esc(t('transfer.folder')) + ' <span class="mono">' + esc(r.dir) + '</span></summary><div style="margin-top:12px">' +
     (r.dirExists ? '' : '<p class="muted small-t" style="margin-top:0">' + esc(t('transfer.folderMissing')) + '</p>') +
     '<label class="field"><span>' + esc(t('transfer.changeFolder')) + '</span><input type="text" id="xferDir" class="mono" spellcheck="false" value="' + esc(r.dir) + '"><small class="hint">' + esc(t('transfer.folderHelp')) + '</small></label>' +
     '<div class="actions" style="margin-top:0"><button type="button" class="btn btn-sm" id="xferDirSave">' + ic('check') + '<span>' + esc(t('transfer.saveFolder')) + '</span></button>' +

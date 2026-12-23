@@ -55,6 +55,7 @@ QUOTES = [
     ('server.err.noSource', 'server.conn.advanced'), ('server.files.resultWarn', 'server.files.colProblems'),
     ('server.proof.leadWarn', 'server.col.check'), ('server.scan.cloudDenied', 'server.col.server'),
     ('server.done.never', 'server.cont.btn'), ('server.cont.lead', 'server.cont.btn'),
+    ('transfer.err.teamFolder', 'transfer.changeFolder'), ('transfer.err.localFolder', 'transfer.changeFolder'),
 ]
 
 

@@ -473,6 +473,30 @@ Check ($c.text -eq '{"a":1,"bridgeSessionIds":[],"cwd":"C:\\x"}' -and $c.bridgeC
 $c = Convert-SynDesktopRecord '{"cwd":"C:\\x","sub":{"cwd":"C:\\x\\y"},"worktreePath":"C:\\x\\w"}' @('C:\x') 'D:\new $1'
 Check ($c.text -eq '{"cwd":"D:\\new $1","sub":{"cwd":"C:\\x\\y"}}') 'record: only exact matches of the old path change; "$" in a path is safe; last key removed cleanly'
 
+# ---------- a team, or no shared folder: the send asks for a folder first (C, H) ----------
+Use-Pc 'A'
+$cfgPath = Join-Path $env:SYNEDRIA_HOME 'config.json'
+$cfgKeep = [System.IO.File]::ReadAllText($cfgPath)
+$zipsBefore = @(Get-ChildItem -LiteralPath $xfer -Filter '*.zip').Count
+function Set-TestCfg([string]$extra) {
+  $c = '{ "presenceDir": ' + (ConvertTo-Json (Join-Path $shared '_synedria-presence')) + ', "codeRoot": ' + (ConvertTo-Json (Join-Path $Work 'A\code')) + $extra + ' }'
+  [System.IO.File]::WriteAllText($cfgPath, $c)
+}
+Set-TestCfg ', "workMode": "team"'
+Start-Sleep -Milliseconds 1100
+$xt = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
+Check ((-not $xt.ok) -and $xt.message.key -eq 'transfer.err.teamFolder' -and $xt.needsFolder -and (Get-SynTransferList).dirProblem -eq 'transfer.err.teamFolder') 'send in a team without an own transfer folder: refused, the page asks for a folder'
+Check (@(Get-ChildItem -LiteralPath $xfer -Filter '*.zip').Count -eq $zipsBefore) 'send in a team without an own transfer folder: no zip written'
+$own = Join-Path $Work 'A\own-transfer'
+Set-TestCfg (', "workMode": "team", "transferDir": ' + (ConvertTo-Json $own))
+$xo = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
+Check ([bool]$xo.ok -and (Test-Path -LiteralPath (Join-Path $own $xo.package)) -and -not (Get-SynTransferList).dirProblem) 'send in a team with an own transfer folder: works, the zip is there'
+# No shared folder at all: the default is a folder of this computer, the other computer never sees it.
+[System.IO.File]::WriteAllText($cfgPath, '{ "codeRoot": ' + (ConvertTo-Json (Join-Path $Work 'A\code')) + ' }')
+$xl = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
+Check ((-not $xl.ok) -and $xl.message.key -eq 'transfer.err.localFolder' -and -not $xl.package -and @(Get-ChildItem -LiteralPath $xfer -Filter '*.zip').Count -eq $zipsBefore) 'send without a shared folder: refused before any file is written'
+[System.IO.File]::WriteAllText($cfgPath, $cfgKeep)
+
 $env:SYNEDRIA_SKIP_RUNNING_CHECK = ''
 $env:COMPUTERNAME = $realName
 Write-Host ''

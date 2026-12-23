@@ -146,6 +146,42 @@ function makePage() {
   await pg.answer('/api/transfer', { ok: true, claudeRunning: false, packages: [] });
   check(pg.renders.length === 1 && pg.renders[0] === 'PLAN', '3 the newest answer draws it once: the plan is still there');
 
+  // ---------- 4. the card asks for a folder first (team, or no shared folder); "continued on both" ----------
+  for (const lang of ['en', 'el']) {
+    const EL4 = {};
+    const doc4 = {
+      hidden: false, activeElement: null, title: '', documentElement: {},
+      querySelector(sel) { return EL4[sel] || null; }, querySelectorAll() { return []; }, addEventListener() { },
+      createElement() { const e = { textContent: '' }; Object.defineProperty(e, 'innerHTML', { set(v) { this.textContent = String(v).replace(/<[^>]*>/g, ''); } }); return e; }
+    };
+    const c4 = {
+      document: doc4, location: { hash: '#sessions' }, console, Promise, Date, Intl, JSON, Math,
+      localStorage: { getItem() { return null; }, setItem() { }, removeItem() { } },
+      setTimeout() { return 0; }, clearTimeout() { }, setInterval() { return 0; }, clearInterval() { }
+    };
+    c4.window = c4;
+    vm.createContext(c4);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'web', 'app.js'), 'utf8'), c4, { filename: 'app.js' });
+    c4.EN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'locales', 'en.json'), 'utf8'));
+    c4.STR = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'locales', lang + '.json'), 'utf8'));
+    vm.runInContext('LANG = "' + lang + '"; EN = this.EN; STR = this.STR;', c4);
+    for (const why of ['transfer.err.teamFolder', 'transfer.err.localFolder']) {
+      EL4['#xferCard'] = { innerHTML: '' };
+      c4.XFER = { ok: true, dir: 'X:\\Team\\_synedria-transfer', dirExists: true, dirProblem: why, packages: [], imports: [] };
+      c4.renderTransfer();
+      const h = EL4['#xferCard'].innerHTML;
+      const first = c4.STR[why].split('{dir}')[0].substring(0, 30);
+      check(h.indexOf(first) > 0 && h.indexOf('_synedria-transfer') > 0 && /<details class="more" open>/.test(h) && h.indexOf(why) < 0,
+        '4 ' + lang + ' ' + why + ': the card says why and opens the folder field');
+    }
+    EL4['#xferCard'] = { innerHTML: '' };
+    c4.XFER = { ok: true, dir: 'P:\\x', dirExists: true, dirProblem: '', packages: [], imports: [] };
+    c4.renderTransfer();
+    check(EL4['#xferCard'].innerHTML.indexOf('note amber') < 0 && !/<details class="more" open>/.test(EL4['#xferCard'].innerHTML), '4 ' + lang + ' a chosen shared folder: no note, the folder field stays closed');
+    const plan = c4.xferPlanHtml({ ok: true, pathMode: 'same', targetCwd: 'C:\\x', projectPath: 'C:\\p', desktop: { mode: 'record', sameAccount: true }, title: 't', add: 0, same: 4, replace: 0, conflict: 2, both: 1 });
+    check(plan.indexOf(c4.STR['transfer.plan.both'].substring(3, 30)) > 0 && plan.indexOf('note warn') >= 0, '4 ' + lang + ' plan: "continued on both computers" is said before the import');
+  }
+
   console.log('');
   console.log('Passed: ' + pass + '  Failed: ' + fail);
   process.exit(fail ? 1 : 0);

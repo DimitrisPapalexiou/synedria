@@ -32,6 +32,22 @@ function Get-SynTransferDir {
   return [System.IO.Path]::Combine($parent, '_synedria-transfer')
 }
 
+# Why a conversation must not go to the transfer folder yet ('' = it may). The person must first choose a
+# transfer folder (transferDir) when:
+#   transfer.err.teamFolder   Synedria is set up for work with other people: the folder next to the shared
+#                             presence folder can be open to the whole team, and the package is not encrypted
+#   transfer.err.localFolder  no shared folder was chosen at all: the default is a folder of this computer,
+#                             and the package would never reach the other computer
+function Get-SynTransferDirProblem {
+  $cfg = Get-SynConfig
+  $t = ([string]$cfg.transferDir).Trim()
+  if ($t -match '^([A-Za-z]:\\|\\\\)') { return '' }
+  if ([string]$cfg.workMode -eq 'team') { return 'transfer.err.teamFolder' }
+  $p = ([string]$cfg.presenceDir).Trim()
+  if (-not $p -or (Test-SynDefaultPresenceDir $p)) { return 'transfer.err.localFolder' }
+  return ''
+}
+
 function ConvertTo-SynHex([byte[]]$bytes) {
   return ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLower()
 }
@@ -291,6 +307,9 @@ function Export-SynSession([string]$Project, [string]$Id) {
   if (-not (Test-Path -LiteralPath $mainFile -PathType Leaf)) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
   $dir = Get-SynTransferDir
   $r.dir = $dir
+  # Before any file is written: a team folder or a folder of this computer needs a choice first (C, H).
+  $why = Get-SynTransferDirProblem
+  if ($why) { $r.message = @{ key = $why; vars = @{ dir = $dir } }; $r.needsFolder = $true; return $r }
   try { Initialize-SynDir $dir | Out-Null } catch { }
   if (-not (Test-Path -LiteralPath $dir -PathType Container)) { $r.message = @{ key = 'transfer.err.noFolder'; vars = @{ dir = $dir } }; return $r }
 
@@ -569,6 +588,7 @@ function Get-SynTransferList {
   $dir = Get-SynTransferDir
   $r = [ordered]@{
     ok = $true; dir = $dir; dirExists = (Test-Path -LiteralPath $dir -PathType Container)
+    dirProblem = (Get-SynTransferDirProblem)
     computer = [string]$env:COMPUTERNAME; claudeRunning = (Test-SynMoveBlocked)
     desktopFound = (@(Get-SynDesktopSessionDirs).Count -gt 0)
     packages = @(); imports = @()
