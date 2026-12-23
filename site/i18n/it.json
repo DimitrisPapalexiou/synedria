@@ -124,7 +124,7 @@
  "safe.h2": "Prima prova. Le conversazioni non vengono mai eliminate.",
  "safe.hook": "Sicuro per uno spostamento. E con due computer?",
  "safe.p1": "Prima un'importazione di prova, e leggi il report. Ogni file è controllato con SHA-256. Prima di ogni modifica viene salvato un backup. Le conversazioni non vengono mai eliminate. I file originali delle conversazioni restano sul tuo PC.",
- "safe.p2": "Niente va su GitHub se non spunti una casella nella scheda Server. In quel caso il lavoro che esiste solo sul tuo PC va in branch <code>transfer/...</code>, mai su <code>main</code>. Un branch con un file <code>.env</code> nei commit non viene mai caricato.",
+ "safe.p2": "Niente va su GitHub se non selezioni una casella di controllo nella scheda Server. In quel caso il lavoro che esiste solo sul tuo PC va in branch <code>transfer/...</code>, mai su <code>main</code>. Un branch con un file <code>.env</code> nei commit non viene mai caricato.",
  "srv.h2": "Un Mac mini che non dorme mai.",
  "srv.hook": "Chi l'ha creato?",
  "srv.p1": "La guida mostra come usare un Mac mini come server 24/7 per le tue conversazioni.",

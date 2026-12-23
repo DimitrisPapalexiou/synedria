@@ -26,7 +26,7 @@ N = {
 "move.toggle": "Şemanın animasyonunu aç veya kapat",
 "safe.h2": "Önce test eder. Konuşmalar asla silinmez.",
 "safe.p1": "Önce test içeri aktarması yapılır ve raporu siz okursunuz. Her dosya SHA-256 ile kontrol edilir. Her değişiklikten önce bir yedek kaydedilir. Konuşmalar asla silinmez. Özgün konuşma dosyaları PC'nizde kalır.",
-"safe.p2": "Sunucu sekmesinde bir kutuyu işaretlemezseniz GitHub'a hiçbir şey gitmez. İşaretlerseniz yalnızca PC'nizde bulunan iş <code>transfer/...</code> dallarına gider, asla <code>main</code> dalına gitmez. Commit'lerinde <code>.env</code> dosyası olan bir dal hiçbir zaman gönderilmez.",
+"safe.p2": "Sunucu sekmesinde bir onay kutusunu işaretlemezseniz GitHub'a hiçbir şey gitmez. İşaretlerseniz yalnızca PC'nizde bulunan iş <code>transfer/...</code> dallarına gider, asla <code>main</code> dalına gitmez. Commit'lerinde <code>.env</code> dosyası olan bir dal hiçbir zaman gönderilmez.",
 "safe.c1": "Önce test içeri aktarması",
 "safe.c2": "Her dosyada SHA-256 kontrolü",
 "safe.c3": "Her değişiklikten önce yedek",

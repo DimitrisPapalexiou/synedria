@@ -26,7 +26,7 @@ N = {
 "move.toggle": "Attiva o disattiva l'animazione dello schema",
 "safe.h2": "Prima prova. Le conversazioni non vengono mai eliminate.",
 "safe.p1": "Prima un'importazione di prova, e leggi il report. Ogni file è controllato con SHA-256. Prima di ogni modifica viene salvato un backup. Le conversazioni non vengono mai eliminate. I file originali delle conversazioni restano sul tuo PC.",
-"safe.p2": "Niente va su GitHub se non spunti una casella nella scheda Server. In quel caso il lavoro che esiste solo sul tuo PC va in branch <code>transfer/...</code>, mai su <code>main</code>. Un branch con un file <code>.env</code> nei commit non viene mai caricato.",
+"safe.p2": "Niente va su GitHub se non selezioni una casella di controllo nella scheda Server. In quel caso il lavoro che esiste solo sul tuo PC va in branch <code>transfer/...</code>, mai su <code>main</code>. Un branch con un file <code>.env</code> nei commit non viene mai caricato.",
 "safe.c1": "Prima un'importazione di prova",
 "safe.c2": "Controllo SHA-256 di ogni file",
 "safe.c3": "Backup prima di ogni modifica",

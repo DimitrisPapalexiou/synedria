@@ -26,7 +26,7 @@ N = {
 "move.toggle": "Ativar ou desativar a animação do diagrama",
 "safe.h2": "Ele testa primeiro. As conversas nunca são apagadas.",
 "safe.p1": "Primeiro uma importação de teste, e você lê o relatório. Cada arquivo é verificado com SHA-256. Um backup é salvo antes de cada alteração. As conversas nunca são apagadas. Os arquivos originais das conversas ficam no seu PC.",
-"safe.p2": "Nada vai para o GitHub se você não marcar uma caixa na aba Servidor. Então o trabalho que existe só no seu PC vai para branches <code>transfer/...</code>, nunca para <code>main</code>. Um branch com um arquivo <code>.env</code> nos commits nunca é enviado.",
+"safe.p2": "Nada vai para o GitHub se você não marcar uma caixa de seleção na guia Servidor. Então o trabalho que existe só no seu PC vai para branches <code>transfer/...</code>, nunca para <code>main</code>. Um branch com um arquivo <code>.env</code> nos commits nunca é enviado.",
 "safe.c1": "Primeiro uma importação de teste",
 "safe.c2": "Verificação SHA-256 de cada arquivo",
 "safe.c3": "Backup antes de cada alteração",

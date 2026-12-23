@@ -124,7 +124,7 @@
  "safe.h2": "Najpierw testuje. Konwersacje nigdy nie są usuwane.",
  "safe.hook": "Bezpieczne przy jednej przeprowadzce. A przy dwóch maszynach?",
  "safe.p1": "Najpierw import testowy, a Ty czytasz raport. Każdy plik jest sprawdzany przez SHA-256. Przed każdą zmianą zapisywana jest kopia zapasowa. Konwersacje nigdy nie są usuwane. Oryginalne pliki konwersacji zostają na Twoim komputerze.",
- "safe.p2": "Nic nie trafia na GitHub, dopóki nie zaznaczysz pola na karcie Serwer. Wtedy praca, która istnieje tylko na Twoim komputerze, trafia do gałęzi <code>transfer/...</code>, nigdy do <code>main</code>. Gałąź z plikiem <code>.env</code> w commitach nigdy nie jest wysyłana.",
+ "safe.p2": "Nic nie trafia na GitHub, dopóki nie zaznaczysz pola wyboru na karcie Serwer. Wtedy praca, która istnieje tylko na Twoim komputerze, trafia do gałęzi <code>transfer/...</code>, nigdy do <code>main</code>. Gałąź z plikiem <code>.env</code> w commitach nigdy nie jest wysyłana.",
  "srv.h2": "Mac mini, który nigdy nie śpi.",
  "srv.hook": "Kto to zbudował?",
  "srv.p1": "Przewodnik pokazuje, jak używać Mac mini jako serwera 24/7 na Twoje konwersacje.",

@@ -26,7 +26,7 @@ N = {
 "move.toggle": "Activar o desactivar la animación del diagrama",
 "safe.h2": "Primero prueba. Las conversaciones nunca se borran.",
 "safe.p1": "Primero una importación de prueba, y lees el informe. Cada archivo se comprueba con SHA-256. Antes de cada cambio se guarda una copia de seguridad. Las conversaciones nunca se borran. Los archivos originales de las conversaciones se quedan en tu PC.",
-"safe.p2": "Nada va a GitHub si no marcas una casilla en la pestaña Servidor. Entonces el trabajo que existe solo en tu PC va a ramas <code>transfer/...</code>, nunca a <code>main</code>. Una rama con un archivo <code>.env</code> en sus commits nunca se sube.",
+"safe.p2": "Nada va a GitHub si no activas una casilla en la pestaña Servidor. Entonces el trabajo que existe solo en tu PC va a ramas <code>transfer/...</code>, nunca a <code>main</code>. Una rama con un archivo <code>.env</code> en sus commits nunca se sube.",
 "safe.c1": "Primero una importación de prueba",
 "safe.c2": "Comprobación SHA-256 de cada archivo",
 "safe.c3": "Copia de seguridad antes de cada cambio",

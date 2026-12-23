@@ -26,7 +26,7 @@ N = {
 "move.toggle": "Włącz lub wyłącz animację schematu",
 "safe.h2": "Najpierw testuje. Konwersacje nigdy nie są usuwane.",
 "safe.p1": "Najpierw import testowy, a Ty czytasz raport. Każdy plik jest sprawdzany przez SHA-256. Przed każdą zmianą zapisywana jest kopia zapasowa. Konwersacje nigdy nie są usuwane. Oryginalne pliki konwersacji zostają na Twoim komputerze.",
-"safe.p2": "Nic nie trafia na GitHub, dopóki nie zaznaczysz pola na karcie Serwer. Wtedy praca, która istnieje tylko na Twoim komputerze, trafia do gałęzi <code>transfer/...</code>, nigdy do <code>main</code>. Gałąź z plikiem <code>.env</code> w commitach nigdy nie jest wysyłana.",
+"safe.p2": "Nic nie trafia na GitHub, dopóki nie zaznaczysz pola wyboru na karcie Serwer. Wtedy praca, która istnieje tylko na Twoim komputerze, trafia do gałęzi <code>transfer/...</code>, nigdy do <code>main</code>. Gałąź z plikiem <code>.env</code> w commitach nigdy nie jest wysyłana.",
 "safe.c1": "Najpierw import testowy",
 "safe.c2": "Kontrola SHA-256 każdego pliku",
 "safe.c3": "Kopia zapasowa przed każdą zmianą",

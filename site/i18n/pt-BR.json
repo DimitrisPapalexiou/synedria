@@ -124,7 +124,7 @@
  "safe.h2": "Ele testa primeiro. As conversas nunca são apagadas.",
  "safe.hook": "Seguro para uma mudança. E com dois computadores?",
  "safe.p1": "Primeiro uma importação de teste, e você lê o relatório. Cada arquivo é verificado com SHA-256. Um backup é salvo antes de cada alteração. As conversas nunca são apagadas. Os arquivos originais das conversas ficam no seu PC.",
- "safe.p2": "Nada vai para o GitHub se você não marcar uma caixa na aba Servidor. Então o trabalho que existe só no seu PC vai para branches <code>transfer/...</code>, nunca para <code>main</code>. Um branch com um arquivo <code>.env</code> nos commits nunca é enviado.",
+ "safe.p2": "Nada vai para o GitHub se você não marcar uma caixa de seleção na guia Servidor. Então o trabalho que existe só no seu PC vai para branches <code>transfer/...</code>, nunca para <code>main</code>. Um branch com um arquivo <code>.env</code> nos commits nunca é enviado.",
  "srv.h2": "Um Mac mini que nunca dorme.",
  "srv.hook": "Quem fez isto?",
  "srv.p1": "O guia mostra como usar um Mac mini como servidor 24/7 para as suas conversas.",

@@ -26,7 +26,7 @@ N = {
 "move.toggle": "De animatie van het diagram aan- of uitzetten",
 "safe.h2": "Het test eerst. Gesprekken worden nooit verwijderd.",
 "safe.p1": "Eerst een testimport, en u leest het rapport. Elk bestand wordt gecontroleerd met SHA-256. Vóór elke wijziging wordt een back-up bewaard. Gesprekken worden nooit verwijderd. De originele bestanden van de gesprekken blijven op uw pc.",
-"safe.p2": "Er gaat niets naar GitHub tenzij u een selectievakje aanvinkt op het tabblad Server. Dan gaat werk dat alleen op uw pc bestaat naar <code>transfer/...</code>-branches, nooit naar <code>main</code>. Een branch met een <code>.env</code>-bestand in de commits wordt nooit geüpload.",
+"safe.p2": "Er gaat niets naar GitHub tenzij u op het tabblad Server een selectievakje inschakelt. Dan gaat werk dat alleen op uw pc bestaat naar <code>transfer/...</code>-branches, nooit naar <code>main</code>. Een branch met een <code>.env</code>-bestand in de commits wordt nooit geüpload.",
 "safe.c1": "Eerst een testimport",
 "safe.c2": "SHA-256-controle van elk bestand",
 "safe.c3": "Back-up vóór elke wijziging",

@@ -124,7 +124,7 @@
  "safe.h2": "Primero prueba. Las conversaciones nunca se borran.",
  "safe.hook": "Seguro para un traslado. ¿Y con dos equipos?",
  "safe.p1": "Primero una importación de prueba, y lees el informe. Cada archivo se comprueba con SHA-256. Antes de cada cambio se guarda una copia de seguridad. Las conversaciones nunca se borran. Los archivos originales de las conversaciones se quedan en tu PC.",
- "safe.p2": "Nada va a GitHub si no marcas una casilla en la pestaña Servidor. Entonces el trabajo que existe solo en tu PC va a ramas <code>transfer/...</code>, nunca a <code>main</code>. Una rama con un archivo <code>.env</code> en sus commits nunca se sube.",
+ "safe.p2": "Nada va a GitHub si no activas una casilla en la pestaña Servidor. Entonces el trabajo que existe solo en tu PC va a ramas <code>transfer/...</code>, nunca a <code>main</code>. Una rama con un archivo <code>.env</code> en sus commits nunca se sube.",
  "srv.h2": "Un Mac mini que nunca se duerme.",
  "srv.hook": "¿Quién hizo esto?",
  "srv.p1": "La guía muestra cómo usar un Mac mini como servidor 24/7 para tus conversaciones.",

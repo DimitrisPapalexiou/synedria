@@ -26,7 +26,7 @@ N = {
 "move.toggle": "Animation des Diagramms ein- oder ausschalten",
 "safe.h2": "Es testet zuerst. Unterhaltungen werden nie gelöscht.",
 "safe.p1": "Zuerst ein Testimport, und Sie lesen den Bericht. Jede Datei wird mit SHA-256 geprüft. Vor jeder Änderung wird eine Sicherung gespeichert. Unterhaltungen werden nie gelöscht. Die Originaldateien der Unterhaltungen bleiben auf Ihrem PC.",
-"safe.p2": "Nichts geht zu GitHub, wenn Sie im Tab Server kein Kontrollkästchen aktivieren. Dann geht Arbeit, die nur auf Ihrem PC existiert, in <code>transfer/...</code>-Branches, nie in <code>main</code>. Ein Branch mit einer <code>.env</code>-Datei in den Commits wird nie hochgeladen.",
+"safe.p2": "Nichts geht zu GitHub, wenn Sie auf der Registerkarte Server kein Kontrollkästchen aktivieren. Dann geht Arbeit, die nur auf Ihrem PC existiert, in <code>transfer/...</code>-Branches, nie in <code>main</code>. Ein Branch mit einer <code>.env</code>-Datei in den Commits wird nie hochgeladen.",
 "safe.c1": "Zuerst ein Testimport",
 "safe.c2": "SHA-256-Prüfung jeder Datei",
 "safe.c3": "Sicherung vor jeder Änderung",

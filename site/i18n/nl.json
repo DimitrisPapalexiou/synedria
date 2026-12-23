@@ -124,7 +124,7 @@
  "safe.h2": "Het test eerst. Gesprekken worden nooit verwijderd.",
  "safe.hook": "Veilig voor één verhuizing. En met twee machines?",
  "safe.p1": "Eerst een testimport, en u leest het rapport. Elk bestand wordt gecontroleerd met SHA-256. Vóór elke wijziging wordt een back-up bewaard. Gesprekken worden nooit verwijderd. De originele bestanden van de gesprekken blijven op uw pc.",
- "safe.p2": "Er gaat niets naar GitHub tenzij u een selectievakje aanvinkt op het tabblad Server. Dan gaat werk dat alleen op uw pc bestaat naar <code>transfer/...</code>-branches, nooit naar <code>main</code>. Een branch met een <code>.env</code>-bestand in de commits wordt nooit geüpload.",
+ "safe.p2": "Er gaat niets naar GitHub tenzij u op het tabblad Server een selectievakje inschakelt. Dan gaat werk dat alleen op uw pc bestaat naar <code>transfer/...</code>-branches, nooit naar <code>main</code>. Een branch met een <code>.env</code>-bestand in de commits wordt nooit geüpload.",
  "srv.h2": "Een Mac mini die nooit slaapt.",
  "srv.hook": "Wie heeft dit gebouwd?",
  "srv.p1": "De gids laat zien hoe u een Mac mini als 24/7-server voor uw gesprekken gebruikt.",

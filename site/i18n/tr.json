@@ -124,7 +124,7 @@
  "safe.h2": "Önce test eder. Konuşmalar asla silinmez.",
  "safe.hook": "Tek bir taşıma için güvenli. Peki iki makine olursa?",
  "safe.p1": "Önce test içeri aktarması yapılır ve raporu siz okursunuz. Her dosya SHA-256 ile kontrol edilir. Her değişiklikten önce bir yedek kaydedilir. Konuşmalar asla silinmez. Özgün konuşma dosyaları PC'nizde kalır.",
- "safe.p2": "Sunucu sekmesinde bir kutuyu işaretlemezseniz GitHub'a hiçbir şey gitmez. İşaretlerseniz yalnızca PC'nizde bulunan iş <code>transfer/...</code> dallarına gider, asla <code>main</code> dalına gitmez. Commit'lerinde <code>.env</code> dosyası olan bir dal hiçbir zaman gönderilmez.",
+ "safe.p2": "Sunucu sekmesinde bir onay kutusunu işaretlemezseniz GitHub'a hiçbir şey gitmez. İşaretlerseniz yalnızca PC'nizde bulunan iş <code>transfer/...</code> dallarına gider, asla <code>main</code> dalına gitmez. Commit'lerinde <code>.env</code> dosyası olan bir dal hiçbir zaman gönderilmez.",
  "srv.h2": "Hiç uyumayan bir Mac mini.",
  "srv.hook": "Bunu kim yaptı?",
  "srv.p1": "Kılavuz, bir Mac mini'yi konuşmalarınız için 7/24 sunucu olarak nasıl çalıştıracağınızı gösterir.",
