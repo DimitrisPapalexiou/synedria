@@ -11,6 +11,7 @@
   "app.copy": "Copy",
   "app.copied": "Copied",
   "app.machineTranslated": "",
+  "config.err.broken": "<b>Synedria cannot read its settings file</b> {path}, so it saves nothing until the file is fixed. Your settings are not lost: a copy is in {backup}. Open the file with Notepad and fix the error. In a path, write every \\ as \\\\, for example \"D:\\\\Projects\". Then start Synedria again.",
   "tab.status": "Status",
   "tab.sessions": "Sessions",
   "tab.presence": "Presence",

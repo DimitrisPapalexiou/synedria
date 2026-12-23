@@ -125,6 +125,25 @@ $r = Uninstall-SynPresenceHooks
 $o = ConvertFrom-Json ([System.IO.File]::ReadAllText($settings, [System.Text.Encoding]::UTF8))
 Check (@($o.PSObject.Properties).Count -eq 0) 'then uninstall leaves an empty object'
 
+# ---------- config.json that cannot be read: never written over (G) ----------
+$cfgFile = Get-SynConfigPath
+$cfgGood = [System.IO.File]::ReadAllText($cfgFile)
+# The usual mistake of a manual edit: one backslash in a path.
+$brokenText = '{ "personName": "Ada", "presenceDir": "P:\shared", "codeRoot": "D:\Projects", "serverHost": "macserver" }'
+[System.IO.File]::WriteAllText($cfgFile, $brokenText)
+$hBefore = (Get-FileHash -LiteralPath $cfgFile -Algorithm SHA256).Hash
+Check (Test-SynConfigBroken) 'broken config.json: seen as broken'
+$r = Set-SynConfigFromBody ([pscustomobject]@{ language = 'el' })
+Check ((Get-FileHash -LiteralPath $cfgFile -Algorithm SHA256).Hash -eq $hBefore) 'broken config.json: saving the language does not write over it (same SHA-256)'
+Check ([bool]$r.broken -and $r.backup -and (Test-Path -LiteralPath $r.backup) -and [System.IO.File]::ReadAllText($r.backup) -eq $brokenText) 'broken config.json: the answer says so, and a copy is in the backups folder'
+Save-SynConfig (Get-SynConfig)
+Check ((Get-FileHash -LiteralPath $cfgFile -Algorithm SHA256).Hash -eq $hBefore) 'broken config.json: Save-SynConfig writes nothing'
+Check (@(Get-ChildItem -LiteralPath (Join-Path $env:SYNEDRIA_HOME 'backups') -Filter 'config-broken-*.json').Count -eq 1) 'broken config.json: one copy per content, not one per save'
+[System.IO.File]::WriteAllText($cfgFile, $cfgGood)
+Check (-not (Test-SynConfigBroken)) 'a good config.json is not broken'
+$r = Set-SynConfigFromBody ([pscustomobject]@{ language = 'el' })
+Check ((-not $r.broken) -and (Get-SynConfig).language -eq 'el') 'a good config.json is saved as before'
+
 Write-Host ''
 Write-Host ("Passed: {0}  Failed: {1}" -f $script:pass, $script:fail) -ForegroundColor $(if ($script:fail) { 'Red' } else { 'Green' })
 if ($script:fail) { exit 1 }

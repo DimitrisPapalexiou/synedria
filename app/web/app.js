@@ -16,6 +16,15 @@ var TAB_ORDER = ['status', 'sessions', 'server', 'presence', 'move', 'guide'];
 var TAB_ICON = { status: 'status', sessions: 'sessions', server: 'server', presence: 'presence', move: 'move', guide: 'guide' };
 var loaded = {};   // page -> true once rendered
 var CFG = {};      // Synedria config (GET /api/config)
+var CFG_BROKEN = null;   // the answer of GET /api/config when config.json cannot be read
+
+// The banner "config.json cannot be read" (G): the file, the copy in the backups folder, what to do.
+function showConfigBroken() {
+  var b = $('#cfgBroken');
+  if (!b) return;
+  b.hidden = !CFG_BROKEN;
+  if (CFG_BROKEN) b.querySelector('span').innerHTML = th('config.err.broken', { path: CFG_BROKEN.configPath || 'config.json', backup: CFG_BROKEN.configBackup || '' });
+}
 
 /* ---------- helpers ---------- */
 
@@ -321,6 +330,7 @@ function setLang(lang, save) {
     $('#lang').value = lang;
     syncLangPicker();
     $('#mtNote').hidden = !STR['meta.machineTranslated'];
+    showConfigBroken();
     applyI18n(document);
     updateSetupCard();
     if (save) {
@@ -1619,9 +1629,13 @@ function start() {
     }
     buildLangPicker();
     if (res[1] && res[1].ok) CFG = res[1].config || {};
+    CFG_BROKEN = !!(res[1] && res[1].configBroken) ? res[1] : null;
     if (res[2] && res[2].version) $('#ver').textContent = 'v' + res[2].version + (res[2].commit ? ' \u00b7 ' + res[2].commit : '');
     return setLang(pickLang(CFG.language), false);
   }).then(function () {
+    // config.json cannot be read: say so, and save nothing (no language, no setup) until it is fixed.
+    showConfigBroken();
+    if (CFG_BROKEN) return;
     // The hook writes its messages in config.language. Keep it equal to the page language until someone chooses one.
     if (CFG && CFG.port && !CFG.language) api('POST', '/api/config', { language: LANG }).then(function (x) { if (x.ok && x.config) CFG = x.config; });
     // 'Not now' closes the setup without marking it finished; this browser then does not open it by itself again.

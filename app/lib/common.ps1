@@ -270,6 +270,14 @@ function Test-SynDefaultPresenceDir([string]$path) {
 # -FolderChosen: the caller writes a folder the person chose (the folder step of the setup).
 function Save-SynConfig($cfg, [switch]$FolderChosen) {
   Initialize-SynDir (Get-SynHome) | Out-Null
+  # A config.json that exists but cannot be read (a typing error in a manual edit, for example "D:\Projects"
+  # with one backslash) is never written over: every setting in it would be lost. A copy goes to the
+  # backups folder, and the page says so (GET /api/config: configBroken).
+  if (Test-SynConfigBroken) {
+    $bk = Backup-SynBrokenConfig
+    Write-SynLog 'actions.log' ('config.json cannot be read: not saved, a copy is in ' + $bk)
+    return
+  }
   $out = $cfg
   if (-not $FolderChosen -and (Test-SynDefaultPresenceDir ([string]$cfg['presenceDir'])) -and -not (Get-SynStoredPresenceDir)) {
     $out = [ordered]@{}
@@ -277,6 +285,25 @@ function Save-SynConfig($cfg, [switch]$FolderChosen) {
     $out['presenceDir'] = ''
   }
   Write-SynJson (Get-SynConfigPath) $out
+}
+
+# True when config.json exists, is not empty and is not valid JSON.
+function Test-SynConfigBroken {
+  $p = Get-SynConfigPath
+  if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { return $false }
+  try { $null = Read-SynJson $p; return $false } catch { return $true }
+}
+
+# A copy of a config.json that cannot be read, in the backups folder: one copy per content (the name has
+# the start of its SHA-256). Returns the path of the copy ('' when it could not be made).
+function Backup-SynBrokenConfig {
+  $p = Get-SynConfigPath
+  try {
+    $hash = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant().Substring(0, 12)
+    $dst = Join-Path (Get-SynSubDir 'backups') ('config-broken-' + $hash + '.json')
+    if (-not (Test-Path -LiteralPath $dst)) { [System.IO.File]::Copy($p, $dst, $false) }
+    return $dst
+  } catch { return '' }
 }
 
 # POST /api/config: changes the given keys and saves. Returns the config as Get-SynConfig reads it,
@@ -311,12 +338,16 @@ function Set-SynConfigFromBody($body) {
     if (@('one', 'many', 'team', '') -contains $wm) { $cfg.workMode = $wm }
   }
   if ($cfg.language -and -not (Test-SynLanguageCode $cfg.language)) { $cfg.language = '' }
+  # Nothing is saved over a config.json that cannot be read (see Save-SynConfig).
+  $broken = Test-SynConfigBroken
   Save-SynConfig $cfg
   # Keep the copy of the locales used by the hook up to date.
   if (Get-Command Copy-SynHookFiles -ErrorAction SilentlyContinue) {
     Copy-SynHookFiles -RepoDir (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) -LocalesOnly
   }
-  return [ordered]@{ config = (Get-SynConfig); rejected = $rejected }
+  $backup = ''
+  if ($broken) { $backup = Backup-SynBrokenConfig }
+  return [ordered]@{ config = (Get-SynConfig); rejected = $rejected; broken = $broken; backup = $backup }
 }
 
 # Same rule as the hook (Get-PersonIdFor): letters, digits, . _ -, 6 to 80 characters.

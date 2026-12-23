@@ -178,6 +178,16 @@ function makePage() {
     c4.XFER = { ok: true, dir: 'P:\\x', dirExists: true, dirProblem: '', packages: [], imports: [] };
     c4.renderTransfer();
     check(EL4['#xferCard'].innerHTML.indexOf('note amber') < 0 && !/<details class="more" open>/.test(EL4['#xferCard'].innerHTML), '4 ' + lang + ' a chosen shared folder: no note, the folder field stays closed');
+    // G: config.json cannot be read: the banner names the file and the copy.
+    const span = { innerHTML: '' };
+    EL4['#cfgBroken'] = { hidden: true, querySelector() { return span; } };
+    c4.CFG_BROKEN = { configBroken: true, configPath: 'C:\\Users\\a\\AppData\\Local\\Synedria\\config.json', configBackup: 'C:\\x\\backups\\config-broken-0123.json' };
+    c4.showConfigBroken();
+    check(EL4['#cfgBroken'].hidden === false && span.innerHTML.indexOf('config-broken-0123.json') > 0 && span.innerHTML.indexOf('config.json') > 0 && span.innerHTML.indexOf('{path}') < 0,
+      '4 ' + lang + ' broken config.json: the banner names the file and its copy');
+    c4.CFG_BROKEN = null;
+    c4.showConfigBroken();
+    check(EL4['#cfgBroken'].hidden === true, '4 ' + lang + ' good config.json: no banner');
     const plan = c4.xferPlanHtml({ ok: true, pathMode: 'same', targetCwd: 'C:\\x', projectPath: 'C:\\p', desktop: { mode: 'record', sameAccount: true }, title: 't', add: 0, same: 4, replace: 0, conflict: 2, both: 1 });
     check(plan.indexOf(c4.STR['transfer.plan.both'].substring(3, 30)) > 0 && plan.indexOf('note warn') >= 0, '4 ' + lang + ' plan: "continued on both computers" is said before the import');
   }

@@ -81,6 +81,7 @@ try {
 Head '3. Setup (Synedria settings)'
 $cfgPath = Get-SynConfigPath
 if (Test-Path -LiteralPath $cfgPath) { Show 'ok' 'Settings file' $cfgPath } else { Show 'bad' 'Settings file' 'missing. Run the setup on the page.' }
+if (Test-SynConfigBroken) { Show 'bad' 'Settings file' 'cannot be read (not valid JSON). Synedria saves nothing over it. In a path, write every \ as \\.' }
 # Claude Desktop is an MSIX app. When it starts Synedria (for example an AI agent ran Start-Process), every
 # NEW file that Synedria writes under %LOCALAPPDATA% can go to a private folder of the Claude app:
 # Packages\Claude_*\LocalCache\Local\Synedria. Only the Claude app sees it, and Windows deletes it when

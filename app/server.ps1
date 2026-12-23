@@ -157,13 +157,18 @@ $Routes['POST /api/shutdown'] = {
 
 $Routes['GET /api/config'] = {
   param($ctx, $body, $q)
-  @{ ok = $true; config = (Get-SynConfig); home = (Get-SynHome) }
+  # configBroken: config.json cannot be read. The page saves nothing and says where the file and its copy are.
+  $broken = Test-SynConfigBroken
+  $bk = ''
+  if ($broken) { $bk = Backup-SynBrokenConfig }
+  @{ ok = $true; config = (Get-SynConfig); home = (Get-SynHome); configBroken = $broken; configPath = (Get-SynConfigPath); configBackup = $bk }
 }
 
 $Routes['POST /api/config'] = {
   param($ctx, $body, $q)
   # Set-SynConfigFromBody is in app\lib\common.ps1 (the tests call it without a server).
   $r = Set-SynConfigFromBody $body
+  if ($r.broken) { return @{ ok = $false; config = $r.config; rejected = @($r.rejected); message = @{ key = 'config.err.broken'; vars = @{ path = (Get-SynConfigPath); backup = [string]$r.backup } } } }
   @{ ok = $true; config = $r.config; rejected = @($r.rejected) }
 }
 

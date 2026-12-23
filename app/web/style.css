@@ -200,6 +200,8 @@ main { max-width: 1240px; padding: 34px clamp(16px, 3.6vw, 48px) 72px; outline: 
 .banner { display: flex; align-items: center; gap: 10px; margin: 16px clamp(16px, 3.6vw, 48px) 0; max-width: 1144px; padding: 10px 14px; border-radius: 12px; font-size: 13px; }
 .banner-info { background: var(--ac-soft); color: var(--ink2); }
 .banner-info .ic { color: var(--ac); }
+.banner-warn { background: var(--am-soft); color: var(--ink2); }
+.banner-warn .ic { color: var(--am); flex: none; }
 
 .panel { display: none; }
 .panel.active { display: block; animation: enter 0.35s var(--ease) both; }
