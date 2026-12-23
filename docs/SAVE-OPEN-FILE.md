@@ -43,12 +43,40 @@ All are `POST` and need the header `X-Synedria: 1`, a local address and the righ
 
 ## One engine
 
-`app/lib/sessionfile.ps1` holds only what is new. Packing, the checks of a package, the plan, the backup, the copy and the undo are the functions of `app/lib/transfer.ps1`. `Export-SynSession` and `Invoke-SynTransferImport` were split into steps, and both ways use the same steps:
+`app/lib/sessionfile.ps1` holds only what is new. Packing, the checks of a package, the plan, the backup, the copy and the undo are the functions of `app/lib/transfer.ps1`. `Export-SynSession` and `Invoke-SynTransferImport` were split into steps, and both ways use the same steps, so everything below is also true for "Send" and "Import this conversation":
 
 - The rules of 0.9.2 do not change. A file here is replaced without a question only when it is the exact start of the incoming one.
 - First every file of every chosen conversation is unpacked to `tmp` and its SHA-256 is checked. Only then the Claude folders change.
 - Every file that is replaced is first copied to `backups`.
-- The record for the undo is one `*-transfer-import.json` for the whole import. It is written again after each conversation, so a stop in the middle can be undone up to the last complete conversation.
+- Right before each conversation Synedria looks again: Claude must still be closed, a new file must still be missing here, and a file that is replaced must have the SHA-256 of the plan. If not, that conversation stays out and the page names it.
+- A file goes into the record as "replaced" only after its backup is complete (SHA-256).
+
+### The record for Undo
+
+- One `*-transfer-import.json` for the whole import, written before the first file with `state: "open"`, and complete at the end with `state: "done"`. It is always written to a new file first and then exchanged (`File.Replace`).
+- While the import runs, `*-transfer-import.journal` gets the files of each conversation **before** they are put in place, one line per file. Only new lines are written. At the end the journal is deleted.
+- After a power cut Undo reads the journal. It looks at the SHA-256 of each file and leaves alone what the import never wrote.
+- Undo first makes a complete copy of the backup next to the file, and only then moves the file of now to the backups. After an error the button stays, and the second try does only the rest.
+- Before the question the page asks the server how many conversations continued here since the import.
+
+## The Claude Desktop record
+
+The record of Claude Desktop also holds permissions that were given, MCP servers and the e-mail address of the account. So Synedria never copies it. It makes a NEW record, when the file is made and again when it is opened:
+
+| Field | Value |
+|---|---|
+| `sessionId`, `cliSessionId` | as in the manifest |
+| `lastAssistantCliSessionId`, `priorCliSessionIds` | only ids whose transcripts are in the package |
+| `title`, `titleSource`, `createdAt`, `lastActivityAt`, `isArchived`, `model`, `effort` | from the record, only with the right type and form |
+| `cwd`, `originCwd` | the project folder of the plan |
+| `permissionMode` | `default` |
+| `sessionPermissionUpdates`, `bridgeSessionIds` | empty |
+
+Every other field is left out, also a field that a later Claude Desktop adds. There is no option for "copy everything". This is also true between the owner's own computers.
+
+- A record that names another folder or another conversation than the manifest refuses the conversation.
+- When this computer already has a record of the conversation, it stays, with its own settings. Only the ids, the title and `lastActivityAt` come from the file. "The same" means: none of these differs.
+- Not known: whether every version of Claude Desktop opens a record with only these fields. It must be checked on a real PC.
 
 ## State of each conversation in the plan
 
@@ -57,12 +85,13 @@ All are `POST` and need the header `X-Synedria: 1`, a local address and the righ
 | `new` | Not on this computer | yes |
 | `more` | The other computer added to it | yes |
 | `same` | The same here | cannot be chosen |
+| `list` | The same messages. The record of Claude Desktop is missing here, or older | no |
 | `here` | Longer here: the file has an older copy | no, and it asks |
 | `both` | Continued on both computers | no, and it asks |
 | `choose` | The project folder is missing: choose where it is | after the choice |
 | `blocked` | Cannot be imported here, with the reason | cannot be chosen |
 
-The folder is chosen from the folders of the code folder, or written as a full path. It must exist. One choice is used for every conversation of that project folder.
+The folder is chosen from the folders of the code folder, or written as a full path. The person makes a folder first when the project is not on this computer. It must exist. One choice is used for every conversation of that project folder.
 
 When `items` holds a conversation in the state `here` or `both` without `force`, the server writes nothing at all and answers `needsConfirm`.
 
@@ -72,14 +101,22 @@ When `items` holds a conversation in the state `here` or `both` without `force`,
 |---|---|
 | Path tricks (`..`, absolute, drive, `\`, device names) | One bad name refuses the whole file. The target of every file must also be inside the Claude folders. |
 | Too large | 4 GB for the file. The page checks this before it sends. |
-| Too many | 200 conversations in a file, 20,000 files in a conversation, 64 MB for the list of names in the ZIP (read before the ZIP is opened) |
+| Another name than an id | A conversation id is a UUID and nothing else. The word `memory` would write into the memory folder of the project, which Claude reads in every new conversation. |
+| Too many | 200 conversations in a file, 20,000 files in a conversation, 64 MB for the list of names in the ZIP (read before the ZIP is opened). An end record with full fields and no locator directly before it is refused. |
+| Too much memory | 100 MB for one Claude Desktop record, 200 MB for all of them. Transcripts are never read whole. |
 | ZIP bomb | 8 GB unpacked in all. More than 1 GB unpacked with a compression over 200 to 1 is refused. Unpacking stops at the size in the manifest, whatever the ZIP says. |
 | Changed content | SHA-256 of every file, before anything changes |
 | Full disk | Free space is checked before the upload and before the import, with 200 MB to spare |
 | Two conversations that write the same file | Refused when the content is different |
 | A web page that calls the server | The checks in "Routes" |
 
-Not covered: the content of a conversation itself. It is text that Claude reads when the conversation continues, and the Claude Desktop record can hold settings of that conversation (for example its permission mode). The page says: open only files that you made or that come from a person you trust.
+Not covered:
+
+- **The content of a conversation.** It is text that Claude reads when the conversation continues. The page says: open only files that you made or that come from a person you trust.
+- **Lines about permissions in the transcript.** Synedria does not change a transcript. When one says that Claude worked without asking (`bypassPermissions`, `dontAsk`), or in a git worktree, the plan has a warning. The modes `auto` and `acceptEdits` have no warning.
+- **Another program of the same Windows user.** The server is for this computer only, and a web page cannot call it. But a program that runs with the same Windows account can send the same headers and use every route. This gives it nothing new: such a program can read and change the Claude folders by itself.
+
+A path of more than 259 characters is refused with its own text, because Windows PowerShell 5.1 cannot write it.
 
 ## Temporary files
 
@@ -90,4 +127,5 @@ They are in `%LOCALAPPDATA%\Synedria\tmp`, in `upload-<id>`, `save-<id>` and `im
 - The server writes the file to Downloads. The browser does not download it. The person gets the exact path and a "Show the file" button, no private copy waits for a browser, and there is no `GET` address that gives out conversations.
 - No password on the file. Windows PowerShell 5.1 has no safe way to make an encrypted ZIP without another program.
 - `.zip`, not an own ending: the person can look inside.
-- One request at a time, as in the rest of the server. During a large save or import the page waits.
+- One request at a time, as in the rest of the server. During a large save or import the page waits. Firefox stops waiting after 5 minutes: then the page does not say "nothing changed". It waits until Synedria answers and opens the list of the imports.
+- A second start of Synedria during such a job says that Synedria is busy, not that another program has the port.
