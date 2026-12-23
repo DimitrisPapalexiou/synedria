@@ -311,9 +311,17 @@ function Backup-SynBrokenConfig {
 function Set-SynConfigFromBody($body) {
   $cfg = Get-SynConfig
   $rejected = @()
-  foreach ($k in 'presenceDir', 'transferDir', 'personName', 'language', 'codeRoot') {
+  foreach ($k in 'presenceDir', 'transferDir', 'personName', 'language') {
     $p = $body.PSObject.Properties[$k]
     if ($p) { $cfg[$k] = ([string]$p.Value).Trim() }
+  }
+  # The folder of the projects (the field on the Status page): a full path of a folder that exists.
+  $p = $body.PSObject.Properties['codeRoot']
+  if ($p) {
+    $v = ([string]$p.Value).Trim()
+    if ($v.Length -gt 3) { $v = $v.TrimEnd('\', '/') }
+    if ($v -match '^([A-Za-z]:\\|\\\\)' -and $v.IndexOfAny([System.IO.Path]::GetInvalidPathChars()) -lt 0 -and (Test-Path -LiteralPath $v -PathType Container)) { $cfg.codeRoot = $v }
+    else { $rejected += 'codeRoot' }
   }
   # personId: empty (work it out from the git e-mail) or a valid id. Anything else is not saved.
   $p = $body.PSObject.Properties['personId']

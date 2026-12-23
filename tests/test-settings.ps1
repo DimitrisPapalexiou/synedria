@@ -144,6 +144,16 @@ Check (-not (Test-SynConfigBroken)) 'a good config.json is not broken'
 $r = Set-SynConfigFromBody ([pscustomobject]@{ language = 'el' })
 Check ((-not $r.broken) -and (Get-SynConfig).language -eq 'el') 'a good config.json is saved as before'
 
+# ---------- the folder of the projects, from the field on the Status page ----------
+$projDir = Join-Path $Work 'My Projects'
+New-Item -ItemType Directory -Force -Path $projDir | Out-Null
+$r = Set-SynConfigFromBody ([pscustomobject]@{ codeRoot = ($projDir + '\') })
+Check (@($r.rejected).Count -eq 0 -and (Get-SynConfig).codeRoot -eq $projDir) 'codeRoot: an existing folder is saved (without the last backslash)'
+foreach ($bad in @((Join-Path $Work 'no-such-folder'), 'relative\folder', '')) {
+  $r = Set-SynConfigFromBody ([pscustomobject]@{ codeRoot = $bad })
+  Check (@($r.rejected) -contains 'codeRoot' -and (Get-SynConfig).codeRoot -eq $projDir) ("codeRoot: '" + $bad + "' is refused, the folder stays")
+}
+
 Write-Host ''
 Write-Host ("Passed: {0}  Failed: {1}" -f $script:pass, $script:fail) -ForegroundColor $(if ($script:fail) { 'Red' } else { 'Green' })
 if ($script:fail) { exit 1 }

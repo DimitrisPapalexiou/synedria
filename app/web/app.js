@@ -550,8 +550,13 @@ TABS.status = function (el) {
       prog('cloud', 'pCloud', '', (pc.driveP ? pill('p-ok', 'P:\\') : pill('p-mu', t('status.noDriveP'))) + (pc.running ? pill('p-bl', t('status.running')) : ''), pc.driveP) +
       prog('folder', t('status.codeRoot'), '<span class="mono">' + esc(s.codeRoot.path) + '</span>', s.codeRoot.exists ? pill('p-ok', t('status.exists')) : pill('p-wn', t('status.missing')), s.codeRoot.exists);
 
+    // The folder of the projects can be changed here (before, only by a manual edit of config.json).
+    var crForm = '<details class="more" data-k="codeRoot"><summary>' + ic('chevron') + esc(t('status.codeRootChange')) + '</summary><div style="margin-top:12px">' +
+      '<label class="field"><span>' + esc(t('status.codeRoot')) + '</span><input type="text" id="codeRootIn" class="mono" spellcheck="false" placeholder="D:\\Projects" value="' + esc(s.codeRoot.path) + '">' +
+      '<small class="hint">' + th('status.codeRootHelp') + '</small></label>' +
+      '<div class="actions" style="margin-top:0"><button type="button" class="btn btn-sm" id="codeRootSave">' + ic('check') + '<span>' + esc(t('transfer.saveFolder')) + '</span></button></div><div id="codeRootMsg"></div></div></details>';
     h += '<section class="section"><div class="grid-2">' +
-      '<div class="card" id="programs"><div class="card-head"><span class="tile">' + ic('code') + '</span><div><h3>' + esc(t('status.tools')) + '</h3></div></div><div class="rows">' + rows + '</div></div>' +
+      '<div class="card" id="programs"><div class="card-head"><span class="tile">' + ic('code') + '</span><div><h3>' + esc(t('status.tools')) + '</h3></div></div><div class="rows">' + rows + '</div>' + crForm + '</div>' +
       '<div class="card"><div class="card-head"><span class="tile">' + ic('monitor') + '</span><div><h3>' + esc(t('status.computer')) + '</h3></div></div>' + kvRows([
         [t('status.computerName'), '<b>' + esc(s.computer) + '</b>'],
         [t('status.user'), esc(s.user)],
@@ -571,6 +576,19 @@ TABS.status = function (el) {
       api('POST', '/api/shortcut').then(function (x) { busy(b, false); showActionResult('#shortcutMsg', x); });
     });
     $('#backupsBtn').addEventListener('click', function () { api('POST', '/api/open-folder', { which: 'backups' }); });
+    $('#codeRootSave').addEventListener('click', function () {
+      var b = this; busy(b, true);
+      api('POST', '/api/config', { codeRoot: $('#codeRootIn').value }).then(function (x) {
+        busy(b, false);
+        if (x.ok && arr(x.rejected).indexOf('codeRoot') < 0) {
+          CFG = x.config || CFG;
+          toast(t('presence.saved'), 'ok');
+          // Sessions, Server and the transfer card read the projects from this folder.
+          loaded.sessions = false; loaded.server = false;
+          reload('status');
+        } else $('#codeRootMsg').innerHTML = note('warn', x.ok ? th('status.codeRootBad') : msgHtml(x.message || serverError(x)));
+      });
+    });
     statusActions(s);
     restoreKept();
 
