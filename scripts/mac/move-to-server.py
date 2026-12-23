@@ -887,7 +887,7 @@ class Run(object):
         say('Push to GitHub (%s) ...' % ('real' if a.execute else 'dry run'))
         res = run_local(argv, env=env, timeout=900)
         pushed = kept = failed = 0
-        blocked, skipped = [], []
+        blocked, skipped, unreachable, behind = [], [], [], []
         for line in res.out.splitlines():
             if line.startswith('RESULT pushed '):
                 pushed += 1
@@ -897,6 +897,11 @@ class Run(object):
                 failed += 1
             elif line.startswith('RESULT blocked '):
                 blocked.append(line[len('RESULT blocked '):])
+            elif line.startswith('RESULT unreachable '):
+                unreachable.append(line[len('RESULT unreachable '):])
+                failed += 1
+            elif line.startswith('RESULT behind '):
+                behind.append(line[len('RESULT behind '):])
             elif line.startswith('RESULT skipped '):
                 skipped.append(line[len('RESULT skipped '):])
         self.push = {'tag': tag, 'pushed': pushed, 'kept': kept, 'failed': failed, 'code': res.code,
@@ -904,6 +909,11 @@ class Run(object):
         # every line: nothing goes to GitHub that this list does not show
         for line in res.out.splitlines():
             say('  ' + line)
+        if unreachable:
+            warn('GitHub did not answer for: %s. Nothing of these projects was listed or pushed.' % ', '.join(unreachable))
+        if behind:
+            warn('GitHub has newer commits than this Mac for: %s. The list also has files that are on GitHub '
+                 'already. Run git fetch there for a short list.' % ', '.join(behind))
         if blocked:
             warn('NOT pushed, a .env file is inside commits that GitHub does not have: %s' % ', '.join(blocked))
         if res.code != 0 or failed:
@@ -1048,8 +1058,10 @@ class Run(object):
             try:
                 if os.path.getsize(os.path.join(root, parts[1], parts[2])) != int(f.get('bytes', -1)):
                     out.append(parts[2][:-len('.jsonl')])
+            except (FileNotFoundError, NotADirectoryError):
+                continue                                # gone here: the server has the copy of the package
             except (OSError, ValueError):
-                continue
+                out.append(parts[2][:-len('.jsonl')])   # there, but nobody can say whether it changed
         return out
 
     def verify_step(self):

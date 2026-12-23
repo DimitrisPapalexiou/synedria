@@ -658,6 +658,18 @@ class Execute(Base):
         self.assertIn('Written on this Mac after the package was made', out)
         self.assertIn(sid, out[out.index('Written on this Mac after'):])
 
+    @unittest.skipIf(hasattr(os, 'geteuid') and os.geteuid() == 0, 'root can read everything')
+    def test_a_conversation_that_cannot_be_read_here_is_never_called_safe(self):
+        run = mts.Run(mts.build_parser().parse_args(['--host', 'x'] + self.mac.args()), self.server, [])
+        run.manifest = {'files': [{'kind': 'transcript', 'bytes': 1, 'path': 'projects/-Users-a-dev-site/%s.jsonl' % SIDS['site']},
+                                  {'kind': 'transcript', 'bytes': 1, 'path': 'projects/-Users-a-dev-gone/%s.jsonl' % SIDS['notes']}]}
+        folder = os.path.join(self.mac.projects, '-Users-a-dev-site')
+        os.chmod(folder, 0)
+        try:
+            self.assertEqual(run.grown_sessions(), [SIDS['site']])
+        finally:
+            os.chmod(folder, 0o700)
+
     def test_what_was_not_transferred_is_named(self):
         # A conversation opened in the source folder itself (not in a project), and a project whose folder is
         # not on the server yet: its .env file cannot be placed. Both are named, before and after the move.

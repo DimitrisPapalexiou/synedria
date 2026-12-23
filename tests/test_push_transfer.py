@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -309,10 +310,12 @@ class PushTransferBranches(unittest.TestCase):
         self.assert_all_uploaded_was_listed(dry)
 
     def test_long_list_is_complete(self):
-        for i in range(260):
-            self.write('many/f%03d.txt' % i, 'x\n')
+        for i in range(6000):
+            self.write('many/f%04d.txt' % i, 'x\n')
+        t0 = time.time()
         dry = self.run_script()
-        self.assertEqual(len([r for r in self.listed(dry) if r[2].startswith('many/')]), 260)
+        self.assertEqual(len([r for r in self.listed(dry) if r[2].startswith('many/')]), 6000)
+        self.assertLess(time.time() - t0, 15)          # no program is started per file
 
     # ---- --approved: only what the page showed ----
 
@@ -371,6 +374,191 @@ class PushTransferBranches(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertEqual(self.remote_refs(), {'refs/heads/main'})
 
+    # ---- "on GitHub" means on GitHub NOW, not in the memory of this git ----
+
+    def leak(self):
+        git(self.proj, 'checkout', '-q', '-b', 'leak')
+        self.write('conf/.env', 'SECRET=10\n')
+        git(self.proj, 'add', '-f', 'conf/.env')
+        git(self.proj, 'commit', '-q', '-m', 'secret')
+        git(self.proj, 'push', '-q', 'origin', 'leak')
+
+    def other_origin(self):
+        other = os.path.join(self.tmp, 'other.git')
+        subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', other], check=True)
+        return other
+
+    def test_branch_deleted_on_github_does_not_go_up_again(self):
+        # The person deleted the branch with the .env on GitHub; refs/remotes/origin/leak stays on this computer.
+        self.leak()
+        subprocess.run(['git', '-C', self.origin, 'update-ref', '-d', 'refs/heads/leak'], check=True)
+        git(self.proj, 'checkout', '-q', '-b', 'later')
+        self.write('later.txt', 'l\n')
+        git(self.proj, 'add', 'later.txt')
+        git(self.proj, 'commit', '-q', '-m', 'later')
+        dry = self.run_script()
+        self.assertIn('RESULT blocked transfer/test-1/later', dry)
+        self.assertIn('RESULT blocked transfer/test-1/leak', dry)
+        self.run_script('--execute')
+        self.assertNotIn('conf/.env', self.uploaded())
+        # nothing was fetched and no ref of this computer changed
+        self.assertIn('refs/remotes/origin/leak', git(self.proj, 'for-each-ref', '--format=%(refname)'))
+
+    def test_changed_address_of_origin(self):
+        # origin points to another (empty) repository now: everything is new for it, and the list says so.
+        self.leak()
+        git(self.proj, 'checkout', '-q', 'main')
+        other = self.other_origin()
+        git(self.proj, 'remote', 'set-url', 'origin', other)
+        dry = self.run_script()
+        self.assertIn('RESULT blocked transfer/test-1/leak', dry)
+        self.assertIn(('proj', 'main', 'a.txt'), self.listed(dry))
+        self.origin = other
+        self.run_script('--execute')
+        self.assertNotIn('refs/heads/transfer/test-1/leak', self.remote_refs())
+        self.assertIn('refs/heads/transfer/test-1/feature', self.remote_refs())
+
+    def test_push_address_is_the_one_that_is_asked(self):
+        self.leak()
+        git(self.proj, 'checkout', '-q', 'main')
+        git(self.proj, 'remote', 'set-url', '--push', 'origin', self.other_origin())
+        self.assertIn('RESULT blocked transfer/test-1/leak', self.run_script())
+
+    def test_github_ahead_of_this_computer_is_said(self):
+        # Another computer pushed to main; this one did not fetch. The commits below the unknown tip cannot be
+        # told from new ones: they are listed (never left out), and the output names the project.
+        clone = os.path.join(self.tmp, 'clone')
+        subprocess.run(['git', 'clone', '-q', self.origin, clone], check=True, capture_output=True)
+        with open(os.path.join(clone, 'z.txt'), 'w') as f:
+            f.write('z\n')
+        git(clone, 'add', 'z.txt')
+        git(clone, 'commit', '-q', '-m', 'from another computer')
+        git(clone, 'push', '-q', 'origin', 'main')
+        dry = self.run_script()
+        self.assertIn('RESULT behind proj', dry)
+        self.assertNotIn('COUNT\t', dry)
+        self.assertIn(('proj', 'main', '.gitignore'), self.listed(dry))
+        git(self.proj, 'fetch', '-q', 'origin')
+        dry = self.run_script()
+        self.assertNotIn('RESULT behind', dry)
+        self.assertIn('COUNT\tproj\t1\n', dry)
+
+    def test_github_cannot_be_reached(self):
+        a = self.approve(self.run_script())
+        before = self.remote_refs()
+        os.rename(self.origin, self.origin + '.away')
+        dry = self.run_script()
+        self.assertIn('RESULT unreachable proj', dry)
+        self.assertEqual(self.listed(dry), set())
+        out = self.run_script('--execute', '--approved', a)
+        self.assertIn('RESULT unreachable proj', out)
+        self.assertNotIn('RESULT pushed', out)
+        os.rename(self.origin + '.away', self.origin)
+        self.assertEqual(self.remote_refs(), before)
+
+    def test_a_server_that_does_not_answer_has_a_time_limit(self):
+        git(self.proj, 'remote', 'set-url', 'origin', 'ssh://git@never.invalid/x.git')
+        env = dict(os.environ, TMP=self.tmp, GIT_SSH_COMMAND='sleep 20 #', SYN_ASK_SECONDS='1')
+        t0 = time.time()
+        r = subprocess.run(['bash', SCRIPT, '--root', self.root, 'proj'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           text=True, env=env, timeout=30)
+        self.assertLess(time.time() - t0, 12)
+        self.assertIn('RESULT unreachable proj', r.stdout)
+
+    def test_no_origin(self):
+        git(self.proj, 'remote', 'remove', 'origin')
+        out = self.run_script('--execute')
+        self.assertIn('RESULT skipped noorigin proj', out)
+        self.assertNotIn('unreachable', out)
+
+    # ---- two copies of the same work: no snapshot counts as uploaded when it is not ----
+
+    def snapshot_text(self, name):
+        # the text of the file in every snapshot branch on origin
+        out = set()
+        for ref in self.remote_refs():
+            if '/wip/' in ref and name in self.tree_files(ref):
+                out.add(git(self.origin, 'show', ref + ':' + name))
+        return out
+
+    def test_two_copies_of_the_same_repository(self):
+        twin = os.path.join(self.root, 'twin')
+        subprocess.run(['git', 'clone', '-q', self.origin, twin], check=True, capture_output=True)
+        with open(os.path.join(twin, 'twin.txt'), 'w') as f:
+            f.write('twin\n')
+        out = self.run_script('--execute', 'twin')
+        self.assertNotIn('RESULT kept', out)
+        self.assertNotIn('RESULT failed', out)
+        self.assertEqual(self.snapshot_text('twin.txt'), {'twin\n'})
+        self.assertEqual(self.snapshot_text('new.txt'), {'new\n'})
+        # Again: all of them are there with the same content, nothing new.
+        out = self.run_script('--execute', 'twin')
+        self.assertNotIn('RESULT pushed', out)
+        self.assertEqual(out.count('RESULT kept'), 3, out)
+
+    def test_two_worktrees_with_the_same_folder_name(self):
+        for n in ('one', 'two'):
+            w = os.path.join(self.tmp, n, 'same')
+            git(self.proj, 'worktree', 'add', '-q', '-b', 'b-' + n, w)
+            with open(os.path.join(w, 'who.txt'), 'w') as f:
+                f.write(n + '\n')
+        out = self.run_script('--execute')
+        self.assertNotIn('RESULT kept', out)
+        self.assertEqual(self.snapshot_text('who.txt'), {'one\n', 'two\n'})
+
+    # ---- no work without a line ----
+
+    def test_branch_with_the_name_of_a_tag(self):
+        git(self.proj, 'tag', 'feature', 'main')
+        dry = self.run_script()
+        self.assertIn(('proj', 'feature', 'b.txt'), self.listed(dry))
+        self.run_script('--execute')
+        self.assertIn('refs/heads/transfer/test-1/feature', self.remote_refs())
+
+    def test_no_commit_yet_but_staged_files(self):
+        for n in ('unborn', 'unborn-empty'):
+            d = os.path.join(self.root, n)
+            subprocess.run(['git', 'init', '-q', '-b', 'main', d], check=True)
+            git(d, 'remote', 'add', 'origin', self.origin)
+        with open(os.path.join(self.root, 'unborn', 's.txt'), 'w') as f:
+            f.write('s\n')
+        git(os.path.join(self.root, 'unborn'), 'add', 's.txt')
+        out = self.run_script('unborn', 'unborn-empty')
+        self.assertIn('RESULT skipped nocommit unborn/main', out)
+        self.assertNotIn('nocommit unborn-empty', out)
+
+    def test_empty_commits_have_a_line(self):
+        git(self.proj, 'branch', 'hollow')
+        a = self.approve(self.run_script())
+        git(self.proj, 'stash', 'push', '-q', '-u', '-m', 'aside')
+        git(self.proj, 'stash', 'drop', '-q')
+        git(self.proj, 'checkout', '-q', 'hollow')
+        git(self.proj, 'commit', '-q', '--allow-empty', '-m', 'only words')
+        git(self.proj, 'checkout', '-q', 'main')
+        dry = self.run_script()
+        self.assertIn(('proj', 'hollow', '(commits without files)'), self.listed(dry))
+        out = self.run_script('--execute', '--approved', a)          # not in the list that was seen
+        self.assertIn('RESULT changed transfer/test-1/hollow', out)
+        out = self.run_script('--execute', '--approved', self.approve(dry))
+        self.assertIn('RESULT pushed transfer/test-1/hollow', out)
+
+    def test_a_broken_tool_never_means_approved(self):
+        # awk compares with the approved list, grep looks for .env: when one fails, nothing goes up.
+        a = self.approve(self.run_script())
+        self.write('customers.xlsx', 'x\n')
+        for tool in ('awk', 'grep'):
+            bindir = os.path.join(self.tmp, 'bin-' + tool)
+            os.makedirs(bindir)
+            with open(os.path.join(bindir, tool), 'w') as f:
+                f.write('#!/bin/sh\necho broken >&2\nexit 2\n')
+            os.chmod(os.path.join(bindir, tool), 0o755)
+            env = dict(os.environ, TMP=self.tmp, PATH=bindir + os.pathsep + os.environ['PATH'])
+            r = subprocess.run(['bash', SCRIPT, '--execute', '--approved', a, '--tag', 'transfer/test-1', '--root', self.root, 'proj'],
+                               capture_output=True, text=True, env=env)
+            self.assertNotIn('RESULT pushed', r.stdout, tool)
+            self.assertIn('RESULT failed', r.stdout, tool)
+            self.assertEqual(self.remote_refs(), {'refs/heads/main'}, tool)
+
     def test_folder_without_git(self):
         os.makedirs(os.path.join(self.root, 'plain'))
         env = dict(os.environ, TMP=self.tmp)
@@ -414,7 +602,9 @@ class PushTransferBranches(unittest.TestCase):
         with open(os.path.join(self.proj, 'big.bin'), 'wb') as f:
             f.truncate(51000000)
         out = self.run_script()
-        self.assertIn('skip big file (51000000 bytes): main/big.bin', out)
+        self.assertIn('RESULT skipped big proj/main/big.bin', out)
+        self.assertNotIn(('proj', 'wip/main', 'big.bin'), self.listed(out))
+        self.assertIn(('proj', 'wip/main', 'new.txt'), self.listed(out))
 
 
 if __name__ == '__main__':
