@@ -482,7 +482,7 @@ function Invoke-SynFileImportRun($Items) {
     }
     $titles = New-Object System.Collections.Generic.List[string]
     $sids = New-Object System.Collections.Generic.List[string]
-    $inDesktop = 0; $archived = 0
+    $inDesktop = 0; $archived = 0; $deleted = 0
     $step = ''
     foreach ($job in $jobs) {
       if (@($job.todo).Count -eq 0) { continue }
@@ -494,7 +494,10 @@ function Invoke-SynFileImportRun($Items) {
       $titles.Add([string]$job.plan.title)
       foreach ($x in @($job.pkg.manifest.session.cliSessionIds)) { $sids.Add([string]$x) }
       if ($step -eq 'error') { break }
-      if ($job.plan.desktop.mode -eq 'record') { if ($job.plan.archived) { $archived++ } else { $inDesktop++ } }
+      if ($job.plan.desktop.mode -eq 'record') {
+        # Deleted in Claude Desktop on this computer before: nobody knows whether the list shows it again.
+        if ($job.plan.desktop.tombstone) { $deleted++ } elseif ($job.plan.archived) { $archived++ } else { $inDesktop++ }
+      }
     }
     $r.stopped = $stopped.ToArray()
     if (-not $r.applied) {
@@ -516,7 +519,8 @@ function Invoke-SynFileImportRun($Items) {
       $r.ok = $true
       $r.inDesktop = $inDesktop
       $r.archived = $archived
-      $r.terminalOnly = $titles.Count - $inDesktop - $archived
+      $r.deleted = $deleted
+      $r.terminalOnly = $titles.Count - $inDesktop - $archived - $deleted
       $r.message = @{ key = 'file.imported'; vars = @{ n = $titles.Count } }
     }
     Write-SynLog 'actions.log' ("file import: {0} conversations, {1} files, errors {2}, record {3}" -f $titles.Count, $run.done.Count, $run.errors.Count, $r.manifest)

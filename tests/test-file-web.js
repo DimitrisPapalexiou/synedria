@@ -150,8 +150,8 @@ async function opened(lang, list, more) {
   await pg.click({}, { id: 'fileImport' });
   call = pg.of('/api/file/import')[0];
   check(pg.asked.length === 0 && call.body.items.map((x) => x.n).join() === '1,2,9' && call.body.items.every((x) => x.force === false), '3 no conflict chosen: no question, force is never sent');
-  await pg.answer('/api/file/import', { ok: true, applied: true, manifest: '20261223-101010-123-transfer-import.json', inDesktop: 1, archived: 1, terminalOnly: 1, message: { key: 'file.imported', vars: { n: 3 } } });
-  check(pg.plan() === '' && c.OFILE === null && !pg.session['synedria.file'] && pg.msg().indexOf('data-fundo="20261223-101010-123-transfer-import.json"') > 0 && ['file.terminalOnly', 'file.inArchive', 'file.inList'].every((k) => pg.msg().indexOf(c.esc(c.t(k, { n: 1 }))) > 0), '3 after the import: the result, where each one is, one undo button, the plan is gone');
+  await pg.answer('/api/file/import', { ok: true, applied: true, manifest: '20261223-101010-123-transfer-import.json', inDesktop: 1, archived: 1, deleted: 1, terminalOnly: 1, message: { key: 'file.imported', vars: { n: 3 } } });
+  check(pg.plan() === '' && c.OFILE === null && !pg.session['synedria.file'] && pg.msg().indexOf('data-fundo="20261223-101010-123-transfer-import.json"') > 0 && ['file.terminalOnly', 'file.inArchive', 'file.inDeleted', 'file.inList'].every((k) => pg.msg().indexOf(c.esc(c.t(k, { n: 1 }))) > 0), '3 after the import: the result, where each one is, one undo button, the plan is gone');
   check(pg.of('/api/transfer').length === 1 && pg.of('/api/sessions?refresh=1').length === 1, '3 after the import: the lists are read again');
   await pg.click({ 'data-fundo': 'x-transfer-import.json' });
   check(pg.of('/api/transfer/undo')[0].body.check === true && pg.asked.length === 0, '3 undo: first the server counts what changed since');

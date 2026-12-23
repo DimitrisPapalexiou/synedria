@@ -251,6 +251,11 @@ New-Item -ItemType Directory -Force -Path (Join-Path $env:SYNEDRIA_DESKTOP_DIR "
 $p = Open-TestFile $ren.path
 $x = Invoke-SynFileImport $p.id @(Item 1 '' $false)
 Check ($x.ok -and $x.inDesktop -eq 0 -and $x.archived -eq 1 -and $x.terminalOnly -eq 0) 'import: an archived conversation is counted as archived'
+$null = Undo-SynTransferImport $x.manifest
+New-File (Join-Path $env:SYNEDRIA_DESKTOP_DIR ("claude-code-sessions\$acc\$org\deleted_" + $ds2.Substring(6))) '1793000000000'
+$p = Open-TestFile $ren.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $false)
+Check ($x.ok -and $x.deleted -eq 1 -and $x.inDesktop -eq 0 -and $x.archived -eq 0 -and $x.terminalOnly -eq 0) 'import: a conversation that was deleted here before is not counted as "in the list"'
 Use-Pc 'A'
 [System.IO.File]::WriteAllText($recA2, $keepRec, $utf8)
 
@@ -351,10 +356,45 @@ Check ((Get-SynUndoInfo $x.manifest).changed -eq 1) 'before the undo: one conver
 Add-Text (Join-Path $env:SYNEDRIA_HOME ('backups\' + $x.manifest.Replace('.json', '.journal'))) '{"kind":"transc'
 New-File $tG2 'somebody else'
 $u = Undo-SynTransferImport $x.manifest
-Check ([bool]$u.ok -and (Test-Path -LiteralPath $tG2) -and [System.IO.File]::ReadAllText($tG2) -eq 'somebody else') "power cut: Undo works from the journal and leaves a file alone that the import never wrote ($(@($u.errors) -join '; '))"
+Check ((-not $u.ok) -and $u.message.key -eq 'transfer.undoneErrors' -and @($u.errors).Count -eq 1 -and ([string]@($u.errors)[0]).StartsWith("$id2.jsonl") -and [System.IO.File]::ReadAllText($tG2) -eq 'somebody else') "power cut: Undo works from the journal; a file that is neither the old nor the imported one stays, and Undo names it ($(@($u.errors) -join '; '))"
 [System.IO.File]::Delete($tG2)
+$u = Undo-SynTransferImport $x.manifest
+Check ([bool]$u.ok) 'power cut: without that file the second Undo finishes'
 Check (Test-SameSnap $snapG (Get-Snap)) 'power cut: after the Undo everything is as before the import'
 Check ((Undo-SynTransferImport $x.manifest).message.key -eq 'transfer.err.alreadyUndone' -and @(Tree (Join-Path $env:SYNEDRIA_HOME 'backups') | Where-Object { $_ -like '*.journal' -or $_ -like '*.tmp' }).Count -eq 0) 'power cut: a second Undo is refused, no journal left'
+
+# A new file took its place, but its checksum is wrong afterwards: Undo must take it away.
+$realSha = ${function:Get-SynSha256File}
+$script:lie = $true
+function Get-SynSha256File([string]$path) { if ($script:lie -and $path -eq $tG2) { return ('0' * 64) }; return (& $realSha $path) }
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 2 '' $false)
+$script:lie = $false
+Check ((-not $x.ok) -and $x.message.key -eq 'file.importedErrors' -and (Test-Path -LiteralPath $tG2)) 'a new file is damaged after it took its place: the import says so'
+[System.IO.File]::WriteAllText($tG2, 'damaged')
+$u = Undo-SynTransferImport $x.manifest
+Set-Item -LiteralPath function:Get-SynSha256File -Value $realSha
+Check ([bool]$u.ok -and $u.back -eq 1 -and -not (Test-Path -LiteralPath $tG2)) "and Undo takes the damaged file away ($($u.back) $(@($u.errors) -join '; '))"
+
+# The new file cannot be written completely (a full disk): the file of this computer is not touched.
+$realCopy = ${function:Copy-SynFileFlushed}
+function Copy-SynFileFlushed([string]$src, [string]$dst, [switch]$New) {
+  if ((Split-Path -Leaf $dst) -eq '~syn.tmp') { [System.IO.File]::WriteAllText($dst, 'half'); throw 'disk full' }
+  & $realCopy $src $dst -New:$New
+}
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $true)
+Set-Item -LiteralPath function:Copy-SynFileFlushed -Value $realCopy
+Check ((-not $x.ok) -and (Test-SameSnap $snapG (Get-Snap))) 'the disk is full while the new file is written: nothing here changed, no half file left'
+$u = Undo-SynTransferImport $x.manifest
+Check ([bool]$u.ok -and (Test-SameSnap $snapG (Get-Snap))) 'and Undo has nothing to do'
+
+# The power went away while the helper file was written.
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 2 '' $false)
+New-File (Join-Path $projG '~syn.tmp') 'half'
+$u = Undo-SynTransferImport $x.manifest
+Check ([bool]$u.ok -and (Test-SameSnap $snapG (Get-Snap))) 'a helper file that was left behind goes away with the Undo'
 
 # An Undo that could not do one file: the button stays, the second try finishes it.
 $p = Open-TestFile $many.path
@@ -580,6 +620,24 @@ $lp = New-PackageBytes $u @($u) ([ordered]@{ "projects/$u.jsonl" = $text; $long 
 $p = Open-TestFile (Join-Path $hostile 'long.zip')
 Check ($p.ok -and $p.conversations[0].state -eq 'blocked' -and $p.conversations[0].message.key -eq 'transfer.err.longPath') "a path over 259 characters: its own text ($($p.conversations[0].message.key))"
 Close-SynFile
+# A path of 250 characters is written, replaced and undone: no step needs a longer one.
+$sideDir = Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$u"
+$leafLen = 250 - $sideDir.Length - 1
+$longName = "projects/$u/" + ('g' * $leafLen)
+$longFile = Join-Path $sideDir ('g' * $leafLen)
+foreach ($round in 'x', 'xy') {
+  $lp = New-PackageBytes $u @($u) ([ordered]@{ "projects/$u.jsonl" = $text; $longName = $utf8.GetBytes($round) }) { param($f) if ($f.entry -eq $longName) { $f.kind = 'sidecar' } }
+  [System.IO.File]::WriteAllBytes((Join-Path $hostile 'long.zip'), $lp)
+  $p = Open-TestFile (Join-Path $hostile 'long.zip')
+  $x = Invoke-SynFileImport ([string]$p.id) @(Item 1 '' $false)
+  Check ([bool]$x.ok -and [System.IO.File]::ReadAllText($longFile) -eq $round) "a path of $($longFile.Length) characters: written ($round) ($($x.message.key) $(@($x.errors) -join '; '))"
+  if ($round -eq 'x') { $firstLong = $x.manifest }
+}
+$u1 = Undo-SynTransferImport $x.manifest
+Check ([bool]$u1.ok -and [System.IO.File]::ReadAllText($longFile) -eq 'x') "a path of $($longFile.Length) characters: the Undo brings the first file back ($(@($u1.errors) -join '; '))"
+$u1 = Undo-SynTransferImport $firstLong
+Check ([bool]$u1.ok -and (Test-SameSnap $snapF (Get-Snap))) 'and the first Undo takes it away'
+Check (-not (Test-SynSafeEntry 'projects/a/~syn.tmp') -and (Test-SynSafeEntry 'projects/a/syn.tmp')) 'the name of the helper file is not allowed in a package'
 Check ((Get-SynFileMessage @{ key = 'transfer.err.hash' }).key -eq 'file.err.hash' -and (Get-SynFileMessage @{ key = 'transfer.err.badPackage'; vars = @{ error = 'e' } }).vars.error -eq 'e' -and $null -eq (Get-SynFileMessage $null)) 'the texts of the file card do not speak about a cloud drive'
 
 # ---------- the end record of a zip ----------

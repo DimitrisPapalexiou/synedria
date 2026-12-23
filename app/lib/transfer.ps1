@@ -33,6 +33,9 @@ $script:RxSynUuid = '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z'
 $script:RxSynDesktopId = '^local_[A-Za-z0-9-]{1,80}$'
 $script:RxSynFolderId = '^[A-Za-z0-9_-]{1,80}$'
 $script:RxSynPackage = '^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.zip$'
+# A file is first written next to its place under this name, then it takes the place in one step. Shorter than any
+# name of a conversation, and never the name of a file in a package.
+$script:SynHelperName = '~syn.tmp'
 $script:RxSynTempDir = '^((upload|save)-[0-9a-f]{32}|import-\d{8}-\d{6}-\d{3})$'
 $script:RxSynImportManifest = '^\d{8}-\d{6}-\d{3}-transfer-import\.json$'
 $script:RxSynLastTs = New-Object System.Text.RegularExpressions.Regex('"timestamp":"([^"]+)"', [System.Text.RegularExpressions.RegexOptions]::RightToLeft)
@@ -135,6 +138,7 @@ function Test-SynSafeEntry([string]$name) {
     if ($seg -eq '' -or $seg -eq '.' -or $seg -eq '..') { return $false }
     if ($seg -match '[\x00-\x1f<>"|?*]') { return $false }
     if ($seg.EndsWith(' ') -or $seg.EndsWith('.')) { return $false }
+    if ($seg -eq $script:SynHelperName) { return $false }
     if ($seg -match '^(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$') { return $false }
   }
   return $true
@@ -261,7 +265,36 @@ function Test-SynFreeSpace([string]$path, [int64]$need) {
   } catch { return $true }
 }
 
-# Windows PowerShell 5.1 works with paths of up to 259 characters (a folder: 247).
+# Copies a file so that it is really on the disk when this returns (a power cut after it loses nothing). The time
+# of the file goes with it. -New: only when there is no file yet.
+function Copy-SynFileFlushed([string]$src, [string]$dst, [switch]$New) {
+  $mode = [System.IO.FileMode]::Create
+  if ($New) { $mode = [System.IO.FileMode]::CreateNew }
+  $time = (New-Object System.IO.FileInfo($src)).LastWriteTimeUtc
+  $from = Open-SynSharedRead $src
+  try {
+    $to = New-Object System.IO.FileStream($dst, $mode, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None, 1048576)
+    try { $from.CopyTo($to, 1048576); $to.Flush($true) } finally { $to.Close() }
+  } finally { $from.Close() }
+  try { [System.IO.File]::SetLastWriteTimeUtc($dst, $time) } catch { }
+}
+
+# The helper file next to $target (see $script:SynHelperName).
+function Get-SynHelperPath([string]$target) { return (Join-Path (Split-Path -Parent $target) $script:SynHelperName) }
+function Remove-SynHelper([string]$target) {
+  $h = Get-SynHelperPath $target
+  if (Test-Path -LiteralPath $h -PathType Leaf) { try { [System.IO.File]::Delete($h) } catch { } }
+}
+
+# "000012-<name>" in the backups: a long name keeps its end only, so that the path there is not too long.
+function Get-SynBackupLeaf([int]$no, [string]$target) {
+  $leaf = Split-Path -Leaf $target
+  if ($leaf.Length -gt 60) { $leaf = $leaf.Substring($leaf.Length - 60) }
+  return ('{0:d6}-{1}' -f $no, $leaf)
+}
+
+# Windows PowerShell 5.1 works with paths of up to 259 characters (a folder: 247). With such a folder the helper file
+# (8 characters) fits too.
 function Test-SynPathTooLong([string]$path) {
   if ($path.Length -gt 259) { return $true }
   $at = $path.LastIndexOf('\')
@@ -300,7 +333,37 @@ function Get-SynFileStamp([string]$path, [string]$kind) {
 
 # ---------- Claude Desktop records ----------
 
-# The few top-level fields of a Desktop record that Synedria reads. The format is undocumented.
+# One member of the outermost object of a JSON text, from the position where the last one ended: "key" : value,
+# A value that is an object or a list is one step, whatever is in it. The work is done by .NET: a record of
+# several MB takes a moment, where a loop of PowerShell over its parts takes a minute.
+$script:RxSynJsonStart = New-Object System.Text.RegularExpressions.Regex('\A[\s\uFEFF]*\{')
+$script:RxSynJsonEnd = New-Object System.Text.RegularExpressions.Regex('\G\s*\}\s*\z')
+$script:RxSynJsonMember = New-Object System.Text.RegularExpressions.Regex(('\G\s*"(?<k>(?>[^"\\]*(?:\\.[^"\\]*)*))"\s*:\s*(?<v>' +
+    '"(?>[^"\\]*(?:\\.[^"\\]*)*)"' +
+    '|[\{\[](?>(?:[^\{\}\[\]"]+|"(?>[^"\\]*(?:\\.[^"\\]*)*)"|(?<o>[\{\[])|(?<-o>[\}\]]))*)(?(o)(?!))[\}\]]' +
+    '|[^\s\{\}\[\]:,"]+)\s*(?<e>,|(?=\}\s*\z))'), [System.Text.RegularExpressions.RegexOptions]::Singleline)
+
+# The members of the outermost object: key -> @(start, length) of the value in the text. The last one counts when
+# a key is there twice, as in Claude Desktop. The key '' holds where the object starts. Throws when the text
+# is not one JSON object.
+function Get-SynJsonTop([string]$text) {
+  $spans = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
+  $m = $script:RxSynJsonStart.Match($text)
+  if (-not $m.Success) { throw 'not one JSON object' }
+  $spans[''] = @($m.Length, 0)
+  $pos = $m.Length
+  if ($script:RxSynJsonEnd.IsMatch($text, $pos)) { return $spans }
+  while ($true) {
+    $m = $script:RxSynJsonMember.Match($text, $pos)
+    if (-not $m.Success) { throw 'not one JSON object' }
+    if ($m.Groups['k'].Length) { $spans[$m.Groups['k'].Value] = @($m.Groups['v'].Index, $m.Groups['v'].Length) }
+    $pos = $m.Index + $m.Length
+    if (-not $m.Groups['e'].Length) { return $spans }
+  }
+}
+
+# The few top-level fields of a Desktop record that Synedria reads. The format is undocumented. Every field has
+# its type: a text inside a list, or a number in the place of a text, is not taken.
 function Get-SynRecordInfo([string]$text) {
   $info = [ordered]@{
     sessionId = ''; cliSessionId = ''; lastAssistantCliSessionId = ''; prior = @()
@@ -308,42 +371,24 @@ function Get-SynRecordInfo([string]$text) {
     lastActivityAt = [int64]0; createdAt = [int64]0; worktree = $false
     titleSource = ''; model = ''; effort = ''
   }
-  $o = $null
-  try { $o = ConvertFrom-Json -InputObject $text } catch { $o = $null }
-  if ($o) {
-    foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title', 'titleSource', 'model', 'effort') {
-      # Straight from the property: a function that returns ["high"] gives the text "high", and the type is lost.
-      $pr = $o.PSObject.Properties[$k]
-      if ($pr -and $pr.Value -is [string]) { $info[$k] = $pr.Value }
-    }
-    $pr = $o.PSObject.Properties['priorCliSessionIds']
-    if ($pr -and $pr.Value -is [array]) { $info.prior = @($pr.Value | Where-Object { $_ -is [string] -and $_ }) }
-    $pr = $o.PSObject.Properties['isArchived']
-    if ($pr -and $pr.Value -is [bool]) { $info.archived = $pr.Value }
-    foreach ($k in 'lastActivityAt', 'createdAt') {
-      $pr = $o.PSObject.Properties[$k]
-      if ($pr -and ($pr.Value -is [int] -or $pr.Value -is [long] -or $pr.Value -is [decimal] -or $pr.Value -is [double])) { try { $info[$k] = [int64]$pr.Value } catch { } }
-    }
-    $info.worktree = [bool](Get-SynProp $o 'worktreePath' '')
-    return $info
-  }
-  # Fallback when the JSON parser of PowerShell 5.1 refuses the file: the first match is the top-level key.
-  $get = {
-    param($key)
-    $m = [regex]::Match($text, '"' + $key + '":\s*("((?:[^"\\]|\\.)*)"|true|false|-?\d+)')
-    if (-not $m.Success) { return '' }
-    if ($m.Groups[2].Success) { return (ConvertFrom-SynJsonFragment $m.Groups[2].Value) }
-    return $m.Groups[1].Value
-  }
+  $top = $null
+  try { $top = Get-SynJsonTop $text } catch { return $info }
   foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title', 'titleSource', 'model', 'effort') {
-    # Text only: a value without quotes (true, 5) is not one.
-    if ([regex]::IsMatch($text, '"' + $k + '":\s*"')) { $info[$k] = [string](& $get $k) }
+    if (-not $top.ContainsKey($k)) { continue }
+    $at = $top[$k][0]; $n = $top[$k][1]
+    if ($n -ge 2 -and $n -le 100000 -and $text[$at] -eq '"') { $info[$k] = [string](ConvertFrom-SynJsonFragment $text.Substring($at + 1, $n - 2)) }
   }
-  $info.archived = ((& $get 'isArchived') -eq 'true')
-  foreach ($k in 'lastActivityAt', 'createdAt') { $v = [string](& $get $k); if ($v -match '^\d+$') { $info[$k] = [int64]$v } }
-  $pm = [regex]::Match($text, '"priorCliSessionIds":\s*\[([^\]]*)\]')
-  if ($pm.Success) { $info.prior = @([regex]::Matches($pm.Groups[1].Value, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }) }
-  $info.worktree = $text.Contains('"worktreePath":"')
+  foreach ($k in 'lastActivityAt', 'createdAt') {
+    if (-not $top.ContainsKey($k)) { continue }
+    $v = $text.Substring($top[$k][0], [Math]::Min(40, $top[$k][1]))
+    if ($v -match '\A(\d{1,18})(\.\d+)?\z') { $info[$k] = [int64]$Matches[1] }
+  }
+  if ($top.ContainsKey('isArchived')) { $info.archived = ($text.Substring($top['isArchived'][0], $top['isArchived'][1]) -ceq 'true') }
+  if ($top.ContainsKey('worktreePath')) { $info.worktree = ($text[$top['worktreePath'][0]] -eq '"' -and $top['worktreePath'][1] -gt 2) }
+  if ($top.ContainsKey('priorCliSessionIds')) {
+    $v = $text.Substring($top['priorCliSessionIds'][0], $top['priorCliSessionIds'][1])
+    if ($v -match '\A\[\s*"[^"\\]*"\s*(?:,\s*"[^"\\]*"\s*)*\]\z') { $info.prior = @([regex]::Matches($v, '"([^"\\]+)"') | ForEach-Object { $_.Groups[1].Value }) }
+  }
   return $info
 }
 
@@ -431,66 +476,64 @@ function New-SynDesktopRecord($info, [string]$DesktopId, [string]$MainId, [strin
   $rec.isArchived = ($info.archived -eq $true)
   if ([string]$info.model -cmatch '^[A-Za-z0-9][A-Za-z0-9._:@/\[\]-]{0,79}\z') { $rec.model = [string]$info.model }
   if ([string]$info.effort -cmatch '^[a-z]{1,16}\z') { $rec.effort = [string]$info.effort }
+  # Written by Synedria: the kind of record that Claude Desktop itself writes, and its own mark for a conversation
+  # that was imported (which tools it had before is not known).
+  $rec.recordKind = 'ccd'
+  $rec.earlierToolsUnknown = $true
   $rec.permissionMode = 'default'
   $rec.sessionPermissionUpdates = @()
   $rec.bridgeSessionIds = @()
   return $rec
 }
 
-# A record in a package must say the same as the manifest. Returns '' or what is wrong.
-function Test-SynRecordMatches($info, $s) {
+# A record in a package must say the same as the manifest. Returns '' or what is wrong. The folder of the record
+# is not used (the record that is written gets the folder of the plan). It can be another one than in the
+# manifest in a package of 0.9.2 when the conversation changed its folder: it is accepted when the package names
+# it: in the manifest, or as a cwd in a transcript.
+function Test-SynRecordMatches($info, $s, $pkg) {
   $ids = @(@($s.cliSessionIds) | ForEach-Object { [string]$_ })
   $main = [string]$s.mainCliSessionId
-  if ($info.sessionId -cne [string]$s.desktopSessionId) { return 'the Claude Desktop record has another id than the manifest' }
+  if ($info.sessionId -cne [string]$s.desktopSessionId) { return 'the record has another id' }
   if ($ids -notcontains $main) { return 'the conversation itself is not in the package' }
-  if ($info.cliSessionId -and $info.cliSessionId -ne $main) { return 'the Claude Desktop record names another conversation than the manifest' }
+  if ($info.cliSessionId -and $info.cliSessionId -ne $main) { return 'the record names another conversation' }
   $known = @(@([string]$s.cwd, [string](Get-SynProp $s 'originCwd' '')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\', '/') })
   foreach ($k in 'cwd', 'originCwd') {
-    $v = ([string]$info[$k]).TrimEnd('\', '/')
-    if ($v -and $known -notcontains $v) { return 'the Claude Desktop record names another folder than the manifest' }
+    $v = [string]$info[$k]
+    if (-not $v -or $known -contains $v.TrimEnd('\', '/')) { continue }
+    $found = $false
+    if ($pkg) {
+      $rx = New-Object System.Text.RegularExpressions.Regex('"cwd"\s*:\s*' + [regex]::Escape((ConvertTo-SynJsonString $v $false)), [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+      foreach ($f in @(@($pkg.manifest.files) | Where-Object { [string]$_.kind -eq 'transcript' })) {
+        if (-not $found) { $found = (Search-SynTranscript $pkg ([string]$f.entry) ([int64]$f.size) @{ hit = $rx }).hit }
+      }
+    }
+    if (-not $found) { return ('the record names another folder: ' + (Get-SynShort $v 200)) }
   }
   return ''
 }
-
-$script:RxSynJsonToken = New-Object System.Text.RegularExpressions.Regex('"[^"\\]*(?:\\.[^"\\]*)*"|[{}\[\]:,]|[^\s{}\[\]:,"]+', [System.Text.RegularExpressions.RegexOptions]::Singleline)
 
 # Changes values of the outermost object of a JSON text and leaves every other character as it is. $changes:
 # key -> the new value as JSON text. A key that is missing is added at the start. Throws when the text is not
 # one JSON object. (PowerShell 5.1 cannot read and write a record of Claude Desktop without changing it.)
 function Set-SynJsonTop([string]$text, $changes) {
-  $spans = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
-  $depth = 0; $key = ''; $from = -1; $open = -1; $wantKey = $false; $closed = $false
-  $m = $script:RxSynJsonToken.Match($text)
-  while ($m.Success) {
-    $t = $m.Value
-    if ($t -eq '{' -or $t -eq '[') {
-      if ($depth -eq 0) {
-        if ($t -ne '{' -or $open -ge 0) { throw 'not one JSON object' }
-        $open = $m.Index; $wantKey = $true
-      }
-      $depth++
-    } elseif ($t -eq '}' -or $t -eq ']') {
-      if ($depth -eq 1 -and $from -ge 0) { $spans[$key] = @($from, $m.Index); $from = -1 }
-      $depth--
-      if ($depth -lt 0) { throw 'not one JSON object' }
-      if ($depth -eq 0) { $closed = $true }
-    } elseif ($depth -eq 1) {
-      if ($t -eq ',') { if ($from -ge 0) { $spans[$key] = @($from, $m.Index) }; $from = -1; $wantKey = $true }
-      elseif ($t -eq ':' -and $from -lt 0) { $from = $m.Index + 1 }
-      elseif ($wantKey) { $key = $t.Trim('"'); $wantKey = $false }
-    }
-    $m = $m.NextMatch()
-  }
-  if (-not $closed -or $depth -ne 0) { throw 'not one JSON object' }
+  $top = Get-SynJsonTop $text
   $new = ''
   $edits = New-Object System.Collections.Generic.List[object]
   foreach ($k in @($changes.Keys)) {
-    if ($spans.ContainsKey($k)) { $edits.Add(@{ from = $spans[$k][0]; to = $spans[$k][1]; value = [string]$changes[$k] }) }
-    else { $new += '"' + $k + '":' + [string]$changes[$k] + $(if ($spans.Count) { ',' } else { '' }) }
+    if ($top.ContainsKey($k)) { $edits.Add(@{ from = $top[$k][0]; size = $top[$k][1]; value = [string]$changes[$k] }) }
+    else {
+      if ($new) { $new += ',' }
+      $new += '"' + $k + '":' + [string]$changes[$k]
+    }
   }
-  foreach ($x in @($edits | Sort-Object -Property { $_.from } -Descending)) { $text = $text.Substring(0, $x.from) + $x.value + $text.Substring($x.to) }
-  if ($new) { $text = $text.Insert($open + 1, $new) }
-  return $text
+  $sb = New-Object System.Text.StringBuilder($text)
+  foreach ($x in @($edits | Sort-Object -Property { $_.from } -Descending)) { [void]$sb.Remove($x.from, $x.size).Insert($x.from, $x.value) }
+  if ($new) {
+    # PSBase: a record can have a key with the name Count.
+    if ($top.PSBase.Count -gt 1) { $new += ',' }
+    [void]$sb.Insert($top[''][0], $new)
+  }
+  return $sb.ToString()
 }
 
 # The record of this computer stays, with its own settings and permissions. Only what belongs to the
@@ -1137,7 +1180,16 @@ $script:SynTranscriptNotes = @{}    # package|size|entry -> the answer: the plan
 function Get-SynTranscriptNotes($pkg, [string]$name, [int64]$size) {
   $key = '{0}|{1}|{2}' -f $pkg.path, $pkg.fs.Length, $name
   if ($script:SynTranscriptNotes.ContainsKey($key)) { return $script:SynTranscriptNotes[$key] }
-  $r = @{ bypass = $false; worktree = $false }
+  $r = Search-SynTranscript $pkg $name $size @{ bypass = $script:RxSynBypass; worktree = $script:RxSynWorktree }
+  if ($script:SynTranscriptNotes.Count -gt 1000) { $script:SynTranscriptNotes.Clear() }
+  $script:SynTranscriptNotes[$key] = $r
+  return $r
+}
+
+# Looks for each regular expression of $find (name -> regex) in a transcript of a package. Returns name -> found.
+function Search-SynTranscript($pkg, [string]$name, [int64]$size, $find) {
+  $r = @{}
+  foreach ($k in @($find.Keys)) { $r[$k] = $false }
   $zs = $pkg.entries[$name].Open()
   try {
     # In blocks: one line can be as large as the file. Each block starts with the end of the one before.
@@ -1150,14 +1202,11 @@ function Get-SynTranscriptNotes($pkg, [string]$name, [int64]$size) {
       if ($n -le 0) { break }
       $total += $n
       $text = $tail + (New-Object string ($buf, 0, $n))
-      if (-not $r.bypass -and $script:RxSynBypass.IsMatch($text)) { $r.bypass = $true }
-      if (-not $r.worktree -and $script:RxSynWorktree.IsMatch($text)) { $r.worktree = $true }
-      if ($r.bypass -and $r.worktree) { break }
-      $tail = $text.Substring([Math]::Max(0, $text.Length - 200))
+      foreach ($k in @($find.Keys)) { if (-not $r[$k] -and $find[$k].IsMatch($text)) { $r[$k] = $true } }
+      if (@($r.Values | Where-Object { -not $_ }).Count -eq 0) { break }
+      $tail = $text.Substring([Math]::Max(0, $text.Length - 1000))
     }
   } finally { $zs.Close() }
-  if ($script:SynTranscriptNotes.Count -gt 1000) { $script:SynTranscriptNotes.Clear() }
-  $script:SynTranscriptNotes[$key] = $r
   return $r
 }
 
@@ -1217,8 +1266,8 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
       $raw = Read-SynEntryBytes $pkg.entries[$en] $script:SynLimits.recordBytes
       if ((Get-SynSha256Bytes $raw) -ne $w.rawSha) { $plan.message = @{ key = 'transfer.err.hash' }; return $out }
       $info = Get-SynRecordInfo ([System.Text.Encoding]::UTF8.GetString($raw))
-      $why = Test-SynRecordMatches $info $s
-      if ($why) { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = $why } }; return $out }
+      $why = Test-SynRecordMatches $info $s $pkg
+      if ($why) { $plan.message = @{ key = 'transfer.err.recordMismatch'; vars = @{ error = $why } }; return $out }
       $rec = New-SynDesktopRecord $info ([string]$s.desktopSessionId) ([string]$s.mainCliSessionId) @(@($s.cliSessionIds) | ForEach-Object { [string]$_ }) $plan.targetCwd
       $text = ConvertTo-SynJson $rec -Compress
       if (Test-Path -LiteralPath $w.target -PathType Leaf) {
@@ -1392,7 +1441,7 @@ function Add-SynImportPlan($run, $todo) {
   foreach ($w in $sorted) {
     $run.placed++
     $w.backupPath = ''
-    if ($w.action -ne 'add') { $w.backupPath = Join-Path $run.backupDir ('{0:d6}-{1}' -f $run.placed, (Split-Path -Leaf $w.target)) }
+    if ($w.action -ne 'add') { $w.backupPath = Join-Path $run.backupDir (Get-SynBackupLeaf $run.placed $w.target) }
     [void]$sb.Append((ConvertTo-SynJson (New-SynImportItem $w $(if ($w.backupPath) { 'replace' } else { 'add' }) $w.backupPath $false) -Compress)).Append("`n")
   }
   $b = $script:Utf8NoBom.GetBytes($sb.ToString())
@@ -1402,35 +1451,39 @@ function Add-SynImportPlan($run, $todo) {
 }
 
 # Step 2: put the files of one conversation in place. A file that is here is first copied to backups, and the
-# copy must be the file that the plan saw. Stops at the first error.
+# copy must be the file that the plan saw. The new file is written next to its place and is on the disk
+# before it takes the place in one step: the file of this computer is never cut or half written. Stops at the
+# first error.
 function Install-SynImportWork($sorted, $run) {
   foreach ($w in $sorted) {
     $backup = ''
-    $placing = $false
+    $placed = $false
     try {
       Initialize-SynDir (Split-Path -Parent $w.target) | Out-Null
       if ($w.backupPath) {
         Initialize-SynDir $run.backupDir | Out-Null
-        [System.IO.File]::Copy($w.target, $w.backupPath, $false)
+        Copy-SynFileFlushed $w.target $w.backupPath -New
         if ((Get-SynSha256File $w.backupPath) -ne $w.here) { throw 'the backup copy is not complete, or the file changed now' }
         # Only now: until here the file of this computer is untouched and must not be in the record.
         $backup = $w.backupPath
-        [System.IO.File]::Copy($w.staged, $w.target, $true)
-        [System.IO.File]::Delete($w.staged)
-      } else {
-        # Move does not replace: when a file appeared here in the meantime, it stops.
-        if (Test-Path -LiteralPath $w.target) { throw 'a file with this name appeared now' }
-        $placing = $true
-        [System.IO.File]::Move($w.staged, $w.target)
       }
+      $helper = Get-SynHelperPath $w.target
+      Copy-SynFileFlushed $w.staged $helper
+      if ((Get-SynSha256File $helper) -ne $w.expectedSha) { throw 'checksum of the new file' }
+      if ($backup) { [System.IO.File]::Replace($helper, $w.target, [System.Management.Automation.Language.NullString]::Value) }
+      else {
+        # Move does not replace: when a file appeared here in the meantime, it stops.
+        [System.IO.File]::Move($helper, $w.target)
+      }
+      $placed = $true
       if ((Get-SynSha256File $w.target) -ne $w.expectedSha) { throw 'checksum after the copy' }
       $run.done.Add((New-SynImportItem $w $(if ($backup) { 'replace' } else { 'add' }) $backup $true))
+      try { [System.IO.File]::Delete($w.staged) } catch { }
     } catch {
       $run.errors.Add($w.name + ': ' + $_.Exception.Message)
-      if ($backup -or ($placing -and (Test-Path -LiteralPath $w.target))) {
-        # Keep it in the record, so "Undo" also handles a half-done file.
-        $run.done.Add((New-SynImportItem $w 'error' $backup ([bool]$backup)))
-      }
+      Remove-SynHelper $w.target
+      # In the record from the moment that it took the place: "Undo" takes it away, also when it is damaged.
+      if ($placed -or $backup) { $run.done.Add((New-SynImportItem $w 'error' $backup $placed)) }
       break
     }
   }
@@ -1506,7 +1559,7 @@ function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]
       $plan.ok = $false
       $plan.message = @{ key = 'transfer.importedErrors'; vars = @{ n = @($done | Where-Object { $_.action -ne 'error' }).Count } }
     } elseif ($plan.desktop.mode -eq 'record') {
-      $plan.message = @{ key = $(if ($plan.archived) { 'transfer.importedArchived' } else { 'transfer.imported' }); vars = @{ title = $plan.title } }
+      $plan.message = @{ key = $(if ($plan.desktop.tombstone) { 'transfer.importedDeleted' } elseif ($plan.archived) { 'transfer.importedArchived' } else { 'transfer.imported' }); vars = @{ title = $plan.title } }
     } else {
       $plan.message = @{ key = 'transfer.importedTerminal' }
     }
@@ -1527,27 +1580,39 @@ function Get-SynImportItems($m, [string]$path) {
   return $out.ToArray()
 }
 
-# Was this file really put in place, and is it still from this import? A record from before 0.9.3 does not say
-# more than "yes".
-function Test-SynItemPlaced($it) {
-  if ($null -eq $it.PSObject.Properties['placed']) { return $true }
+# What Undo does with a file of an import:
+#   'placed'    the import put it here (it can have new messages after it): take it away, the backup comes back
+#   'not'       the import never put it here, or it is undone already: nothing to do
+#   'unknown'   the file here is neither the one from before nor the one of the import: leave it, and say so
+# A record from before 0.9.3 does not say more than "placed".
+function Get-SynItemState($it) {
+  if ($null -eq $it.PSObject.Properties['placed']) { return 'placed' }
   $target = [string]$it.target
   $here = Test-Path -LiteralPath $target -PathType Leaf
-  if ([string]$it.backup) {
-    # The file from before is still (or again) here: there is nothing to put back.
-    if ($here -and (Get-SynSha256File $target) -eq [string]$it.backupSha256) { return $false }
-    if ($it.placed) { return $true }
-    # From the journal: a file is replaced only after its backup is complete.
-    return ((Test-Path -LiteralPath ([string]$it.backup) -PathType Leaf) -and (Get-SynSha256File ([string]$it.backup)) -eq [string]$it.backupSha256)
-  }
-  if (-not $here) { return $false }
-  if ($it.placed) { return $true }
-  # From the journal: the file of the import, or the file of the import with new messages after it.
-  # Claude Desktop writes its record new each time: the plan saw no record there, so this one is from the import.
-  if ([string]$it.kind -eq 'desktop') { return $true }
+  $old = [string]$it.backupSha256
+  $nowSha = ''
+  if ($here) { $nowSha = Get-SynSha256File $target }
+  if ([string]$it.backup -and $here -and $nowSha -eq $old) { return 'not' }
+  if ($it.placed) { if ($here -or [string]$it.backup) { return 'placed' }; return 'not' }
+  # From the journal of an import that stopped, or a file that did not get its place.
+  if (-not $here) { return 'not' }
   $size = [int64]$it.size
-  if ((New-Object System.IO.FileInfo($target)).Length -lt $size) { return $false }
-  return ((Get-SynFilePrefixSha $target $size) -eq [string]$it.sha256)
+  if ((New-Object System.IO.FileInfo($target)).Length -ge $size -and (Get-SynFilePrefixSha $target $size) -eq [string]$it.sha256) { return 'placed' }
+  $whole = $false
+  if ([string]$it.backup -and (Test-Path -LiteralPath ([string]$it.backup) -PathType Leaf)) { $whole = ((Get-SynSha256File ([string]$it.backup)) -eq $old) }
+  if ([string]$it.kind -eq 'desktop') {
+    # Claude Desktop writes its record new each time, so its content says nothing. The plan saw no record there, or the
+    # backup was complete: the record is replaced right after that.
+    if (-not [string]$it.backup -or $whole) { return 'placed' }
+    return 'not'
+  }
+  if ([string]$it.backup) {
+    # No complete backup: the file was not touched. A complete one, and the file is the old one with new messages: the same.
+    if (-not $whole) { return 'not' }
+    $len = (New-Object System.IO.FileInfo([string]$it.backup)).Length
+    if ((New-Object System.IO.FileInfo($target)).Length -ge $len -and (Get-SynFilePrefixSha $target $len) -eq $old) { return 'not' }
+  }
+  return 'unknown'
 }
 
 # Before the Undo: how many conversations went on here after the import. Read only.
@@ -1559,7 +1624,7 @@ function Get-SynUndoInfo([string]$manifest) {
   $changed = 0
   foreach ($it in @(Get-SynImportItems $m $path)) {
     if ([string]$it.kind -ne 'transcript' -or (Get-SynProp $it 'undone' $false)) { continue }
-    if (-not (Test-Path -LiteralPath ([string]$it.target) -PathType Leaf) -or -not (Test-SynItemPlaced $it)) { continue }
+    if (-not (Test-Path -LiteralPath ([string]$it.target) -PathType Leaf) -or (Get-SynItemState $it) -ne 'placed') { continue }
     if ((Get-SynSha256File ([string]$it.target)) -ne [string]$it.sha256) { $changed++ }
   }
   return [ordered]@{ ok = $true; changed = $changed }
@@ -1592,7 +1657,11 @@ function Undo-SynTransferImport([string]$manifest) {
     try {
       if (-not @($roots | Where-Object { Test-SynUnderRoot $target $_ }).Count) { throw 'the path is outside the Claude folders' }
       if ($backup -and -not (Test-SynUnderRoot $backup $backups)) { throw 'the backup path is outside the backups folder' }
-      if (-not (Test-SynItemPlaced $it)) { Set-SynProp $it 'undone' $true; continue }
+      # Left by an import or an Undo that stopped.
+      Remove-SynHelper $target
+      $state = Get-SynItemState $it
+      if ($state -eq 'unknown') { throw 'this file is neither the one from before nor the one of the import. It stays as it is' }
+      if ($state -eq 'not') { Set-SynProp $it 'undone' $true; continue }
       # First a complete copy of the backup next to the file. Only then the file of now moves away: when the
       # backup is missing or damaged, nothing changes.
       $fresh = ''
@@ -1601,18 +1670,30 @@ function Undo-SynTransferImport([string]$manifest) {
         $want = [string](Get-SynProp $it 'backupSha256' '')
         if (-not $want) { $want = Get-SynSha256File $backup }
         Initialize-SynDir (Split-Path -Parent $target) | Out-Null
-        $fresh = $target + '.synedria-undo'
-        [System.IO.File]::Copy($backup, $fresh, $true)
+        $fresh = Get-SynHelperPath $target
+        Copy-SynFileFlushed $backup $fresh
         if ((Get-SynSha256File $fresh) -ne $want) { [System.IO.File]::Delete($fresh); throw 'the backup copy is damaged' }
       }
+      $away = ''
       if (Test-Path -LiteralPath $target -PathType Leaf) {
         Initialize-SynDir $undoDir | Out-Null
-        [System.IO.File]::Move($target, (Join-Path $undoDir ('{0:d6}-{1}' -f ($i + 1), $leaf)))
+        $away = Join-Path $undoDir (Get-SynBackupLeaf ($i + 1) $target)
+        [System.IO.File]::Move($target, $away)
       }
-      if ($fresh) { [System.IO.File]::Move($fresh, $target) }
+      if ($fresh) {
+        try { [System.IO.File]::Move($fresh, $target) }
+        catch {
+          # The file from before did not get its place: the file of now goes back, nothing is lost.
+          if ($away -and -not (Test-Path -LiteralPath $target)) { try { [System.IO.File]::Move($away, $target) } catch { } }
+          throw
+        }
+      }
       Set-SynProp $it 'undone' $true
       $back++
-    } catch { $errors.Add($leaf + ': ' + $_.Exception.Message) }
+    } catch {
+      $errors.Add($leaf + ': ' + $_.Exception.Message)
+      if (@($roots | Where-Object { Test-SynUnderRoot $target $_ }).Count) { Remove-SynHelper $target }
+    }
   }
   # With an error the button stays: the files that are back are marked, a second try does the others.
   if ($errors.Count -eq 0) { Set-SynProp $m 'undoneAt' (Get-SynNowIso) }

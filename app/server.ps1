@@ -77,7 +77,8 @@ try {
   if ($state -eq 'busy') {
     Write-Host "Synedria is already running and it is busy with a long job (a save, an import or a transfer)." -ForegroundColor Yellow
     Write-Host "Wait until it finishes. Then open $BaseUrl. Do not close the other Synedria window."
-    exit 0
+    # 1: Synedria.cmd keeps the window open, so that the person can read this.
+    exit 1
   }
   if ($state -eq 'synedria') {
     Write-Host "Synedria is already running: $BaseUrl" -ForegroundColor Green

@@ -153,7 +153,7 @@ try {
   $st.Write($part, 0, $part.Length)
   # While the server is busy with it, a second start of Synedria.
   $second = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'app\server.ps1') -Port $port -NoBrowser | Out-String)
-  Check ($LASTEXITCODE -eq 0 -and $second -match 'busy with a long job' -and $second -notmatch 'Another program') "a second start while a long job runs: says that Synedria is busy, not that another program has the port ($($second.Trim() -replace '\s+', ' '))"
+  Check ($LASTEXITCODE -eq 1 -and $second -match 'busy with a long job' -and $second -notmatch 'Another program') "a second start while a long job runs: says that Synedria is busy, not that another program has the port ($($second.Trim() -replace '\s+', ' '))"
   $q.Abort()
   $ok = $false
   for ($i = 0; $i -lt 60 -and -not $ok; $i++) {

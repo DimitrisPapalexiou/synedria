@@ -411,7 +411,7 @@ function fileImported(x) {
   fileRemember('');
   // Where each one is now: in the list, with the archived ones, or only for a terminal.
   var where = (x.inDesktop ? '<br>' + esc(t('file.inList', { n: x.inDesktop })) : '') + (x.archived ? '<br>' + esc(t('file.inArchive', { n: x.archived })) : '') +
-    (x.terminalOnly ? '<br>' + esc(t('file.terminalOnly', { n: x.terminalOnly })) : '');
+    (x.deleted ? '<br>' + esc(t('file.inDeleted', { n: x.deleted })) : '') + (x.terminalOnly ? '<br>' + esc(t('file.terminalOnly', { n: x.terminalOnly })) : '');
   var h = note(x.ok ? 'ok' : 'warn', msgHtml(x.message) + where +
     (x.manifest ? '<br><button type="button" class="btn btn-sm file-in-note" data-fundo="' + esc(x.manifest) + '">' + ic('history') + '<span>' + esc(t('move.btnUndo')) + '</span></button>' : ''));
   h += fileStoppedHtml(x);

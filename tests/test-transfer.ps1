@@ -175,7 +175,7 @@ Check ($mf.sha256 -eq (Sha $t1) -and $mf.size -eq (Get-Item $t1).Length -and $mf
 $mfBig = @($man.files | Where-Object { $_.entry -like '*big.bin' })[0]
 Check ($mfBig.sha256 -eq (Sha (Join-Path $projA "$id1\tool-results\big.bin")) -and $mfBig.size -eq 3300000) 'manifest: SHA-256 of a 3 MB file (read in several blocks)'
 # The record that a computer writes for a conversation: this list of fields and nothing else.
-$expect1 = '{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","lastAssistantCliSessionId":"' + $id1 + '","priorCliSessionIds":["' + $idPrior + '"],"cwd":"' + (Esc $cwd1) + '","originCwd":"' + (Esc $cwd1) + '","title":"' + $title1 + '","titleSource":"auto","createdAt":1793527200000,"lastActivityAt":1793527500000,"isArchived":false,"model":"claude-fable-5","effort":"high","permissionMode":"default","sessionPermissionUpdates":[],"bridgeSessionIds":[]}'
+$expect1 = '{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","lastAssistantCliSessionId":"' + $id1 + '","priorCliSessionIds":["' + $idPrior + '"],"cwd":"' + (Esc $cwd1) + '","originCwd":"' + (Esc $cwd1) + '","title":"' + $title1 + '","titleSource":"auto","createdAt":1793527200000,"lastActivityAt":1793527500000,"isArchived":false,"model":"claude-fable-5","effort":"high","recordKind":"ccd","earlierToolsUnknown":true,"permissionMode":"default","sessionPermissionUpdates":[],"bridgeSessionIds":[]}'
 Check ((Zip-Text $pkg1 "desktop/$ds1.json") -ceq $expect1) 'send: the Desktop record in the zip holds only the fields of the list: no permissions, no MCP servers, no e-mail address'
 $changedA = @($beforeA.Keys | Where-Object { -not (Test-Path -LiteralPath $_) -or (Sha $_) -ne $beforeA[$_] })
 $nowA = (Tree (Join-Path $Work 'A\projects')) + (Tree (Join-Path $Work 'A\desktop'))
@@ -325,7 +325,7 @@ foreach ($how in 'damaged', 'gone') {
   }
   $now = Sha $tB
   $ud = Undo-SynTransferImport $ad.manifest
-  Check ((-not $ud.ok) -and @($ud.errors).Count -eq 2 -and (Sha $tB) -eq $now -and $now -ne $keepT -and -not (Test-Path -LiteralPath ($tB + '.synedria-undo'))) "Undo with a backup that is ${how}: says so, no file moves"
+  Check ((-not $ud.ok) -and @($ud.errors).Count -eq 2 -and (Sha $tB) -eq $now -and $now -ne $keepT -and -not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $tB) '~syn.tmp'))) "Undo with a backup that is ${how}: says so, no file moves"
   # Put the computer back as it was for the next checks.
   foreach ($it in $iad.items) { [System.IO.File]::WriteAllBytes($it.target, $good[$it.backup]) }
 }
@@ -410,7 +410,7 @@ $pd = Invoke-SynTransferImport -Package $e2.package
 Check ($pd.ok -and $pd.desktop.mode -eq 'record' -and -not $pd.desktop.sameAccount -and $pd.desktop.dir -eq $deskD -and $pd.experimental) 'plan: only one account folder here, the record goes there, marked experimental'
 Check ([bool]$pd.desktop.tombstone) 'plan: sees that this conversation was deleted in Claude Desktop on this computer'
 $ad = Invoke-SynTransferImport -Package $e2.package -Apply
-Check ([bool]$ad.ok -and (Test-Path (Join-Path $deskD "$ds1.json")) -and (Test-Path (Join-Path $deskD ('deleted_' + $ds1.Substring(6))))) 'take: record written to the only account folder, the deleted-mark of Claude Desktop is not touched'
+Check ([bool]$ad.ok -and $ad.message.key -eq 'transfer.importedDeleted' -and (Test-Path (Join-Path $deskD "$ds1.json")) -and (Test-Path (Join-Path $deskD ('deleted_' + $ds1.Substring(6))))) 'take: record written to the only account folder, the deleted-mark of Claude Desktop is not touched'
 
 Use-Pc 'E'   # no Claude Desktop at all
 $pe = Invoke-SynTransferImport -Package $e2.package
@@ -515,7 +515,7 @@ function New-RecordZip([string]$text) {
 foreach ($k in $recChanges.Keys) {
   New-RecordZip (& $recChanges[$k] $expect1)
   $x = Invoke-SynTransferImport -Package 'x-record.zip' -Apply
-  Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage' -and $x.message.vars.error -like 'the Claude Desktop record names*' -or $x.message.vars.error -like 'the Claude Desktop record has*') "hostile record: ${k}, refused ($($x.message.vars.error))"
+  Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.recordMismatch' -and $x.message.vars.error -like 'the record *') "hostile record: ${k}, refused ($($x.message.vars.error))"
 }
 Assert-Clean 'hostile records: nothing written'
 # A package of 0.9.2 or older, or one written by hand: the whole record of A with every permission.
@@ -532,6 +532,17 @@ Check ([bool]$x.ok -and $x.applied) "a package of 0.9.2 (the whole record is in 
 Check ($got -ceq $expect1) "a record with bypassPermissions and MCP servers: only the fields of the list are written, with the default permissions ($got)"
 $x = Undo-SynTransferImport ([string]$x.manifest)
 Check ([bool]$x.ok) "the check above is undone ($($x.message.key) $(@($x.errors) -join '; '))"
+# The conversation changed its folder: the record of 0.9.2 names the new one, the manifest the first one. It is
+# accepted, because a transcript of the package names that folder.
+$moved = 'C:\some where\else'
+$talk2 = $utf8.GetBytes($utf8.GetString($goodTalk) + (Line $id1 $moved '2026-11-01T10:06:00.000Z' 'in another folder') + "`n")
+$rb1 = $utf8.GetBytes($rec1Text.Replace('"cwd":"' + (Esc $cwd1) + '"', '"cwd":"' + (Esc $moved) + '"'))
+New-ManifestZip 'x-record.zip' { param($m) foreach ($f in $m.files) {
+    if ($f.entry -eq $dEntry) { $f.size = $rb1.Length; $f.sha256 = (Get-SynSha256Bytes $rb1) }
+    if ($f.entry -eq "projects/$id1.jsonl") { $f.size = $talk2.Length; $f.sha256 = (Get-SynSha256Bytes $talk2) }
+  } } ([ordered]@{ $dEntry = $rb1; "projects/$id1.jsonl" = $talk2 })
+$x = Invoke-SynTransferImport -Package 'x-record.zip'
+Check ([bool]$x.ok -and $x.targetCwd -eq $cwd1) "a package of 0.9.2 whose conversation changed its folder opens ($($x.message.key) $($x.message.vars.error))"
 # The forms of cwd and originCwd that a normal package of 0.9.1 and 0.9.2 has.
 $sm = [pscustomobject]@{ desktopSessionId = $ds1; mainCliSessionId = $id1; cliSessionIds = @($id1); cwd = 'C:\dev\app\.claude\worktrees\w1'; originCwd = 'C:\dev\app' }
 $forms = [ordered]@{
@@ -555,10 +566,11 @@ Check ($lf.ok -and $bad.Count -eq 18 -and @($lf.packages | Where-Object { $_.val
 
 # ---------- the Desktop record text edits ----------
 $j = '{ "sub":{"title":"in, {side}"}, "title" : "old \\" , "n":[1,{"title":2}],"last":true}'
-Check ((Set-SynJsonTop $j ([ordered]@{ title = '"new"' })) -ceq '{ "sub":{"title":"in, {side}"}, "title" :"new", "n":[1,{"title":2}],"last":true}') 'record text: only the outermost key changes, also when the same key is inside before it'
+Check ((Set-SynJsonTop $j ([ordered]@{ title = '"new"' })) -ceq '{ "sub":{"title":"in, {side}"}, "title" : "new" , "n":[1,{"title":2}],"last":true}') 'record text: only the outermost key changes, also when the same key is inside before it'
 Check ((Set-SynJsonTop $j ([ordered]@{ last = 'false'; add = '5' })) -ceq '{"add":5, "sub":{"title":"in, {side}"}, "title" : "old \\" , "n":[1,{"title":2}],"last":false}') 'record text: the last key, and a key that was missing'
 Check ((Set-SynJsonTop '{}' ([ordered]@{ a = '1' })) -ceq '{"a":1}') 'record text: an empty object'
-foreach ($badJson in '', '[1]', '{"a":1', '{"a":1}}', '{"a":1}{"b":2}') {
+Check ((Set-SynJsonTop '{"Count":1,"":2,"a":"x]}","b":{"c":["}",{"d":"\\\""}]}}' ([ordered]@{ b = '3'; e = '4' })) -ceq '{"e":4,"Count":1,"":2,"a":"x]}","b":3}') 'record text: brackets and quotes inside texts, keys with odd names'
+foreach ($badJson in '{"a":1,}', '{"a" 1}', '{"a":[1}', '', '[1]', '{"a":1', '{"a":1}}', '{"a":1}{"b":2}') {
   $threw = $false
   try { $null = Set-SynJsonTop $badJson ([ordered]@{ a = '2' }) } catch { $threw = $true }
   Check $threw "record text: not one JSON object, refused ('$badJson')"
@@ -566,7 +578,7 @@ foreach ($badJson in '', '[1]', '{"a":1', '{"a":1}}', '{"a":1}{"b":2}') {
 # Values with another type, or text that is no model name, do not go through.
 $odd = Get-SynRecordInfo ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","title":{"a":1},"model":"x --dangerously y","effort":["high"],"isArchived":"yes","createdAt":"soon","lastActivityAt":99999999999999999,"priorCliSessionIds":"' + $idPrior + '","titleSource":"a b"}')
 $odd = New-SynDesktopRecord $odd $ds1 $id1 @($id1) 'C:\x'
-Check ((ConvertTo-SynJson $odd -Compress) -ceq ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","priorCliSessionIds":[],"cwd":"C:\\x","originCwd":"C:\\x","isArchived":false,"permissionMode":"default","sessionPermissionUpdates":[],"bridgeSessionIds":[]}')) "record: a value with the wrong type is left out ($(ConvertTo-SynJson $odd -Compress))"
+Check ((ConvertTo-SynJson $odd -Compress) -ceq ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","priorCliSessionIds":[],"cwd":"C:\\x","originCwd":"C:\\x","isArchived":false,"recordKind":"ccd","earlierToolsUnknown":true,"permissionMode":"default","sessionPermissionUpdates":[],"bridgeSessionIds":[]}')) "record: a value with the wrong type is left out ($(ConvertTo-SynJson $odd -Compress))"
 # Every field with the right value inside a list, or as another type.
 $list1 = '{"sessionId":["' + $ds1 + '"],"cliSessionId":["' + $id1 + '"],"lastAssistantCliSessionId":["' + $id1 + '"],"cwd":["C:\\x"],"originCwd":["C:\\x"],"title":["t"],"titleSource":["auto"],"model":["claude-x"],"effort":["high"],"isArchived":[true],"createdAt":[1793527200000],"lastActivityAt":[1793527200000]}'
 $type2 = '{"title":5,"titleSource":true,"model":7,"effort":true,"isArchived":1,"createdAt":"1793527200000","lastActivityAt":true,"priorCliSessionIds":{"a":"' + $idPrior + '"}}'
@@ -575,11 +587,23 @@ $type3 = $type2.Replace('{"title":5', '{"Zz":1,"zz":2,"title":5')
 foreach ($bad3 in $list1, $type2, $type3) {
   $ri = Get-SynRecordInfo $bad3
   $rn = ConvertTo-SynJson (New-SynDesktopRecord $ri $ds1 $id1 @($id1, $idPrior) 'C:\x') -Compress
-  $rx1 = '^\{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","priorCliSessionIds":\[\],"cwd":"C:\\\\x","originCwd":"C:\\\\x","isArchived":false,"permissionMode":"default","sessionPermissionUpdates":\[\],"bridgeSessionIds":\[\]\}\z'
+  $rx1 = '^\{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","priorCliSessionIds":\[\],"cwd":"C:\\\\x","originCwd":"C:\\\\x","isArchived":false,"recordKind":"ccd","earlierToolsUnknown":true,"permissionMode":"default","sessionPermissionUpdates":\[\],"bridgeSessionIds":\[\]\}\z'
   Check (-not $ri.sessionId -and -not $ri.cwd -and $rn -cmatch $rx1) "record: a list or another type in the place of a value is left out ($rn)"
 }
 $ri = Get-SynRecordInfo $rec1Text
 Check ($ri.sessionId -ceq $ds1 -and $ri.title -ceq $title1 -and $ri.model -ceq 'claude-fable-5' -and @($ri.prior).Count -eq 1 -and $ri.lastActivityAt -eq 1793527500000) 'record: a normal record is read as before'
+# A record of 5 MB: many small values, long texts, deep lists. A loop over its parts would take a minute.
+$big5 = New-Object System.Text.StringBuilder
+[void]$big5.Append('{"sessionId":"' + $ds1 + '","snap":[')
+for ($i = 0; $i -lt 40000; $i++) { [void]$big5.Append('{"n":').Append($i).Append(',"t":"a \"quoted\" text, {with} [brackets] and more of it to be long","l":[[1,2],{"title":"x"}]},') }
+[void]$big5.Append('0],"cliSessionId":"' + $id1 + '","long":"').Append('y' * 1500000).Append('","title":"old","isArchived":false}')
+$big5 = $big5.ToString()
+$sw5 = [System.Diagnostics.Stopwatch]::StartNew()
+$bi = Get-SynRecordInfo $big5
+$bm = Merge-SynDesktopRecord $big5 (New-SynDesktopRecord (Get-SynRecordInfo $rec1Text) $ds1 $id1 @($id1) $cwd1)
+$sw5.Stop()
+Check ($big5.Length -gt 5000000 -and $bi.title -eq 'old' -and $bi.cliSessionId -eq $id1 -and (Get-SynRecordInfo $bm).title -eq $title1 -and $bm.Length -gt 5000000) "record of $([math]::Round($big5.Length / 1MB, 1)) MB: read and changed"
+Check ($sw5.Elapsed.TotalSeconds -lt 10) "record of 5 MB: $([math]::Round($sw5.Elapsed.TotalSeconds, 2)) s"
 # The record of this computer stays as it is, only the conversation part changes.
 $mine = '{"sessionId":"' + $ds1 + '","permissionMode":"bypassPermissions","cliSessionId":"' + $idPrior + '","cwd":"C:\\mine","title":"old","lastActivityAt":5,"spawnSeed":{"n":1}}'
 $inc = New-SynDesktopRecord (Get-SynRecordInfo $rec1Text) $ds1 $id1 @($id1, $idPrior) $cwd1

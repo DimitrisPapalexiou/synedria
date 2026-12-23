@@ -198,7 +198,9 @@ function makePage() {
     EL4['#xferOut-0'] = { innerHTML: '' };
     const asked = [];
     c4.api = (m, p) => { asked.push(p); return new Promise(() => { }); };
-    c4.xferShow(0, { ok: false, lost: true, error: 'x' });
+    c4.xferShow(0, { ok: false, lost: true, error: 'x' }, false);
+    check(EL4['#xferOut-0'].innerHTML.indexOf(c4.esc(c4.STR['transfer.lost'])) < 0 && asked.length === 0 && EL4['#xferOut-0'].innerHTML.length > 0, '4 ' + lang + ' no answer to a look at the plan: not "the work goes on"');
+    c4.xferShow(0, { ok: false, lost: true, error: 'x' }, true);
     check(EL4['#xferOut-0'].innerHTML.indexOf(c4.esc(c4.STR['transfer.lost'])) > 0 && asked.indexOf('/api/claude-running') === 0, '4 ' + lang + ' no answer: the work goes on, the page waits for the lists');
     const plan = c4.xferPlanHtml({ ok: true, pathMode: 'same', targetCwd: 'C:\\x', projectPath: 'C:\\p', desktop: { mode: 'record', sameAccount: true }, title: 't', add: 0, same: 4, replace: 0, conflict: 2, both: 1 });
     check(plan.indexOf(c4.STR['transfer.plan.both'].substring(3, 30)) > 0 && plan.indexOf('note warn') >= 0, '4 ' + lang + ' plan: "continued on both computers" is said before the import');

@@ -50,12 +50,13 @@ All are `POST` and need the header `X-Synedria: 1`, a local address and the righ
 - Every file that is replaced is first copied to `backups`.
 - Right before each conversation Synedria looks again: Claude must still be closed, a new file must still be missing here, and a file that is replaced must have the SHA-256 of the plan. If not, that conversation stays out and the page names it.
 - A file goes into the record as "replaced" only after its backup is complete (SHA-256).
+- The new file is first written next to its place as `~syn.tmp`, flushed to the disk and checked. Then it takes the place in one step (`File.Replace`, or a move for a new file). The backup is flushed before that. A file of this computer is never cut or half written.
 
 ### The record for Undo
 
 - One `*-transfer-import.json` for the whole import, written before the first file with `state: "open"`, and complete at the end with `state: "done"`. It is always written to a new file first and then exchanged (`File.Replace`).
 - While the import runs, `*-transfer-import.journal` gets the files of each conversation **before** they are put in place, one line per file. Only new lines are written. At the end the journal is deleted.
-- After a power cut Undo reads the journal. It looks at the SHA-256 of each file and leaves alone what the import never wrote.
+- After a power cut Undo reads the journal. It looks at the SHA-256 of each file and leaves alone what the import never wrote. A file that is neither the one from before nor the one of the import stays, and Undo names it as an error.
 - Undo first makes a complete copy of the backup next to the file, and only then moves the file of now to the backups. After an error the button stays, and the second try does only the rest.
 - Before the question the page asks the server how many conversations continued here since the import.
 
@@ -70,11 +71,12 @@ The record of Claude Desktop also holds permissions that were given, MCP servers
 | `title`, `titleSource`, `createdAt`, `lastActivityAt`, `isArchived`, `model`, `effort` | from the record, only with the right type and form |
 | `cwd`, `originCwd` | the project folder of the plan |
 | `permissionMode` | `default` |
+| `recordKind`, `earlierToolsUnknown` | `ccd`, `true`: the kind that Claude Desktop writes, and its own mark for an imported conversation |
 | `sessionPermissionUpdates`, `bridgeSessionIds` | empty |
 
 Every other field is left out, also a field that a later Claude Desktop adds. There is no option for "copy everything". This is also true between the owner's own computers.
 
-- A record that names another folder or another conversation than the manifest refuses the conversation.
+- A record that names another conversation than the manifest refuses the conversation. Another folder is accepted only when the package names it: in the manifest, or as a `cwd` in a transcript (a conversation that changed its folder, saved by 0.9.2). The value itself is never used.
 - When this computer already has a record of the conversation, it stays, with its own settings. Only the ids, the title and `lastActivityAt` come from the file. "The same" means: none of these differs.
 - Not known: whether every version of Claude Desktop opens a record with only these fields. It must be checked on a real PC.
 

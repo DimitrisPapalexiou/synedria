@@ -969,7 +969,7 @@ function xferRun(i, apply, btn, opts) {
       });
       return;
     }
-    xferShow(i, r);
+    xferShow(i, r, apply);
   });
 }
 
@@ -987,11 +987,12 @@ function xferAfterLost(tries) {
   });
 }
 
-function xferShow(i, r) {
+// apply: this was an import, not only a look at the plan.
+function xferShow(i, r, apply) {
   var out = $('#xferOut-' + i);
   if (!out) return;
   var h = xferPlanHtml(r);
-  if (r.lost) { h = note('amber', esc(t('transfer.lost'))); xferAfterLost(120); }
+  if (r.lost && apply) { h = note('amber', esc(t('transfer.lost'))); xferAfterLost(120); }
   else if (!r.ok && !r.message) h = errorBox(serverError(r));
   out.innerHTML = h;
   KEPT['#xferOut-' + i] = { html: h, at: Date.now() };
