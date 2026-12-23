@@ -682,6 +682,61 @@ function Resolve-SynDesktopTarget($manifest) {
   return $d
 }
 
+# SHA-256 of the first $count bytes of a zip entry ('' when the entry is shorter).
+function Get-SynEntryPrefixSha($entry, [int64]$count) {
+  $sha = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
+  $zs = $entry.Open()
+  $buf = New-Object byte[] 1048576
+  $left = $count
+  try {
+    while ($left -gt 0) {
+      $want = $buf.Length
+      if ($left -lt $want) { $want = [int]$left }
+      $n = $zs.Read($buf, 0, $want)
+      if ($n -le 0) { return '' }
+      [void]$sha.TransformBlock($buf, 0, $n, $null, 0)
+      $left -= $n
+    }
+    [void]$sha.TransformFinalBlock($buf, 0, 0)
+    return (ConvertTo-SynHex $sha.Hash)
+  } finally { $zs.Close(); $sha.Dispose() }
+}
+
+# SHA-256 of the first $count bytes of a file on this computer ('' when the file is shorter).
+function Get-SynFilePrefixSha([string]$path, [int64]$count) {
+  $sha = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
+  $fs = Open-SynSharedRead $path
+  $buf = New-Object byte[] 1048576
+  $left = $count
+  try {
+    while ($left -gt 0) {
+      $want = $buf.Length
+      if ($left -lt $want) { $want = [int]$left }
+      $n = $fs.Read($buf, 0, $want)
+      if ($n -le 0) { return '' }
+      [void]$sha.TransformBlock($buf, 0, $n, $null, 0)
+      $left -= $n
+    }
+    [void]$sha.TransformFinalBlock($buf, 0, 0)
+    return (ConvertTo-SynHex $sha.Hash)
+  } finally { $fs.Close(); $sha.Dispose() }
+}
+
+# True when the file on this computer is exactly the start of the incoming copy: the other computer only
+# added to it, so nothing of this computer is lost by the replace.
+function Test-SynLocalIsStart($pkg, $w, [string]$path) {
+  $len = (New-Object System.IO.FileInfo($path)).Length
+  if ($len -ge $w.size) { return $false }
+  if ($len -eq 0) { return $true }
+  $want = Get-SynSha256File $path
+  if ($w.bytes) {
+    $part = New-Object byte[] $len
+    [System.Array]::Copy([byte[]]$w.bytes, $part, $len)
+    return ((Get-SynSha256Bytes $part) -eq $want)
+  }
+  return ((Get-SynEntryPrefixSha $pkg.entries[$w.entry] $len) -eq $want)
+}
+
 # The plan of an import. Nothing is written. Returns @{ plan (for the page); work (for apply) }.
 function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
   $m = $pkg.manifest
@@ -692,7 +747,7 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
     title = [string]$s.title; fromComputer = [string]$m.source.computer; createdAt = [string]$m.createdAt
     cwd = $cwd; targetCwd = ''; pathMode = ''; candidates = @(); experimental = $false
     projectPath = ''; desktop = $null; archived = [bool](Get-SynProp $s 'archived' $false)
-    items = @(); add = 0; same = 0; replace = 0; conflict = 0; sidecar = 0; bridgeCleared = 0
+    items = @(); add = 0; same = 0; replace = 0; conflict = 0; both = 0; sidecar = 0; bridgeCleared = 0
     claudeRunning = (Test-SynMoveBlocked); needsConfirm = $false; message = $null
   }
   $out = @{ plan = $plan; work = @() }
@@ -758,19 +813,44 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
       $same = $false
       if ($fi.Length -eq $w.size) { $same = ((Get-SynSha256File $w.target) -eq $w.expectedSha) }
       if ($same) { $w.action = 'same' }
-      else {
-        $local = ConvertTo-SynUtc (Get-SynFileStamp $w.target $kind)
-        $incoming = ConvertTo-SynUtc $w.stamp
-        # Replace without a question only when the incoming copy is clearly newer.
-        if ($incoming -gt $local) { $w.action = 'replace' } else { $w.action = 'conflict' }
+      elseif ($kind -eq 'desktop') {
+        # Decided below, after the files of the conversation.
+        $w.action = 'pending'
+        $w.newer = ((ConvertTo-SynUtc $w.stamp) -gt (ConvertTo-SynUtc (Get-SynFileStamp $w.target $kind)))
+      } else {
+        # Replace without a question only when the copy here is the start of the incoming copy (the
+        # other computer only added to it). A conversation that went on on BOTH computers is a
+        # conflict, also when the incoming copy has the later time: Synedria asks first.
+        if (Test-SynLocalIsStart $pkg $w $w.target) { $w.action = 'replace' }
+        else {
+          $w.action = 'conflict'
+          # Not "both" when the incoming copy is only the start of the copy here (an older package).
+          $lenHere = (New-Object System.IO.FileInfo($w.target)).Length
+          $older = ($lenHere -gt $w.size) -and ((Get-SynFilePrefixSha $w.target $w.size) -eq $w.expectedSha)
+          if (-not $older) { $w.both = $true }
+        }
       }
     }
-    $plan[$w.action]++
-    if ($kind -eq 'sidecar') { $plan.sidecar++ }
-    if ($kind -ne 'sidecar' -or ($w.action -ne 'add' -and $w.action -ne 'same' -and $shown.Count -lt 60)) {
-      $shown.Add([ordered]@{ name = $w.name; kind = $kind; action = $w.action; target = $w.target; size = $w.size })
-    }
     $work.Add($w)
+  }
+  # The Desktop record follows the conversation: a conflict there is a conflict here; a conversation that
+  # only grew replaces its record too. Only when every file of the conversation is the same does the
+  # time of the record decide (a record that is newer here is never replaced without a question).
+  $anyConflict = @($work | Where-Object { $_.kind -ne 'desktop' -and $_.action -eq 'conflict' }).Count -gt 0
+  $anyNew = @($work | Where-Object { $_.kind -ne 'desktop' -and ($_.action -eq 'replace' -or $_.action -eq 'add') }).Count -gt 0
+  foreach ($w in $work) {
+    if ($w.action -ne 'pending') { continue }
+    if ($anyConflict) { $w.action = 'conflict' }
+    elseif ($anyNew -or $w.newer) { $w.action = 'replace' }
+    else { $w.action = 'conflict' }
+  }
+  foreach ($w in $work) {
+    $plan[$w.action]++
+    if ($w.kind -eq 'sidecar') { $plan.sidecar++ }
+    if ($w.both) { $plan.both++ }
+    if ($w.kind -ne 'sidecar' -or ($w.action -ne 'add' -and $w.action -ne 'same' -and $shown.Count -lt 60)) {
+      $shown.Add([ordered]@{ name = $w.name; kind = $w.kind; action = $w.action; target = $w.target; size = $w.size })
+    }
   }
   $plan.items = $shown.ToArray()
   $plan.needsConfirm = ($plan.conflict -gt 0)

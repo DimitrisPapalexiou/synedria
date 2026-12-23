@@ -957,6 +957,8 @@ function xferPlanHtml(r) {
     [t('transfer.plan.desktop'), deskTxt + (d.dir ? '<br><code>' + esc(d.dir) + '</code>' : '')]
   ]);
   h += '<p class="small-t" style="margin:10px 0 0">' + esc(t('transfer.plan.counts', { add: r.add, same: r.same, replace: r.replace })) + '</p>';
+  // Continued on both computers: each one has messages that the other does not have.
+  if (r.both) h += note('warn', th('transfer.plan.both', { n: r.both }));
   if (r.conflict) h += note('amber', esc(t('transfer.plan.conflict', { n: r.conflict })));
   if (r.add + r.replace + r.conflict === 0) h += note('', esc(t('transfer.plan.nothing')));
   if (r.pathMode === 'changed') h += note('amber', th('transfer.experimental', { target: r.targetCwd, source: r.cwd }));

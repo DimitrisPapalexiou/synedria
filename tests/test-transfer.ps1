@@ -265,7 +265,7 @@ Check (@($imo2.items | Where-Object { $_.kind -eq 'desktop' -and $_.backup -and 
 $newB = [System.IO.File]::ReadAllText($tB)
 $recNewB = [System.IO.File]::ReadAllText($recB)
 $p3 = Invoke-SynTransferImport -Package $e1.package
-Check ($p3.ok -and $p3.conflict -eq 2 -and $p3.needsConfirm -and $p3.replace -eq 0) "plan: the copy on this computer is newer (conflict=$($p3.conflict))"
+Check ($p3.ok -and $p3.conflict -eq 2 -and $p3.needsConfirm -and $p3.replace -eq 0 -and $p3.both -eq 0) "plan: the copy on this computer is newer, not 'continued on both' (conflict=$($p3.conflict) both=$($p3.both))"
 $a3 = Invoke-SynTransferImport -Package $e1.package -Apply
 Check ((-not $a3.ok) -and -not $a3.applied -and $a3.message.key -eq 'transfer.err.localNewer' -and $a3.needsConfirm) 'take: stops and asks when the local copy is newer'
 Check ([System.IO.File]::ReadAllText($tB) -eq $newB -and [System.IO.File]::ReadAllText($recB) -eq $recNewB) 'take: nothing changed after the stop'
@@ -295,10 +295,35 @@ Write-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $evil)) ([ordered]@{ a
 $u4 = Undo-SynTransferImport $evil
 Check ((-not $u4.ok) -and (Test-Path -LiteralPath $victim)) 'undo: a path outside the Claude folders is not touched'
 
+# ---------- continued on both computers ----------
+# B continued (above, its copy is back after the undo). A continues too, LATER than B, and sends again.
+# The incoming copy has the later time, but the copy of B is not its start: a conflict that asks first,
+# never a replace without a question. The Desktop record follows the conversation.
+Use-Pc 'A'
+[System.IO.File]::AppendAllText($t1, ((Line $id1 $cwd1 '2026-11-07T09:00:00.000Z' 'A again, later than B') + "`n"), $utf8)
+$rec1Both = $rec1New.Replace('"lastActivityAt":1793880000000', '"lastActivityAt":1794000000000')
+[System.IO.File]::WriteAllText((Join-Path $deskA "$ds1.json"), $rec1Both, $utf8)
+Start-Sleep -Milliseconds 1100
+$e4 = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
+Check ([bool]$e4.ok) 'send: A continued too, a new package'
+Use-Pc 'B'
+$tBBefore = [System.IO.File]::ReadAllText($tB)
+$recBBefore = [System.IO.File]::ReadAllText($recB)
+$p4 = Invoke-SynTransferImport -Package $e4.package
+Check ($p4.ok -and $p4.conflict -eq 2 -and $p4.replace -eq 0 -and $p4.both -eq 1 -and $p4.needsConfirm) "plan: continued on both computers is a conflict, also for the record (conflict=$($p4.conflict) replace=$($p4.replace) both=$($p4.both))"
+$a4 = Invoke-SynTransferImport -Package $e4.package -Apply
+Check ((-not $a4.ok) -and -not $a4.applied -and $a4.message.key -eq 'transfer.err.localNewer' -and $a4.needsConfirm) 'take: continued on both computers, stops and asks'
+Check ([System.IO.File]::ReadAllText($tB) -eq $tBBefore -and [System.IO.File]::ReadAllText($recB) -eq $recBBefore) 'take: nothing changed after the stop'
+
 # ---------- project in another folder on the receiving computer (experimental) ----------
 Use-Pc 'A'
+# The package name has the project, the first 8 characters of the id and the time to the second; the fake
+# ids all start with "aaaaaaaa". A new second before each export keeps the names apart.
+Start-Sleep -Milliseconds 1100
 $eG = Export-SynSession -Project (Get-ClaudeFolderName $cwdGone) -Id $idGone
+Start-Sleep -Milliseconds 1100
 $eN = Export-SynSession -Project (Get-ClaudeFolderName $cwdNowhere) -Id $idNowhere
+Start-Sleep -Milliseconds 1100
 $eT = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $idTerm
 Check ([bool]$eG.ok -and [bool]$eN.ok -and [bool]$eT.ok) 'send: three more conversations'
 Check (@($eT.warnings) -contains 'transfer.warn.noDesktop' -and -not $eT.hasDesktop -and @(Zip-Names $eT.path | Where-Object { $_ -like 'desktop/*' }).Count -eq 0) 'send: a terminal-only conversation has no Desktop record, with a warning'
@@ -440,7 +465,7 @@ Assert-Clean 'hostile packages: nothing written to the Claude folders, no tempor
 Check (-not (Test-Path (Join-Path $Work 'evil.txt')) -and -not (Test-Path (Join-Path $xfer '..\evil.txt')) -and -not (Test-Path (Join-Path $env:SYNEDRIA_HOME 'evil.txt'))) 'hostile packages: no file escaped'
 $lf = Get-SynTransferList
 $bad = @($lf.packages | Where-Object { -not $_.valid })
-Check ($lf.ok -and $bad.Count -eq 18 -and @($lf.packages | Where-Object { $_.valid }).Count -eq 6) "list: bad files are shown as not ready, good ones still listed (bad=$($bad.Count))"
+Check ($lf.ok -and $bad.Count -eq 18 -and @($lf.packages | Where-Object { $_.valid }).Count -eq 7) "list: bad files are shown as not ready, good ones still listed (bad=$($bad.Count))"
 
 # ---------- the Desktop record text edits ----------
 $c = Convert-SynDesktopRecord '{"a":1,"bridgeSessionIds":[],"cwd":"C:\\x"}' @('C:\x') ''
