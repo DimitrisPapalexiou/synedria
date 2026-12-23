@@ -7,7 +7,7 @@ CODES=['en','el','es','pt-BR','fr','de','it','nl','ru','ja','zh-Hans','ko','tr',
 FLAGS={'en':'us','el':'gr','es':'es','pt-BR':'br','fr':'fr','de':'de','it':'it','nl':'nl','ru':'ru','ja':'jp','zh-Hans':'cn','ko':'kr','tr':'tr','pl':'pl','id':'id'}
 names={c:json.load(open(f'{SITE}/i18n/{c}.json',encoding='utf-8'))['meta.language'] for c in CODES}
 BASE='https://synedria.dev/'
-VERSION='0.9.1'
+VERSION='0.9.2'
 REPO='https://github.com/DimitrisPapalexiou/synedria'
 OGLOC={'en':'en_US','el':'el_GR','es':'es_ES','pt-BR':'pt_BR','fr':'fr_FR','de':'de_DE','it':'it_IT','nl':'nl_NL','ru':'ru_RU','ja':'ja_JP','zh-Hans':'zh_CN','ko':'ko_KR','tr':'tr_TR','pl':'pl_PL','id':'id_ID'}
 def folder(c): return '' if c=='en' else c.lower()+'/'   # /, /el/, /pt-br/, /zh-hans/ ...

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Synedria: 把 Claude Code 对话移到另一台 PC 或 Mac</title>
-<meta name="description" content="你的 Claude Code 对话被困在一台 PC 上了吗？Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。免费开源 (MIT)，适用于 Windows。">
+<meta name="description" content="在另一台计算机上继续你的 Claude Code 对话。Synedria 把对话连同完整历史记录从一台 PC 取出，放到另一台 PC 上。免费开源 (MIT)，适用于 Windows。">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1a3c">
 <link rel="canonical" href="https://synedria.dev/zh-hans/">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Synedria">
 <meta property="og:url" content="https://synedria.dev/zh-hans/">
 <meta property="og:title" content="Synedria: 把 Claude Code 对话移到另一台 PC 或 Mac">
-<meta property="og:description" content="你的 Claude Code 对话被困在一台 PC 上了吗？Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。免费开源 (MIT)，适用于 Windows。">
+<meta property="og:description" content="在另一台计算机上继续你的 Claude Code 对话。Synedria 把对话连同完整历史记录从一台 PC 取出，放到另一台 PC 上。免费开源 (MIT)，适用于 Windows。">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://synedria.dev/og/zh-hans.png">
 <meta property="og:image:width" content="1200">
@@ -35,7 +35,7 @@
 <link rel="alternate" hreflang="pl" href="https://synedria.dev/pl/">
 <link rel="alternate" hreflang="id" href="https://synedria.dev/id/">
 <link rel="alternate" hreflang="x-default" href="https://synedria.dev/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/zh-hans/", "description": "你的 Claude Code 对话被困在一台 PC 上了吗？Synedria 会把对话连同完整历史记录移到另一台 PC，或移到一直开机的 Mac。免费开源 (MIT)，适用于 Windows。", "inLanguage": "zh-Hans", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.1", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/zh-hans.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/zh-hans/", "description": "在另一台计算机上继续你的 Claude Code 对话。Synedria 把对话连同完整历史记录从一台 PC 取出，放到另一台 PC 上。免费开源 (MIT)，适用于 Windows。", "inLanguage": "zh-Hans", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.2", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/zh-hans.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
 /* Plan: one dark theme. Blue and green come from the logo. Wordmark and numbers use the system monospace stack, text uses the system sans stack.
@@ -85,6 +85,10 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .rt-tok.mrun { display: none; left: 1.1rem; top: auto; bottom: -.42rem; width: 1.35rem; height: 1.1rem; margin: 0; }
 .top.fit3 .rt-tok.mrun { display: block; }
 .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
+.top.fit4 .hbtn.pri .ic { display: none; }
+/* last step on a very narrow phone: the download button keeps only its icon (the text stays for screen readers) */
+.top.fit5 .hbtn.pri .ic { display: inline-block; }
+.top.fit5 .hbtn.pri > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .nav a { display: flex; flex-direction: column; align-items: center; gap: .12rem; padding: .1rem .38rem .2rem; color: var(--mute); text-decoration: none; font-size: .82rem; line-height: 1.3; border-radius: 8px; transition: color .15s; }
 .nav a.rt-pc { padding-left: 0; padding-right: 0; }
 .nav b { position: relative; z-index: 1; display: grid; place-items: center; height: 1.6rem; }
@@ -353,11 +357,11 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .copy:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 .how { margin-top: 2.4rem; }
 .how-t { font-size: 1.2rem; font-weight: 600; margin: 0 0 .4rem; }
-.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .steps li { display: flex; gap: 1rem; align-items: flex-start; background: rgba(7, 10, 14, .55); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
 .steps li.wide { grid-column: 1 / -1; }
 .steps .n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; font: 500 1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
-.steps .st { min-width: 0; flex: 1; }
+.steps .st { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .steps p { margin: .15rem 0 0; color: var(--text); max-width: none; }
 .steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
@@ -552,7 +556,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 /* footer:end */
 
 @media (max-width: 960px) {
-  .steps { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
   .nav { display: none; }
   .rt-tok.mrun { display: block; }
   .split { display: block; }
@@ -564,15 +568,17 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body { font-size: 17px; }
   .checks { grid-template-columns: 1fr; }
-  .hbtn.pri { padding: 0 .8rem; }
-  .brand { font-size: 1.25rem; }
-  .brand svg { width: 2.2rem; height: 2.2rem; }
+  .top .wrap { gap: .4rem; }
+  .top .hbtn { padding: 0 .6rem; }
+  .top .hbtn.pri { padding: 0 .65rem; }
+  .brand { font-size: 1.15rem; gap: .55rem; }
+  .brand svg { width: 2rem; height: 2rem; }
   .lang summary .lname { display: none; }
   .lang-list { position: fixed; left: .75rem; right: .75rem; top: 4.1rem; width: auto; }
   .hero .wrap { padding-top: 2.6rem; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
-@media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
+@media (max-width: 360px) { .wrap { padding: 0 16px; } }
 @media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before, .rt-tok, .rt-line::after, .nav b:empty::before { transition: none; } .nav b:empty::before { animation: none !important; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 </head>
@@ -674,7 +680,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
         <path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
-      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.1</span></span>
+      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.2</span></span>
     </a>
     <!-- the route: a conversation leaves the PC, stops at every part of the page and goes into the Mac mini (script: "route") -->
     <nav class="nav" id="nav" aria-label="主菜单">
@@ -723,9 +729,9 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <p class="lead"><b>适合高级用户</b><span>如果愿意，你可以把所有对话放到一台始终开机的计算机上。这样你可以在任何地方工作，也可以用手机，通过 Claude 的 Remote Control 进行。</span></p>
     <div class="cta">
       <div class="dlw">
-        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
           <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-          <span><span>下载 Windows 版</span><small>免费 · MIT · 版本 0.9.1 preview</small></span>
+          <span><span>下载 Windows 版</span><small>免费 · MIT · 版本 0.9.2 preview</small></span>
         </a>
         <p class="only">此应用只能在 Windows 上运行。</p>
       </div>
@@ -873,7 +879,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-home" x="190" y="0" width="100" height="84"/><use href="#s-local" x="210" y="15" width="60" height="34"/></svg>
       <h3>两台 Windows PC</h3>
       <p>把一个对话连同全部消息，从一台 PC 发送到另一台 PC。</p>
-      <p class="need">需要一个两台 PC 都能看到的文件夹，例如放在云端。不需要 Mac，也不需要 SSH 密钥。</p>
+      <p class="need">你需要：两台 PC 上都装有 Synedria、一个共享文件夹（例如在云端），以及两台 PC 上都有该项目。不需要 Mac，也不需要 SSH 密钥。</p>
       <p class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>已在 2 台 PC 上测试</span></p></li>
     <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-mini" x="186" y="4" width="110" height="76"/><circle cx="277" cy="47" r="3" fill="#41d98b"/></svg>
       <h3>一台 PC 和一台一直开机的 Mac</h3>
@@ -894,7 +900,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>安全</span></div>
   <h2 id="h-safe">先测试。对话永远不会被删除。</h2>
   <p class="t">先做测试导入，你来阅读报告。每个文件都用 SHA-256 检查。每次更改之前都会保存备份。对话永远不会被删除。原始对话文件会保留在你的 PC 上。</p>
-  <p>只存在于你的 PC 上的工作，会先发送到 GitHub 的 <code>transfer/...</code> 分支，从不发送到 <code>main</code>。</p>
+  <p>除非你在“服务器”选项卡中勾选一个复选框，否则不会向 GitHub 发送任何内容。勾选后，只存在于你的 PC 上的工作会发送到 <code>transfer/...</code> 分支，从不发送到 <code>main</code>。提交中含有 <code>.env</code> 文件的分支从不发送。</p>
   <div class="art sq">
     <!-- safe-fig:start -->
     <ul class="checks">
@@ -911,7 +917,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <div class="term-body" id="term" aria-hidden="true" lang="en">
         <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
-        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl"><span class="p">&gt;</span> list work that is only on this PC, GitHub upload ... <span class="ok">off</span></div>
         <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
         <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
@@ -1032,9 +1038,9 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <p>第一次使用时，Windows 会显示警告，因为没有付费的签名证书。共四步，只需一次。</p>
   <p>该应用在 Windows 上运行。Mac 可作为接收你的对话的服务器。目前还没有 Mac 版应用。这是 1.0 版本的主要目标。</p>
   <div class="cta">
-    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
       <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-      <span><span>下载 Windows 版</span><small>版本 0.9.1 preview · ZIP + SHA-256</small></span>
+      <span><span>下载 Windows 版</span><small>版本 0.9.2 preview · ZIP + SHA-256</small></span>
     </a>
   </div>
   <p style="margin:1.2rem 0 .4rem">使用 git 时，你会获得 main 的每一项新更改，Synedria 会自动更新。</p>
@@ -1042,7 +1048,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <div class="how" id="how">
     <h3 class="how-t">我该如何安装 (4 步)</h3>
     <ol class="steps">
-      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p>下载 <code>synedria-0.9.1.zip</code> 和 <a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a>。在 PowerShell 中运行 <code>Get-FileHash</code> (见下方)。结果必须与 <code>SHA256SUMS.txt</code> 中 ZIP 那一行相同。</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.1.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="复制命令"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button></div></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p>下载 <code>synedria-0.9.2.zip</code> 和 <a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a>。在 PowerShell 中运行 <code>Get-FileHash</code> (见下方)。结果必须与 <code>SHA256SUMS.txt</code> 中 ZIP 那一行相同。</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.2.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="复制命令"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button></div></div></li>
       <li><span class="n" aria-hidden="true">2</span><div class="st"><p>右键单击 ZIP > <strong>Properties</strong>。在 <strong>General</strong> 标签页上选中 <strong>Unblock</strong>，然后单击 <strong>OK</strong>。</p></div></li>
       <li><span class="n" aria-hidden="true">3</span><div class="st"><p>右键单击 ZIP > <strong>Extract All...</strong>，选择 <code>C:\dev</code>。双击 <code>C:\dev\synedria\Synedria.cmd</code>。</p></div></li>
       <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p>如果 Windows 显示“Windows protected your PC”，请单击 <strong>More info</strong> > <strong>Run anyway</strong>。</p><p>会打开一个黑色窗口。使用 Synedria 期间请保持该窗口打开。Synedria 从 <code>C:\dev</code> 读取你的项目 (设置项 <code>codeRoot</code>)。</p></div></li>
@@ -1062,7 +1068,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <nav class="fcol" aria-label="项目">
         <h3>项目</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">下载</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">下载</a></li>
           <li><a href="../presentation/">幻灯片</a></li>
           <li><a href="../roadmap/">路线图</a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">更改日志</a></li>
@@ -1095,7 +1101,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.1</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.2</span></p>
         <p>独立的程序，不是 Anthropic 制作的，与 Anthropic 没有关联。</p>
         <!-- mt:start -->
         <p class="fmt"><span>本页面是机器翻译。</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87+%28zh-Hans%29%3A+">改进翻译</a></p>
@@ -1219,8 +1225,8 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     return topWrap.lastElementChild.getBoundingClientRect().right > topWrap.getBoundingClientRect().right - parseFloat(getComputedStyle(topWrap).paddingRight) + 1;
   }
   function fitTop() {
-    topEl.classList.remove("fit1", "fit2", "fit3");
-    for (var f = 1; f <= 3 && topTight(); f++) topEl.classList.add("fit" + f);
+    topEl.classList.remove("fit1", "fit2", "fit3", "fit4", "fit5");
+    for (var f = 1; f <= 5 && topTight(); f++) topEl.classList.add("fit" + f);
   }
   fitTop();
   var fitTimer = 0;

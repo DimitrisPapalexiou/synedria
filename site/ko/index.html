@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Synedria: Claude Code 대화를 다른 PC나 Mac으로 옮기세요</title>
-<meta name="description" content="Claude Code 대화가 PC 한 대에 묶여 있나요? Synedria는 대화를 전체 기록과 함께 다른 PC나 계속 켜 두는 Mac으로 옮깁니다. Windows용 무료 오픈 소스(MIT)입니다.">
+<meta name="description" content="다른 컴퓨터에서 Claude Code 대화를 이어 가세요. Synedria는 한 PC의 대화를 전체 기록과 함께 가져와 다른 PC에 넣습니다. Windows용 무료 오픈 소스(MIT)입니다.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1a3c">
 <link rel="canonical" href="https://synedria.dev/ko/">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Synedria">
 <meta property="og:url" content="https://synedria.dev/ko/">
 <meta property="og:title" content="Synedria: Claude Code 대화를 다른 PC나 Mac으로 옮기세요">
-<meta property="og:description" content="Claude Code 대화가 PC 한 대에 묶여 있나요? Synedria는 대화를 전체 기록과 함께 다른 PC나 계속 켜 두는 Mac으로 옮깁니다. Windows용 무료 오픈 소스(MIT)입니다.">
+<meta property="og:description" content="다른 컴퓨터에서 Claude Code 대화를 이어 가세요. Synedria는 한 PC의 대화를 전체 기록과 함께 가져와 다른 PC에 넣습니다. Windows용 무료 오픈 소스(MIT)입니다.">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="https://synedria.dev/og/ko.png">
 <meta property="og:image:width" content="1200">
@@ -35,7 +35,7 @@
 <link rel="alternate" hreflang="pl" href="https://synedria.dev/pl/">
 <link rel="alternate" hreflang="id" href="https://synedria.dev/id/">
 <link rel="alternate" hreflang="x-default" href="https://synedria.dev/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/ko/", "description": "Claude Code 대화가 PC 한 대에 묶여 있나요? Synedria는 대화를 전체 기록과 함께 다른 PC나 계속 켜 두는 Mac으로 옮깁니다. Windows용 무료 오픈 소스(MIT)입니다.", "inLanguage": "ko", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.1", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/ko.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/ko/", "description": "다른 컴퓨터에서 Claude Code 대화를 이어 가세요. Synedria는 한 PC의 대화를 전체 기록과 함께 가져와 다른 PC에 넣습니다. Windows용 무료 오픈 소스(MIT)입니다.", "inLanguage": "ko", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.2", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/ko.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
 /* Plan: one dark theme. Blue and green come from the logo. Wordmark and numbers use the system monospace stack, text uses the system sans stack.
@@ -85,6 +85,10 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .rt-tok.mrun { display: none; left: 1.1rem; top: auto; bottom: -.42rem; width: 1.35rem; height: 1.1rem; margin: 0; }
 .top.fit3 .rt-tok.mrun { display: block; }
 .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
+.top.fit4 .hbtn.pri .ic { display: none; }
+/* last step on a very narrow phone: the download button keeps only its icon (the text stays for screen readers) */
+.top.fit5 .hbtn.pri .ic { display: inline-block; }
+.top.fit5 .hbtn.pri > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .nav a { display: flex; flex-direction: column; align-items: center; gap: .12rem; padding: .1rem .38rem .2rem; color: var(--mute); text-decoration: none; font-size: .82rem; line-height: 1.3; border-radius: 8px; transition: color .15s; }
 .nav a.rt-pc { padding-left: 0; padding-right: 0; }
 .nav b { position: relative; z-index: 1; display: grid; place-items: center; height: 1.6rem; }
@@ -353,11 +357,11 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .copy:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 .how { margin-top: 2.4rem; }
 .how-t { font-size: 1.2rem; font-weight: 600; margin: 0 0 .4rem; }
-.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .steps li { display: flex; gap: 1rem; align-items: flex-start; background: rgba(7, 10, 14, .55); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
 .steps li.wide { grid-column: 1 / -1; }
 .steps .n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; font: 500 1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
-.steps .st { min-width: 0; flex: 1; }
+.steps .st { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .steps p { margin: .15rem 0 0; color: var(--text); max-width: none; }
 .steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
@@ -552,7 +556,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 /* footer:end */
 
 @media (max-width: 960px) {
-  .steps { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
   .nav { display: none; }
   .rt-tok.mrun { display: block; }
   .split { display: block; }
@@ -564,15 +568,17 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body { font-size: 17px; }
   .checks { grid-template-columns: 1fr; }
-  .hbtn.pri { padding: 0 .8rem; }
-  .brand { font-size: 1.25rem; }
-  .brand svg { width: 2.2rem; height: 2.2rem; }
+  .top .wrap { gap: .4rem; }
+  .top .hbtn { padding: 0 .6rem; }
+  .top .hbtn.pri { padding: 0 .65rem; }
+  .brand { font-size: 1.15rem; gap: .55rem; }
+  .brand svg { width: 2rem; height: 2rem; }
   .lang summary .lname { display: none; }
   .lang-list { position: fixed; left: .75rem; right: .75rem; top: 4.1rem; width: auto; }
   .hero .wrap { padding-top: 2.6rem; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
-@media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
+@media (max-width: 360px) { .wrap { padding: 0 16px; } }
 @media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before, .rt-tok, .rt-line::after, .nav b:empty::before { transition: none; } .nav b:empty::before { animation: none !important; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 </head>
@@ -674,7 +680,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
         <path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
-      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.1</span></span>
+      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.2</span></span>
     </a>
     <!-- the route: a conversation leaves the PC, stops at every part of the page and goes into the Mac mini (script: "route") -->
     <nav class="nav" id="nav" aria-label="주 메뉴">
@@ -723,9 +729,9 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <p class="lead"><b>고급 사용자용</b><span>원하면 모든 대화를 항상 켜 두는 컴퓨터 한 대에 모읍니다. 그러면 어디에서든, 휴대폰에서도 Claude의 Remote Control로 작업합니다.</span></p>
     <div class="cta">
       <div class="dlw">
-        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
           <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-          <span><span>Windows용 다운로드</span><small>무료 · MIT · 버전 0.9.1 preview</small></span>
+          <span><span>Windows용 다운로드</span><small>무료 · MIT · 버전 0.9.2 preview</small></span>
         </a>
         <p class="only">이 앱은 Windows에서만 실행됩니다.</p>
       </div>
@@ -873,7 +879,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-home" x="190" y="0" width="100" height="84"/><use href="#s-local" x="210" y="15" width="60" height="34"/></svg>
       <h3>Windows PC 두 대</h3>
       <p>대화를 모든 메시지와 함께 한 PC에서 다른 PC로 보냅니다.</p>
-      <p class="need">두 PC가 모두 볼 수 있는 폴더가 필요합니다. 예를 들어 클라우드에 둡니다. Mac도 SSH 키도 필요 없습니다.</p>
+      <p class="need">필요한 것: 두 PC의 Synedria, 공유 폴더(예: 클라우드), 두 PC에 있는 프로젝트. Mac도 SSH 키도 필요 없습니다.</p>
       <p class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>PC 2대에서 테스트함</span></p></li>
     <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-mini" x="186" y="4" width="110" height="76"/><circle cx="277" cy="47" r="3" fill="#41d98b"/></svg>
       <h3>PC 한 대와 계속 켜 두는 Mac 한 대</h3>
@@ -894,7 +900,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>안전</span></div>
   <h2 id="h-safe">먼저 테스트합니다. 대화는 절대 삭제되지 않습니다.</h2>
   <p class="t">먼저 테스트 가져오기를 하고 보고서를 확인합니다. 모든 파일을 SHA-256으로 검사합니다. 변경하기 전에 항상 백업을 저장합니다. 대화는 절대 삭제되지 않습니다. 원본 대화 파일은 PC에 그대로 남습니다.</p>
-  <p>PC에만 있는 작업은 먼저 GitHub의 <code>transfer/...</code> 브랜치로 올라가며, <code>main</code>에는 올라가지 않습니다.</p>
+  <p>서버 탭에서 확인란을 선택하지 않으면 GitHub로는 아무것도 올라가지 않습니다. 선택하면 PC에만 있는 작업이 <code>transfer/...</code> 브랜치로 올라가며, <code>main</code>에는 올라가지 않습니다. 커밋에 <code>.env</code> 파일이 있는 브랜치는 올라가지 않습니다.</p>
   <div class="art sq">
     <!-- safe-fig:start -->
     <ul class="checks">
@@ -911,7 +917,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <div class="term-body" id="term" aria-hidden="true" lang="en">
         <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
-        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl"><span class="p">&gt;</span> list work that is only on this PC, GitHub upload ... <span class="ok">off</span></div>
         <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
         <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
@@ -1032,9 +1038,9 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <p>처음에는 Windows가 경고를 표시합니다. 유료 서명 인증서가 없기 때문입니다. 네 단계, 한 번만 하면 됩니다.</p>
   <p>앱은 Windows에서 실행됩니다. Mac은 대화를 받는 서버로 작동합니다. Mac 앱은 아직 없습니다. 1.0 버전의 주요 목표입니다.</p>
   <div class="cta">
-    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
       <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-      <span><span>Windows용 다운로드</span><small>버전 0.9.1 preview · ZIP + SHA-256</small></span>
+      <span><span>Windows용 다운로드</span><small>버전 0.9.2 preview · ZIP + SHA-256</small></span>
     </a>
   </div>
   <p style="margin:1.2rem 0 .4rem">git을 사용하면 main의 새 변경 사항을 모두 받고 Synedria가 스스로 업데이트됩니다.</p>
@@ -1042,7 +1048,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <div class="how" id="how">
     <h3 class="how-t">설치는 어떻게 하나요(4단계)</h3>
     <ol class="steps">
-      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p><code>synedria-0.9.1.zip</code>과 <a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a>를 다운로드합니다. PowerShell에서 <code>Get-FileHash</code>를 실행합니다(아래). 결과가 <code>SHA256SUMS.txt</code>의 ZIP 줄과 같아야 합니다.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.1.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="명령 복사"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>복사</span></button></div></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p><code>synedria-0.9.2.zip</code>과 <a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a>를 다운로드합니다. PowerShell에서 <code>Get-FileHash</code>를 실행합니다(아래). 결과가 <code>SHA256SUMS.txt</code>의 ZIP 줄과 같아야 합니다.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.2.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="명령 복사"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>복사</span></button></div></div></li>
       <li><span class="n" aria-hidden="true">2</span><div class="st"><p>ZIP을 마우스 오른쪽 단추로 클릭 > <strong>Properties</strong>. <strong>General</strong> 탭에서 <strong>Unblock</strong>을 선택하고 <strong>OK</strong>를 클릭합니다.</p></div></li>
       <li><span class="n" aria-hidden="true">3</span><div class="st"><p>ZIP을 마우스 오른쪽 단추로 클릭 > <strong>Extract All...</strong>을 선택하고 <code>C:\dev</code>를 고릅니다. <code>C:\dev\synedria\Synedria.cmd</code>를 두 번 클릭합니다.</p></div></li>
       <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p>Windows가 "Windows protected your PC"를 표시하면 <strong>More info</strong> > <strong>Run anyway</strong>를 클릭합니다.</p><p>검은색 창이 열립니다. Synedria를 사용하는 동안 창을 열어 두세요. Synedria는 <code>C:\dev</code>에서 프로젝트를 읽습니다(설정 <code>codeRoot</code>).</p></div></li>
@@ -1062,7 +1068,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <nav class="fcol" aria-label="프로젝트">
         <h3>프로젝트</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">다운로드</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">다운로드</a></li>
           <li><a href="../presentation/">슬라이드</a></li>
           <li><a href="../roadmap/">로드맵</a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">변경 로그</a></li>
@@ -1095,7 +1101,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.1</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.2</span></p>
         <p>독립 프로그램이며 Anthropic이 만든 것이 아니고 Anthropic과 관련이 없습니다.</p>
         <!-- mt:start -->
         <p class="fmt"><span>이 페이지는 기계 번역입니다.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+%ED%95%9C%EA%B5%AD%EC%96%B4+%28ko%29%3A+">번역 개선하기</a></p>
@@ -1219,8 +1225,8 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     return topWrap.lastElementChild.getBoundingClientRect().right > topWrap.getBoundingClientRect().right - parseFloat(getComputedStyle(topWrap).paddingRight) + 1;
   }
   function fitTop() {
-    topEl.classList.remove("fit1", "fit2", "fit3");
-    for (var f = 1; f <= 3 && topTight(); f++) topEl.classList.add("fit" + f);
+    topEl.classList.remove("fit1", "fit2", "fit3", "fit4", "fit5");
+    for (var f = 1; f <= 5 && topTight(); f++) topEl.classList.add("fit" + f);
   }
   fitTop();
   var fitTimer = 0;

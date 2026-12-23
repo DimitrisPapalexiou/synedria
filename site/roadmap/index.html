@@ -275,7 +275,6 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <li class="main"><span class="bd main" data-t="a.main"></span><p data-h="a.1"></p></li>
     <li><p data-h="a.2"></p></li>
     <li><p data-h="a.3"></p></li>
-    <li><p data-h="a.4"></p></li>
     <li><p data-h="a.6"></p></li>
     <li><p data-h="a.7"></p></li>
     <li><p data-h="a.8"></p></li>
@@ -299,7 +298,22 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <ol class="tl">
     <li class="rel">
       <div class="card">
-        <span class="bd rel" data-t="m.badge"></span>
+        <span class="bd rel" data-t="w.badge"></span>
+        <h3 data-t="w.h"></h3>
+        <p class="when"><time datetime="2026-12" data-t="w.date"></time></p>
+        <p class="t" data-t="w.when"></p>
+        <ul>
+          <li data-h="w.1"></li>
+          <li data-h="w.2"></li>
+          <li data-h="w.3"></li>
+          <li data-h="w.4"></li>
+          <li data-h="w.5"></li>
+          <li data-h="w.6"></li>
+        </ul>
+      </div>
+    </li>
+    <li class="rel">
+      <div class="card">
         <h3 data-t="m.h"></h3>
         <p class="when"><time datetime="2026-12-22" data-t="m.date"></time></p>
         <p class="t" data-t="m.when"></p>
@@ -358,7 +372,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <nav class="fcol" data-a="aria-label:f.project">
         <h3 data-t="f.project"></h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip" data-t="nav.download"></a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip" data-t="nav.download"></a></li>
           <li><a href="../presentation/" data-t="f.slides"></a></li>
           <li><a href="./" data-t="f.roadmap"></a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md" data-t="f.changelog"></a></li>
@@ -391,7 +405,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.1</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.2</span></p>
         <p data-t="footer.indep"></p>
         <p class="fpriv"><span data-t="footer.privacy"></span></p>
       </div>
@@ -447,7 +461,6 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "a.1": "A Mac version of the Synedria window, so a person with a MacBook can use it. Today the window runs only on Windows.",
       "a.2": "Move conversations from Mac to Mac, for example from a MacBook to a Mac mini server. Phase 1 is built: a Terminal script, <code>move-to-server.py</code>. Real-machine tests are pending, so it is not yet tested on two real Macs. Mac to PC has a Terminal script too (<code>export-for-windows.py</code>), tested only with automatic tests.",
       "a.3": "Move conversations from the server back to a computer, with a window.",
-      "a.4": "A field in the page for the folder that holds your projects, instead of editing <code>config.json</code> by hand.",
       "a.6": "A read-only check program for a Mac server. It shows what is fine and what is not: sleep, restart after a power cut, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, wallpaper.",
       "a.7": "Presence check for Mac. Today it is a PowerShell program and runs only on Windows.",
       "a.8": "A \"Compatibility\" note: which Claude Code version was tested.",
@@ -461,7 +474,16 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 
       "v.h": "Version history",
       "v.intro": "Newest first.",
-      "m.badge": "Latest release",
+      "w.badge": "Latest release",
+      "w.date": "Dec 2026",
+      "w.h": "0.9.2 preview",
+      "w.when": "What changed after 0.9.1.",
+      "w.1": "Server tab: nothing goes to GitHub unless you check a box, and the page shows the list of files first. A branch with a <code>.env</code> file in its commits is never uploaded.",
+      "w.2": "Server tab: a second transfer never writes over a conversation that went on after the first one. The page names it and does not show it as safe to archive. One section shows what was NOT transferred.",
+      "w.3": "PC to PC: a conversation that continued on both computers is no longer replaced without a question. A package can name only real conversation ids. A failed backup never costs the file of this computer.",
+      "w.4": "Status tab: a field to change the folder with your projects.",
+      "w.5": "A <code>config.json</code> that cannot be read is never written over. Install by an AI agent: the user starts Synedria with a double-click.",
+      "w.6": "Mac server guide: the login of the CLI ends about 4 weeks after the sign-in.",
       "m.date": "22 Dec 2026",
       "m.h": "0.9.1 preview",
       "m.when": "What changed after 0.9.0.",
@@ -530,7 +552,6 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "a.1": "Μια έκδοση του παραθύρου του Synedria για Mac, ώστε να τη χρησιμοποιεί όποιος έχει MacBook. Σήμερα το παράθυρο τρέχει μόνο σε Windows.",
       "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Η φάση 1 είναι χτισμένη: ένα script στο Terminal, το <code>move-to-server.py</code>. Οι δοκιμές σε πραγματικούς υπολογιστές εκκρεμούν, άρα δεν έχει δοκιμαστεί ακόμα σε δύο πραγματικά Mac. Υπάρχει και script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
       "a.3": "Μεταφορά συνομιλιών από τον server πίσω σε έναν υπολογιστή, με παράθυρο.",
-      "a.4": "Ένα πεδίο στη σελίδα για τον φάκελο που έχει τα project σου, αντί να αλλάζεις το <code>config.json</code> με το χέρι.",
       "a.6": "Πρόγραμμα ελέγχου, μόνο για ανάγνωση, για ένα Mac server. Δείχνει τι είναι σωστό και τι όχι: αναστολή λειτουργίας, επανεκκίνηση μετά από διακοπή ρεύματος, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, ταπετσαρία.",
       "a.7": "Έλεγχος παρουσίας για Mac. Σήμερα είναι πρόγραμμα PowerShell και τρέχει μόνο σε Windows.",
       "a.8": "Μια σημείωση «Συμβατότητα»: ποια έκδοση του Claude Code δοκιμάστηκε.",
@@ -544,7 +565,16 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 
       "v.h": "Ιστορικό εκδόσεων",
       "v.intro": "Πρώτη η πιο πρόσφατη.",
-      "m.badge": "Τελευταία έκδοση",
+      "w.badge": "Τελευταία έκδοση",
+      "w.date": "Δεκέμβριος 2026",
+      "w.h": "0.9.2 preview",
+      "w.when": "Τι άλλαξε μετά την 0.9.1.",
+      "w.1": "Καρτέλα Server: τίποτα δεν πηγαίνει στο GitHub αν δεν τσεκάρεις ένα κουτάκι, και η σελίδα δείχνει πρώτα τη λίστα με τα αρχεία. Branch με αρχείο <code>.env</code> μέσα στα commits δεν ανεβαίνει ποτέ.",
+      "w.2": "Καρτέλα Server: μια δεύτερη μεταφορά δεν γράφει ποτέ πάνω σε συνομιλία που συνεχίστηκε μετά την πρώτη. Η σελίδα την ονομάζει και δεν τη δείχνει ως ασφαλή για αρχειοθέτηση. Μία ενότητα δείχνει τι ΔΕΝ μεταφέρθηκε.",
+      "w.3": "Από PC σε PC: μια συνομιλία που συνεχίστηκε και στους δύο υπολογιστές δεν αντικαθίσταται πια χωρίς ερώτηση. Ένα πακέτο μπορεί να ονομάζει μόνο πραγματικά αναγνωριστικά συνομιλιών. Ένα αντίγραφο ασφαλείας που απέτυχε δεν κοστίζει ποτέ το αρχείο αυτού του υπολογιστή.",
+      "w.4": "Καρτέλα Κατάσταση: ένα πεδίο για να αλλάξεις τον φάκελο με τα project σου.",
+      "w.5": "Ένα <code>config.json</code> που δεν διαβάζεται δεν αντικαθίσταται ποτέ. Εγκατάσταση από AI agent: ο χρήστης ξεκινά το Synedria με διπλό κλικ.",
+      "w.6": "Οδηγός Mac server: η σύνδεση του CLI λήγει περίπου 4 εβδομάδες μετά την είσοδο.",
       "m.date": "22 Δεκεμβρίου 2026",
       "m.h": "0.9.1 preview",
       "m.when": "Τι άλλαξε μετά την 0.9.0.",

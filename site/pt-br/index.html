@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Synedria: mova suas conversas do Claude Code para outro PC ou para um Mac</title>
-<meta name="description" content="Suas conversas do Claude Code estão presas em um PC? O Synedria as move, com todo o histórico, para outro PC ou para um Mac que fica ligado. Gratuito e de código aberto (MIT) para Windows.">
+<meta name="description" content="Continue a sua conversa do Claude Code em outro computador. O Synedria pega a conversa de um PC e a coloca no outro, com todo o histórico. Gratuito e de código aberto (MIT) para Windows.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a1a3c">
 <link rel="canonical" href="https://synedria.dev/pt-br/">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Synedria">
 <meta property="og:url" content="https://synedria.dev/pt-br/">
 <meta property="og:title" content="Synedria: mova suas conversas do Claude Code para outro PC ou para um Mac">
-<meta property="og:description" content="Suas conversas do Claude Code estão presas em um PC? O Synedria as move, com todo o histórico, para outro PC ou para um Mac que fica ligado. Gratuito e de código aberto (MIT) para Windows.">
+<meta property="og:description" content="Continue a sua conversa do Claude Code em outro computador. O Synedria pega a conversa de um PC e a coloca no outro, com todo o histórico. Gratuito e de código aberto (MIT) para Windows.">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:image" content="https://synedria.dev/og/pt-br.png">
 <meta property="og:image:width" content="1200">
@@ -35,7 +35,7 @@
 <link rel="alternate" hreflang="pl" href="https://synedria.dev/pl/">
 <link rel="alternate" hreflang="id" href="https://synedria.dev/id/">
 <link rel="alternate" hreflang="x-default" href="https://synedria.dev/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/pt-br/", "description": "Suas conversas do Claude Code estão presas em um PC? O Synedria as move, com todo o histórico, para outro PC ou para um Mac que fica ligado. Gratuito e de código aberto (MIT) para Windows.", "inLanguage": "pt-BR", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.1", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/pt-br.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://synedria.dev/#site", "url": "https://synedria.dev/", "name": "Synedria", "inLanguage": ["en", "el", "es", "pt-BR", "fr", "de", "it", "nl", "ru", "ja", "zh-Hans", "ko", "tr", "pl", "id"]}, {"@type": "SoftwareApplication", "@id": "https://synedria.dev/#app", "name": "Synedria", "url": "https://synedria.dev/pt-br/", "description": "Continue a sua conversa do Claude Code em outro computador. O Synedria pega a conversa de um PC e a coloca no outro, com todo o histórico. Gratuito e de código aberto (MIT) para Windows.", "inLanguage": "pt-BR", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows", "softwareVersion": "0.9.2", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip", "license": "https://github.com/DimitrisPapalexiou/synedria/blob/main/LICENSE", "image": "https://synedria.dev/og/pt-br.png", "sameAs": ["https://github.com/DimitrisPapalexiou/synedria"], "author": {"@type": "Person", "name": "Dimitris Papalexiou", "url": "https://github.com/DimitrisPapalexiou"}}]}</script>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
 /* Plan: one dark theme. Blue and green come from the logo. Wordmark and numbers use the system monospace stack, text uses the system sans stack.
@@ -85,6 +85,10 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .rt-tok.mrun { display: none; left: 1.1rem; top: auto; bottom: -.42rem; width: 1.35rem; height: 1.1rem; margin: 0; }
 .top.fit3 .rt-tok.mrun { display: block; }
 .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
+.top.fit4 .hbtn.pri .ic { display: none; }
+/* last step on a very narrow phone: the download button keeps only its icon (the text stays for screen readers) */
+.top.fit5 .hbtn.pri .ic { display: inline-block; }
+.top.fit5 .hbtn.pri > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .nav a { display: flex; flex-direction: column; align-items: center; gap: .12rem; padding: .1rem .38rem .2rem; color: var(--mute); text-decoration: none; font-size: .82rem; line-height: 1.3; border-radius: 8px; transition: color .15s; }
 .nav a.rt-pc { padding-left: 0; padding-right: 0; }
 .nav b { position: relative; z-index: 1; display: grid; place-items: center; height: 1.6rem; }
@@ -353,11 +357,11 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .copy:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 .how { margin-top: 2.4rem; }
 .how-t { font-size: 1.2rem; font-weight: 600; margin: 0 0 .4rem; }
-.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .steps li { display: flex; gap: 1rem; align-items: flex-start; background: rgba(7, 10, 14, .55); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
 .steps li.wide { grid-column: 1 / -1; }
 .steps .n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; font: 500 1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
-.steps .st { min-width: 0; flex: 1; }
+.steps .st { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .steps p { margin: .15rem 0 0; color: var(--text); max-width: none; }
 .steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
@@ -552,7 +556,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 /* footer:end */
 
 @media (max-width: 960px) {
-  .steps { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
   .nav { display: none; }
   .rt-tok.mrun { display: block; }
   .split { display: block; }
@@ -564,15 +568,17 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body { font-size: 17px; }
   .checks { grid-template-columns: 1fr; }
-  .hbtn.pri { padding: 0 .8rem; }
-  .brand { font-size: 1.25rem; }
-  .brand svg { width: 2.2rem; height: 2.2rem; }
+  .top .wrap { gap: .4rem; }
+  .top .hbtn { padding: 0 .6rem; }
+  .top .hbtn.pri { padding: 0 .65rem; }
+  .brand { font-size: 1.15rem; gap: .55rem; }
+  .brand svg { width: 2rem; height: 2rem; }
   .lang summary .lname { display: none; }
   .lang-list { position: fixed; left: .75rem; right: .75rem; top: 4.1rem; width: auto; }
   .hero .wrap { padding-top: 2.6rem; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
-@media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
+@media (max-width: 360px) { .wrap { padding: 0 16px; } }
 @media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before, .rt-tok, .rt-line::after, .nav b:empty::before { transition: none; } .nav b:empty::before { animation: none !important; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 </head>
@@ -674,7 +680,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
         <path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
-      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.1</span></span>
+      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.2</span></span>
     </a>
     <!-- the route: a conversation leaves the PC, stops at every part of the page and goes into the Mac mini (script: "route") -->
     <nav class="nav" id="nav" aria-label="Principal">
@@ -723,9 +729,9 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <p class="lead"><b>Para usuários avançados</b><span>Se quiser, você coloca todas as suas conversas em um computador que fica sempre ligado. Assim, trabalha de qualquer lugar, inclusive pelo celular, com o Remote Control do Claude.</span></p>
     <div class="cta">
       <div class="dlw">
-        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
           <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-          <span><span>Baixar para Windows</span><small>Grátis · MIT · versão 0.9.1 preview</small></span>
+          <span><span>Baixar para Windows</span><small>Grátis · MIT · versão 0.9.2 preview</small></span>
         </a>
         <p class="only">O aplicativo funciona somente no Windows.</p>
       </div>
@@ -873,7 +879,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-home" x="190" y="0" width="100" height="84"/><use href="#s-local" x="210" y="15" width="60" height="34"/></svg>
       <h3>Dois PCs com Windows</h3>
       <p>Você envia uma conversa de um PC para o outro, com todas as mensagens.</p>
-      <p class="need">Você precisa de uma pasta que os dois PCs vejam, por exemplo na nuvem. Sem Mac e sem chave SSH.</p>
+      <p class="need">Do que você precisa: o Synedria nos dois PCs, uma pasta compartilhada (por exemplo, na nuvem) e o projeto nos dois PCs. Sem Mac e sem chave SSH.</p>
       <p class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Testado em 2 PCs</span></p></li>
     <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-mini" x="186" y="4" width="110" height="76"/><circle cx="277" cy="47" r="3" fill="#41d98b"/></svg>
       <h3>Um PC e um Mac que fica ligado</h3>
@@ -894,7 +900,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>Segurança</span></div>
   <h2 id="h-safe">Ele testa primeiro. As conversas nunca são apagadas.</h2>
   <p class="t">Primeiro uma importação de teste, e você lê o relatório. Cada arquivo é verificado com SHA-256. Um backup é salvo antes de cada alteração. As conversas nunca são apagadas. Os arquivos originais das conversas ficam no seu PC.</p>
-  <p>O trabalho que existe só no seu PC vai primeiro para o GitHub, em branches <code>transfer/...</code>, nunca para <code>main</code>.</p>
+  <p>Nada vai para o GitHub se você não marcar uma caixa na aba Servidor. Então o trabalho que existe só no seu PC vai para branches <code>transfer/...</code>, nunca para <code>main</code>. Um branch com um arquivo <code>.env</code> nos commits nunca é enviado.</p>
   <div class="art sq">
     <!-- safe-fig:start -->
     <ul class="checks">
@@ -911,7 +917,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <div class="term-body" id="term" aria-hidden="true" lang="en">
         <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
-        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl"><span class="p">&gt;</span> list work that is only on this PC, GitHub upload ... <span class="ok">off</span></div>
         <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
         <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
@@ -1032,9 +1038,9 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <p>Na primeira vez, o Windows mostra um aviso, porque não há certificado de assinatura pago. Quatro passos, uma vez só.</p>
   <p>O aplicativo funciona no Windows. Um Mac funciona como o servidor que recebe as suas conversas. Ainda não existe um aplicativo para Mac. É o principal objetivo da versão 1.0.</p>
   <div class="cta">
-    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
       <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-      <span><span>Baixar para Windows</span><small>Versão 0.9.1 preview · ZIP + SHA-256</small></span>
+      <span><span>Baixar para Windows</span><small>Versão 0.9.2 preview · ZIP + SHA-256</small></span>
     </a>
   </div>
   <p style="margin:1.2rem 0 .4rem">Com o git, você recebe cada nova alteração da main e o Synedria se atualiza sozinho.</p>
@@ -1042,7 +1048,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <div class="how" id="how">
     <h3 class="how-t">Como faço a instalação (4 passos)</h3>
     <ol class="steps">
-      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p>Baixe <code>synedria-0.9.1.zip</code> e <a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a>. No PowerShell, execute <code>Get-FileHash</code> (abaixo). O resultado deve ser igual à linha do ZIP em <code>SHA256SUMS.txt</code>.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.1.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="Copiar o comando"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p>Baixe <code>synedria-0.9.2.zip</code> e <a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a>. No PowerShell, execute <code>Get-FileHash</code> (abaixo). O resultado deve ser igual à linha do ZIP em <code>SHA256SUMS.txt</code>.</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.2.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="Copiar o comando"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div></div></li>
       <li><span class="n" aria-hidden="true">2</span><div class="st"><p>Clique com o botão direito no ZIP > <strong>Properties</strong>. Na guia <strong>General</strong>, marque <strong>Unblock</strong> e clique em <strong>OK</strong>.</p></div></li>
       <li><span class="n" aria-hidden="true">3</span><div class="st"><p>Clique com o botão direito no ZIP > <strong>Extract All...</strong> e escolha <code>C:\dev</code>. Clique duas vezes em <code>C:\dev\synedria\Synedria.cmd</code>.</p></div></li>
       <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p>Se o Windows mostrar "Windows protected your PC", clique em <strong>More info</strong> > <strong>Run anyway</strong>.</p><p>Uma janela preta é aberta. Deixe-a aberta enquanto usa o Synedria. O Synedria lê seus projetos em <code>C:\dev</code> (configuração <code>codeRoot</code>).</p></div></li>
@@ -1062,7 +1068,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <nav class="fcol" aria-label="Projeto">
         <h3>Projeto</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">Download</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">Download</a></li>
           <li><a href="../presentation/">Slides</a></li>
           <li><a href="../roadmap/">Roteiro</a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md">Log de alterações</a></li>
@@ -1095,7 +1101,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.1</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.2</span></p>
         <p>Programa independente, não feito pela Anthropic nem afiliado à Anthropic.</p>
         <!-- mt:start -->
         <p class="fmt"><span>Esta página é uma tradução automática.</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md&amp;title=%5Btranslation%5D+Portugu%C3%AAs+%28Brasil%29+%28pt-BR%29%3A+">Melhore-a</a></p>
@@ -1219,8 +1225,8 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     return topWrap.lastElementChild.getBoundingClientRect().right > topWrap.getBoundingClientRect().right - parseFloat(getComputedStyle(topWrap).paddingRight) + 1;
   }
   function fitTop() {
-    topEl.classList.remove("fit1", "fit2", "fit3");
-    for (var f = 1; f <= 3 && topTight(); f++) topEl.classList.add("fit" + f);
+    topEl.classList.remove("fit1", "fit2", "fit3", "fit4", "fit5");
+    for (var f = 1; f <= 5 && topTight(); f++) topEl.classList.add("fit" + f);
   }
   fitTop();
   var fitTimer = 0;
