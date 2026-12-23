@@ -8,15 +8,22 @@ All notable changes to Synedria are listed here. The format follows [Keep a Chan
 
 - Sessions: **Save to a file** and **Open a file**. Choose one conversation, several, or all of one project, and save them to one file in Downloads. On the other PC, open the file or drag it into the page. The plan shows each conversation (new, continued on the other computer, the same, longer here, continued on both, project folder missing), and nothing changes before you click **Import**. One **Undo** for the whole import. No shared folder is needed. Design: `docs/SAVE-OPEN-FILE.md`. The idea comes from [claude-code-export-import](https://github.com/Dangelo123/claude-code-export-import).
 - The plan has a warning when Claude worked without asking for permission in a conversation, or in a git worktree.
+- Status: **Automatic deletion of old conversations**. The card shows how many conversations of this PC pass the limit of Claude Code (`cleanupPeriodDays`, 30 days by default) in the next 14 days, when the first one does, and how many are older already. One button sets the limit to 3650 days. It never lowers a higher value, saves a backup first, changes only this value, and can be undone.
+- Status and README: with which Claude Desktop and Claude Code each version of Synedria was tested (`app/compatibility.json`). When the Claude of this PC is newer, or no test is recorded, the page says: make a test with one conversation first.
+- Guide and README: what leaves this computer, and what Synedria does not transfer.
+- Guide: how to find a conversation that is missing from the list in Claude Desktop, with the official ways.
+- Tests: a workflow on macOS for the tests that Linux skips.
 
 ### Changed
 
 - PC to PC, also with the transfer folder: the settings of a conversation do not come with it any more (permission mode, permissions that you gave, MCP servers, e-mail address). A conversation that is new on a computer starts with the default permissions, also between your own computers. A conversation that is already there keeps its settings.
+- The button **Copy the terminal command** writes a command for PowerShell or, when you choose it on the Sessions page, for Command Prompt (cmd).
 - Undo first says how many conversations continued after the import. An import that stopped in the middle (power cut) is in the list and can be undone.
 - Synedria looks again right before it replaces a file: when Claude was opened or the file changed, that conversation stays out.
 
 ### Fixed
 
+- **Copy the terminal command**: folders with a `$`, a backtick or brackets in the name, and another drive or a network folder in Command Prompt.
 - A path that is too long for Windows PowerShell has its own text, not "the package is damaged".
 - A second start of Synedria during a long job says that Synedria is busy, not that another program uses the port.
 

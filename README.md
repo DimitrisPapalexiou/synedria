@@ -22,7 +22,7 @@ Double-click `Synedria.cmd`. A page opens in your browser at `http://localhost:4
 
 | Tab | What it does |
 |---|---|
-| **Status** | Shows what is installed (Claude Code, Claude Desktop, Git). Turns off sleep while plugged in and puts the old settings back. Turns **Remote Control** on or off. |
+| **Status** | Shows what is installed (Claude Code, Claude Desktop, Git). Turns off sleep while plugged in and puts the old settings back. Turns **Remote Control** on or off. Shows how many old conversations Claude Code will delete in the next 14 days, and keeps them for 3650 days with one click. |
 | **Sessions** | Shows every project and every session that Claude Code saved on this computer, with the titles of Claude Desktop. **Send to another computer** puts one conversation into one file in a shared folder. On the other computer, **Import this conversation** adds it to Claude Desktop with all its messages. A backup is kept, and you can undo. |
 | **Server** | Moves the conversations of this PC to your server (for example a Mac mini that stays on), over SSH. It takes the whole history of each conversation, the files of each project that are not in git, the `.env` files, and, only if you check the box "Also upload to GitHub", the work that exists only on this PC (to separate `transfer/...` branches, never to `main`; a branch with a `.env` file inside its commits is not uploaded). Before you check the box, the page shows the list of files that would go. First it runs a test import on the server and shows the report. It checks every file with SHA-256. |
 | **Presence** | Adds 4 small hooks to Claude Code. When you open a session, Synedria checks if someone else, or you on another computer, already works in the same project. If yes, it writes a warning in the session. |
@@ -41,6 +41,19 @@ Words you will see:
 - Tested in real use: the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Not tested yet: a clean PC that never had Synedria, and other people's setups.
 - Synedria reads your projects from `C:\dev`. If your projects are in another folder, open the **Status** tab and click **Change the folder with your projects**.
 
+## Tested versions of Claude
+
+Claude Desktop gets new versions several times a week. This table says with which version each Synedria was tested on a real computer. The **Status** tab shows it next to the version that it finds on your computer.
+
+| Synedria | Claude Desktop | Claude Code | Date of the test |
+|---|---|---|---|
+| 0.9.3 | not recorded | not recorded | not recorded |
+| 0.9.2 | not recorded | not recorded | not recorded |
+| 0.9.1 | not recorded | not recorded | not recorded |
+| 0.9.0 | not recorded | not recorded | not recorded |
+
+Is your Claude newer, or is the test not recorded? Before you move many conversations, make a test with one conversation first.
+
 ## What you need
 
 - Windows 10 or 11. Windows PowerShell 5.1 is already part of Windows.
@@ -48,7 +61,7 @@ Words you will see:
 - Git for Windows, version 2.29 or newer (`git --version`). Presence and the Server tab use it.
 - For the Server tab: a Mac that you reach with `ssh` from this PC, with Python 3. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md).
 - For presence and send/take between computers: a folder that all computers see, for example a cloud drive or a network drive.
-- Before you move conversations: set `"cleanupPeriodDays": 3650` in `~/.claude/settings.json` on the receiving computer. Claude Code deletes conversations older than 30 days by default, and a moved conversation keeps its old date.
+- Before you move conversations: set `"cleanupPeriodDays": 3650` in `~/.claude/settings.json` on the receiving computer. On a Windows PC, the button **Keep conversations for 3650 days** on the **Status** tab does it, with a backup and an undo button. Claude Code deletes conversations older than 30 days by default, and a moved conversation keeps its old date.
 
 ## If you have a Mac
 
@@ -95,12 +108,31 @@ To let Claude Code install Synedria for you, give it the file [`windows/AI-INSTA
 
 ## Safety
 
-- Synedria changes something only when you click a button. For example: the `hooks` and `remoteControlAtStartup` settings in `~/.claude/settings.json`, the sleep settings of the power plan (plugged in only), the place of history files, a conversation that you import, a shortcut on the Desktop.
+- Synedria changes something only when you click a button. For example: the `hooks`, `remoteControlAtStartup` and `cleanupPeriodDays` settings in `~/.claude/settings.json`, the sleep settings of the power plan (plugged in only), the place of history files, a conversation that you import, a shortcut on the Desktop.
 - One thing happens without a click: a git copy of Synedria takes its own new version from GitHub when it starts. It changes only the files of Synedria.
 - Before every change it saves a backup in `%LOCALAPPDATA%\Synedria\backups`. The button that puts the change back is on the same tab.
 - It never deletes conversations. It never reads or copies `.credentials.json` or `~/.claude.json`.
 - The page works only on your computer (`localhost`). It does not accept requests from other computers or other pages.
 - The Server tab connects to your server with your own SSH key. It sends the conversations only to your server. Work that exists only on this PC goes to the GitHub remote of each project, to `transfer/...` branches, only when you check the box "Also upload to GitHub" (off by default). It sends nothing to any other place.
+
+## What leaves this computer
+
+Synedria has no account, no server of its own and no usage statistics. It sends something only in these cases:
+
+- **When it starts**, without a click: a copy that you installed with git asks GitHub for a new version of Synedria and downloads it. It sends nothing from your files.
+- **Send to another computer**: one conversation goes to your shared folder as a ZIP, with the name of the computer and of the Windows user. The ZIP is not encrypted. Everyone who sees the folder can read it.
+- **Save to a file**: the file goes to your Downloads folder and is not encrypted. Synedria sends it nowhere.
+- **Install the presence check**: from then on, each session in a project with a git address (origin) or a .claude/project.json file writes a small file in the shared folder. It has your name, the computer, the project, the branch, the times and ids of the session and of you. A warning also goes to Claude, as part of the conversation.
+- **Check the connection** and **Find the projects**: Synedria connects to your server with SSH and only reads there. **Find the projects**, and later **Prepare the transfer**, also ask the git address (origin) of each project which commits it has.
+- **Prepare the transfer**: the conversations of the projects that you chose, their entries in Claude Desktop, the memory of Claude for them, their .env files and a list of the files that are not in git go to your server with SSH. After **Transfer now**, these files go too. **Check again on the server** sends only the ids of the conversations.
+- **Also upload to GitHub the work that exists only on this computer**: only if you check this box, this work goes to the git address of each project when you prepare the transfer.
+
+**What Synedria does not transfer**
+
+- Your sign-in to Claude: `~/.claude/.credentials.json` and `~/.claude.json`.
+- Your settings in `~/.claude`: settings.json, skills, commands, agents and plugins.
+- The history of Claude Code outside the conversations: `history.jsonl`, plans, task lists and the undo copies in `file-history`.
+- From PC to PC: the code of the project, and the permissions that you gave in the conversation.
 
 ## Languages
 
@@ -120,6 +152,7 @@ python3 -m unittest discover -s tests -p "test_*.py"
 node tests/test-web.js
 node tests/test-file-web.js
 node tests/test-server-web.js
+node tests/test-status-web.js
 ```
 
 The tests use temporary folders only. See [CONTRIBUTING.md](CONTRIBUTING.md).
