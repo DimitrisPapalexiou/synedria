@@ -735,6 +735,29 @@ body:has(#wizard:not([hidden])) .toasts { top: 16px; bottom: auto; }
 .s-btns .btn { justify-content: flex-start; }
 .toast .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ac); border-right-color: transparent; animation: spin 0.7s linear infinite; flex: none; margin-top: 1px; }
 
+/* ---------- save conversations to a file, open a file (file.js) ---------- */
+.file-drop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px; margin: 4px 0 12px; border: 2px dashed var(--ln2); border-radius: 10px; background: var(--sf2); color: var(--ink2); font-size: 13.5px; }
+.file-over .file-drop { border-color: var(--ac); background: var(--ac-soft); }
+.file-trust { margin: 0 0 4px; }
+.file-in-note { margin-top: 8px; }
+.file-h { margin: 18px 0 2px; font-size: 16px; }
+.file-list { margin-top: 6px; }
+.file-i { align-items: flex-start; }
+.file-i > input[type=checkbox] { flex: none; margin: 2px 0 0; }
+.file-i .rowi-main .file-state { margin-top: 5px; color: var(--ink2); font-size: 13px; }
+.file-tag { display: inline-block; padding: 1px 7px; margin-right: 4px; border-radius: 4px; font-weight: 650; font-size: 12px; background: var(--sf3); color: var(--mu); }
+.file-tag.ok { background: var(--ok-soft); color: var(--ok); }
+.file-tag.am { background: var(--am-soft); color: var(--am); }
+.file-tag.wn { background: var(--wn-soft); color: var(--wn); }
+.file-where { display: grid; gap: 8px; justify-items: start; margin-top: 8px; }
+.file-where .field { width: 100%; margin: 0; }
+.file-more { margin-top: 8px; border-top: 0; padding-top: 0; }
+.file-more summary { font-size: 12.5px; }
+.pick-all { padding: 0; }
+.s .d input[type=checkbox] { margin-right: 8px; }
+.pick-bar { position: sticky; bottom: 14px; z-index: 20; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 12px 16px; background: var(--sf); border: 1px solid var(--ac); border-radius: 10px; box-shadow: var(--shadow-up); }
+.pick-bar[hidden] { display: none; }
+
 /* ---------- page "Server" (server.js) ---------- */
 ol.srv-steps { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
 ol.srv-steps li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--mu); }

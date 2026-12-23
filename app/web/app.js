@@ -649,12 +649,12 @@ var SESS = null;
 TABS.sessions = function (el, refresh) {
   el.innerHTML = pageHead('sessions', t('tab.sessions'), t('ui.h.sessions'), esc(t('sessions.lead')),
     '<button type="button" class="btn" id="sessRefresh">' + ic('refresh') + '<span>' + esc(t('app.refresh')) + '</span></button>') +
-    '<div id="xferCard">' + skCard(3) + '</div>' +
+    '<div id="fileCard"></div><div id="xferCard">' + skCard(3) + '</div>' +
     '<div class="stats" id="sessStats">' + [1, 2, 3, 4, 5].map(function () { return '<div class="stat"><span class="sk sk-tile" style="width:34px;height:34px"></span><div style="flex:1">' + skLines(2, [50, 80]) + '</div></div>'; }).join('') + '</div>' +
     '<div class="toolbar"><label class="search"><span class="sr">' + esc(t('sessions.search')) + '</span>' + ic('search') +
     '<input type="search" id="sessQ" placeholder="' + esc(t('sessions.search')) + '"></label>' +
     '<label class="toggle"><input type="checkbox" id="sessArch" checked>' + esc(t('sessions.showArchived')) + '</label></div>' +
-    '<div id="sessList">' + [1, 2, 3, 4].map(function () { return '<div class="proj"><div class="ph"><span class="sk" style="width:38px;height:38px;border-radius:11px"></span><div class="ph-main">' + skLines(2, [40, 70]) + '</div></div></div>'; }).join('') + '</div>';
+    '<div id="sessList">' + [1, 2, 3, 4].map(function () { return '<div class="proj"><div class="ph"><span class="sk" style="width:38px;height:38px;border-radius:11px"></span><div class="ph-main">' + skLines(2, [40, 70]) + '</div></div></div>'; }).join('') + '</div><div id="pickBar" class="pick-bar" role="status" hidden></div>';
   var list = $('#sessList');
   $('#sessRefresh').addEventListener('click', function () { var b = this; busy(b, true); SESS = null; TABS.sessions(el, true); });
   $('#sessQ').addEventListener('input', renderSessions);
@@ -670,10 +670,18 @@ TABS.sessions = function (el, refresh) {
     if (b) { e.stopPropagation(); copyText(b.getAttribute('data-cmd'), b); return; }
     var sb = e.target.closest('button[data-send]');
     if (sb) { e.stopPropagation(); sendSession(sb); return; }
+    var fb = e.target.closest('button[data-save]');
+    if (fb) { e.stopPropagation(); if (window.SynFile) SynFile.onListClick(fb); return; }
     var head = e.target.closest('.ph');
     if (head) toggle(head);
   });
   $('#xferCard').addEventListener('click', xferClick);
+  // Save to a file, open a file (file.js).
+  if (window.SynFile) {
+    list.addEventListener('change', SynFile.onListChange);
+    $('#pickBar').addEventListener('click', SynFile.onBarClick);
+    SynFile.mount();
+  }
   loadTransfer();
   list.addEventListener('keydown', function (e) {
     var head = e.target.closest('.ph');
@@ -745,7 +753,7 @@ function renderSessions() {
       '<div class="ph-side"><div class="ph-badges">' + b + '</div><div class="meta"><span>' + ic('sessions') + esc(t('sessions.nSessions', { n: p.sessions })) + '</span><span>' + ic('disk') + p.sizeMB + ' MB</span>' +
       (p.last ? '<span>' + ic('history') + esc(fmtDate(p.last)) + '</span>' : '') + '</div></div>' + ic('chevron', 'chev') +
       hints.map(function (x) { return '<div class="ph-hint">' + ic('info', 'ic-sm') + '<span>' + esc(x) + '</span></div>'; }).join('') +
-      '</div><div class="list">' + (its.length ? '<div class="list-hint">' + ic('terminal', 'ic-sm') + '<span>' + esc(t('sessions.resumeHelp')) + '</span></div>' : '');
+      '</div><div class="list">' + (its.length ? '<div class="list-hint">' + ic('terminal', 'ic-sm') + '<span>' + esc(t('sessions.resumeHelp')) + '</span></div>' + (window.SynFile ? SynFile.pickAll(p.folder, its) : '') : '');
     its.forEach(function (s) {
       var cwd = s.cwd || p.cwd;
       var cmd = 'cd "' + cwd + '"; ' + r.claudeCmd + ' --resume ' + s.id;
@@ -754,15 +762,17 @@ function renderSessions() {
       var size = s.sizeKB >= 1024 ? (s.sizeKB / 1024).toFixed(1) + ' MB' : s.sizeKB + ' KB';
       var sub = [esc(size), s.branch ? ic('branch', 'ic-sm') + ' ' + esc(s.branch) : '', s.entry ? esc(s.entry) : ''].filter(Boolean).join(' \u00b7 ');
       var extra = s.lastPrompt && s.lastPrompt !== s.first ? '<div class="x lp">' + esc(t('sessions.lastPrompt')) + ' ' + esc(s.lastPrompt) + '</div>' : '';
-      h += '<div class="s"><div class="d">' + esc(fmtDate(s.last)) + '</div><div class="t"><div>' + tags + '</div><div class="tt">' + esc(s.title || t('sessions.noTitle')) + '</div>' +
+      h += '<div class="s"><div class="d">' + (window.SynFile ? SynFile.pickBox(p.folder, s) : '') + esc(fmtDate(s.last)) + '</div><div class="t"><div>' + tags + '</div><div class="tt">' + esc(s.title || t('sessions.noTitle')) + '</div>' +
         '<div class="x">' + sub + '</div>' + extra + '</div>' +
         '<div class="s-btns"><button type="button" class="btn btn-sm" data-cmd="' + esc(cmd) + '" title="' + esc(cmd) + '">' + ic('copy') + '<span>' + esc(t('sessions.copyResume')) + '</span></button>' +
+        '<button type="button" class="btn btn-sm" data-save="' + esc(p.folder) + '|' + esc(s.id) + '" data-title="' + esc(s.title || '') + '">' + ic('archive') + '<span>' + esc(t('file.btnSave')) + '</span></button>' +
         '<button type="button" class="btn btn-sm" data-send="' + esc(p.folder) + '|' + esc(s.id) + '" data-title="' + esc(s.title || '') + '">' + ic('computers') + '<span>' + esc(t('transfer.btnSend')) + '</span></button></div></div>';
     });
     if (!its.length) h += '<div class="s"><div></div><div class="t muted">' + esc(t('sessions.none')) + '</div><div></div></div>';
     h += '</div></div>';
   });
   list.innerHTML = h || '<div class="card">' + emptyState('search', t('ui.empty.title'), t('sessions.nothing')) + '</div>';
+  if (window.SynFile) SynFile.listDrawn(r);
 }
 
 /* ---------- sessions: send a conversation to another computer, take one from there ---------- */
@@ -805,8 +815,11 @@ function loadTransfer() {
 }
 
 function xferRow(p, i, r) {
-  var tags = '';
-  if (!p.valid) {
+  var tags = '', several = p.error === 'transfer.err.severalInFile';
+  if (several) {
+    // A file with several conversations in the transfer folder: it is good, it opens in the other card.
+    tags = '<div>' + esc(t('transfer.err.severalInFile')) + '</div>';
+  } else if (!p.valid) {
     var newer = p.error === 'transfer.err.newerFormat';
     tags += '<span class="pill p-wn" title="' + esc(tt(newer ? 'transfer.err.newerFormat' : 'transfer.notReadyHint')) + '">' + esc(t(newer ? 'transfer.newerFormatPill' : 'transfer.notReady')) + '</span>';
   } else {
@@ -858,7 +871,7 @@ function renderTransfer() {
   if (H.length) {
     h += '<details class="more"><summary>' + ic('chevron') + esc(t('transfer.history')) + '</summary><div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><tbody>';
     H.forEach(function (m) {
-      h += '<tr><td>' + esc(fmtDate(m.at)) + '</td><td>' + esc(m.title || '') + '<div class="muted small-t">' + th('transfer.from', { computer: m.fromComputer }) + ' \u00b7 ' + esc(t('transfer.files', { n: m.files })) + '</div></td><td>' +
+      h += '<tr><td>' + esc(fmtDate(m.at)) + '</td><td>' + esc(m.conversations > 1 ? t('file.history', { n: m.conversations }) + ' ' : '') + esc(m.title || '') + (m.conversations > 1 ? ', ...' : '') + '<div class="muted small-t">' + th('transfer.from', { computer: m.fromComputer }) + ' \u00b7 ' + esc(t('transfer.files', { n: m.files })) + '</div></td><td>' +
         (m.undoneAt ? pill('p-mu', t('move.undoneAt', { date: fmtDate(m.undoneAt) })) : '<button type="button" class="btn btn-sm" data-xundo="' + esc(m.manifest) + '">' + ic('history') + '<span>' + esc(t('move.btnUndo')) + '</span></button>') + '</td></tr>';
     });
     h += '</tbody></table></div><div id="xferUndoMsg"></div></details>';
@@ -882,8 +895,10 @@ function xferRunningNote() {
 var xferTimer = null;
 var xferPolling = false;   // one question at a time: the next tick waits for the answer of the previous one
 function xferWatchStop() { if (xferTimer) { clearInterval(xferTimer); xferTimer = null; } }
+// The plan of an open file waits for the same thing (file.js).
+function xferFileWaits() { return !!(window.SynFile && SynFile.waiting()); }
 function xferWatchWanted() {
-  return !!(XFER && XFER.claudeRunning && $('#xferCheck')) && !document.hidden && currentTab() === 'sessions' &&
+  return ((XFER && XFER.claudeRunning && !!$('#xferCheck')) || xferFileWaits()) && !document.hidden && currentTab() === 'sessions' &&
     !(window.SynWizard && SynWizard.isOpen());
 }
 function xferWatch() {
@@ -900,8 +915,9 @@ function xferWatchTick() {
   xferPolling = true;
   api('GET', '/api/claude-running').then(function (x) {
     xferPolling = false;
-    if (!x.ok || x.claudeRunning || !$('#xferCheck')) return;
+    if (!x.ok || x.claudeRunning || !($('#xferCheck') || xferFileWaits())) return;
     xferWatchStop();
+    if (window.SynFile) SynFile.claudeClosed();
     // Keep what is shown under each conversation (the plan), without the note that is no longer true.
     $all('#xferCard .xfer-out').forEach(function (out) {
       $all('.xfer-running', out).forEach(function (n) { n.parentNode.removeChild(n); });

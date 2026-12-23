@@ -1053,7 +1053,7 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
   } else {
     $hit = @($tg.candidates | Where-Object { $_ -ieq $TargetCwd.TrimEnd('\', '/') })
     if ($hit.Count -eq 0 -and $AnyFolder) { $hit = @(@(Resolve-SynFolder $TargetCwd) | Where-Object { $_ }) }
-    if ($hit.Count -eq 0) { $plan.pathMode = 'choose'; $plan.message = @{ key = 'transfer.err.badTarget' }; return $out }
+    if ($hit.Count -eq 0) { $plan.pathMode = 'choose'; $plan.message = @{ key = $(if ($AnyFolder) { 'file.err.badFolder' } else { 'transfer.err.badTarget' }) }; return $out }
     $plan.pathMode = 'changed'; $plan.targetCwd = $hit[0]; $plan.experimental = $true
   }
 

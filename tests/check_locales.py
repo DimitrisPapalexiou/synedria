@@ -58,6 +58,9 @@ QUOTES = [
     ('server.scan.cloudDenied', 'server.col.server'),
     ('server.done.never', 'server.cont.btn'), ('server.cont.lead', 'server.cont.btn'),
     ('transfer.err.teamFolder', 'transfer.changeFolder'), ('transfer.err.localFolder', 'transfer.changeFolder'),
+    ('transfer.err.severalInFile', 'file.btnOpen'), ('file.lead', 'file.btnSave'), ('file.saved', 'file.btnOpen'), ('file.saved', 'tab.sessions'),
+    ('file.importNote', 'move.btnUndo'), ('file.confirmReplace', 'move.btnUndo'), ('file.importedErrors', 'move.btnUndo'),
+    ('file.terminalOnly', 'sessions.copyResume'), ('file.err.claudeRunning', 'file.btnImport'),
 ]
 
 
