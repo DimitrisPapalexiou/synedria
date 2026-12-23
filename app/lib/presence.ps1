@@ -53,6 +53,10 @@ function Remove-SynOurHooks($groups) {
   return , $keep.ToArray()
 }
 
+# Why settings.json cannot be read, in one word (the kind of the error). Never the text of the error: the JSON reader
+# of Windows PowerShell 5.1 puts the contents of the file in it, and settings.json can hold keys and tokens.
+function Get-SynErrorName($err) { return $err.Exception.GetBaseException().GetType().Name }
+
 function Read-SynClaudeSettings {
   $path = Get-ClaudeSettingsPath
   $r = [ordered]@{ path = $path; exists = (Test-Path -LiteralPath $path); obj = $null; error = '' }
@@ -62,7 +66,7 @@ function Read-SynClaudeSettings {
     if ($null -eq $o) { $o = [pscustomobject]@{} }
     if (-not ($o -is [System.Management.Automation.PSCustomObject])) { throw 'settings.json is not a JSON object' }
     $r.obj = $o
-  } catch { $r.error = $_.Exception.Message }
+  } catch { $r.error = Get-SynErrorName $_ }
   return $r
 }
 
@@ -73,7 +77,7 @@ function Write-SynClaudeSettings([string]$path, $obj, [string]$backup) {
   try { $null = ConvertFrom-Json -InputObject (Read-SynText $path) }
   catch {
     if ($backup) { Copy-Item -LiteralPath $backup -Destination $path -Force }
-    throw "settings.json did not validate after writing; the backup was restored. $($_.Exception.Message)"
+    throw "settings.json did not validate after writing; the backup was restored. ($(Get-SynErrorName $_))"
   }
 }
 
