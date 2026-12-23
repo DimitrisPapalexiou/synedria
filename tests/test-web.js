@@ -194,6 +194,12 @@ function makePage() {
     check(EL4['#cfgBroken'].hidden === true, '4 ' + lang + ' good config.json: no banner');
     check(/id="xferDir"[^>]*value="P:\\x"/.test(EL4['#xferCard'].innerHTML), '4 ' + lang + ' a chosen folder stays in the field');
     check(c4.xferPlanHtml({ ok: true, bypass: true, desktop: {} }).indexOf(c4.STR['transfer.plan.bypass']) > 0 && c4.xferPlanHtml({ ok: true, desktop: {} }).indexOf(c4.STR['transfer.plan.bypass']) < 0, '4 ' + lang + ' plan: a conversation in which Claude did not ask for permission has a warning');
+    // A lost answer of an import from the transfer folder.
+    EL4['#xferOut-0'] = { innerHTML: '' };
+    const asked = [];
+    c4.api = (m, p) => { asked.push(p); return new Promise(() => { }); };
+    c4.xferShow(0, { ok: false, lost: true, error: 'x' });
+    check(EL4['#xferOut-0'].innerHTML.indexOf(c4.esc(c4.STR['transfer.lost'])) > 0 && asked.indexOf('/api/claude-running') === 0, '4 ' + lang + ' no answer: the work goes on, the page waits for the lists');
     const plan = c4.xferPlanHtml({ ok: true, pathMode: 'same', targetCwd: 'C:\\x', projectPath: 'C:\\p', desktop: { mode: 'record', sameAccount: true }, title: 't', add: 0, same: 4, replace: 0, conflict: 2, both: 1 });
     check(plan.indexOf(c4.STR['transfer.plan.both'].substring(3, 30)) > 0 && plan.indexOf('note warn') >= 0, '4 ' + lang + ' plan: "continued on both computers" is said before the import');
   }

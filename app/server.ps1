@@ -51,11 +51,18 @@ $BaseUrl = "http://localhost:$Port/"
 
 # ---------- start or reuse ----------
 
-function Test-SynAlreadyRunning {
+# Who has the port: 'synedria' (it answers), 'busy' (it runs, but one long job holds it: it does one thing at a
+# time) or 'other' (another program). $code: the error of the listener. 183 = the same address is registered
+# with the same Windows service (HTTP.sys), and only a Synedria registers this address.
+function Get-SynPortState([int]$code) {
   try {
-    $r = Invoke-WebRequest -Uri ($BaseUrl + 'api/ping') -UseBasicParsing -TimeoutSec 2
-    return ($r.Content -match 'synedria')
-  } catch { return $false }
+    $r = Invoke-WebRequest -Uri ($BaseUrl + 'api/ping') -UseBasicParsing -TimeoutSec 4
+    if ($r.Content -match 'synedria') { return 'synedria' }
+  } catch {
+    $we = $_.Exception
+    if ($code -eq 183 -and $we -is [System.Net.WebException] -and $we.Status -eq [System.Net.WebExceptionStatus]::Timeout) { return 'busy' }
+  }
+  return 'other'
 }
 
 $listener = New-Object System.Net.HttpListener
@@ -63,12 +70,21 @@ $listener.Prefixes.Add($BaseUrl)
 try {
   $listener.Start()
 } catch {
-  if (Test-SynAlreadyRunning) {
+  $why = $_.Exception
+  $code = 0
+  if ($why.InnerException -is [System.Net.HttpListenerException]) { $code = $why.InnerException.ErrorCode }
+  $state = Get-SynPortState $code
+  if ($state -eq 'busy') {
+    Write-Host "Synedria is already running and it is busy with a long job (a save, an import or a transfer)." -ForegroundColor Yellow
+    Write-Host "Wait until it finishes. Then open $BaseUrl. Do not close the other Synedria window."
+    exit 0
+  }
+  if ($state -eq 'synedria') {
     Write-Host "Synedria is already running: $BaseUrl" -ForegroundColor Green
     if (-not $NoBrowser) { Start-Process $BaseUrl }
     exit 0
   }
-  Write-Host "Cannot listen on $BaseUrl : $($_.Exception.Message)" -ForegroundColor Red
+  Write-Host "Cannot listen on $BaseUrl : $($why.Message)" -ForegroundColor Red
   Write-Host "Another program uses port $Port. Set another port in %LOCALAPPDATA%\Synedria\config.json (key: port)."
   exit 1
 }

@@ -96,6 +96,7 @@ function fileSave(list, btn, fromChoice) {
       fileBusy = false;
       busy(btn, false);
       done();
+      if (x.lost) { fileMsg(note('amber', esc(t('file.lostSave')))); scrollToId('file'); return; }
       var h = note(x.ok ? 'ok' : 'warn', (x.message ? msgHtml(x.message) : esc(serverError(x))) +
         (x.ok ? '<br><button type="button" class="btn btn-sm file-in-note" data-fshow>' + ic('folder') + '<span>' + esc(t('file.btnShow')) + '</span></button>' : ''));
       var bad = arr(x.failed);
@@ -175,7 +176,7 @@ function fileTakePlan(x) {
   renderFilePlan();
 }
 
-function fileCan(c) { return c.state === 'new' || c.state === 'more' || c.state === 'here' || c.state === 'both'; }
+function fileCan(c) { return c.state === 'new' || c.state === 'more' || c.state === 'list' || c.state === 'here' || c.state === 'both'; }
 function fileChosen() {
   if (!OFILE || !OFILE.plan) return [];
   return arr(OFILE.plan.conversations).filter(function (c) { return fileCan(c) && OFILE.sel[c.n]; });
@@ -216,7 +217,7 @@ function fileClose() {
 
 /* ---------- the card ---------- */
 
-var FILE_ACT = { 'new': 'ok', more: 'ok', same: 'mu', here: 'am', both: 'wn', choose: 'am', blocked: 'wn' };
+var FILE_ACT = { 'new': 'ok', more: 'ok', same: 'mu', list: 'mu', here: 'am', both: 'wn', choose: 'am', blocked: 'wn' };
 
 function fileCardHtml() {
   return '<div class="card xfer" id="file"><div class="card-head"><span class="tile">' + ic('archive') + '</span><div><h3>' + esc(t('file.title')) + '</h3><p>' + esc(t('file.lead')) + '</p></div></div>' +
@@ -254,7 +255,8 @@ function fileChooseHtml(c) {
   }
   var h = '<div class="file-where"><select class="input" data-fwhere="' + c.n + '" aria-label="' + esc(t('transfer.chooseOpt')) + '"><option value="">' + esc(t('transfer.chooseOpt')) + '</option>' +
     arr(c.candidates).map(opt).join('') + (other ? '' : opt(now)) + arr(P.folders).map(opt).join('') +
-    '<option value="*"' + (other ? ' selected' : '') + '>' + esc(t('file.chooseOther')) + '</option></select>';
+    '<option value="*"' + (other ? ' selected' : '') + '>' + esc(t('file.chooseOther')) + '</option></select>' +
+    '<button type="button" class="btn btn-sm" data-fcheck>' + ic('refresh') + '<span>' + esc(t('file.btnFolders')) + '</span></button>';
   if (other) {
     h += '<label class="field"><span>' + esc(t('file.choosePath')) + '</span><input type="text" class="mono" spellcheck="false" data-fpath="' + c.n + '" value="' + esc(now) + '"></label>' +
       '<button type="button" class="btn btn-sm" data-fuse="' + c.n + '">' + ic('check') + '<span>' + esc(t('file.btnUseFolder')) + '</span></button>';
@@ -377,6 +379,7 @@ function fileImport(btn) {
       fileBusy = false;
       busy(btn, false);
       done();
+      if (x.lost) { fileLost(); return; }
       if (x.applied) { fileImported(x); return; }
       if (x.gone) { fileGone(x); return; }
       fileMsg(note('warn', x.message ? msgHtml(x.message) : esc(serverError(x))));
@@ -384,6 +387,16 @@ function fileImport(btn) {
       return filePlanAgain();
     });
   });
+}
+
+// No answer came. The import goes on: the plan is not true any more, and the page must not say "nothing changed".
+// The id stays remembered, so that the next page closes the file when it is still open.
+function fileLost() {
+  OFILE = null;
+  fileMsg(note('amber', esc(t('transfer.lost'))));
+  renderFilePlan();
+  scrollToId('file');
+  xferAfterLost(120);
 }
 
 // Conversations that the server left out because something changed during the import.
@@ -396,9 +409,11 @@ function fileStoppedHtml(x) {
 function fileImported(x) {
   OFILE = null;
   fileRemember('');
-  var h = note(x.ok ? 'ok' : 'warn', msgHtml(x.message) +
+  // Where each one is now: in the list, with the archived ones, or only for a terminal.
+  var where = (x.inDesktop ? '<br>' + esc(t('file.inList', { n: x.inDesktop })) : '') + (x.archived ? '<br>' + esc(t('file.inArchive', { n: x.archived })) : '') +
+    (x.terminalOnly ? '<br>' + esc(t('file.terminalOnly', { n: x.terminalOnly })) : '');
+  var h = note(x.ok ? 'ok' : 'warn', msgHtml(x.message) + where +
     (x.manifest ? '<br><button type="button" class="btn btn-sm file-in-note" data-fundo="' + esc(x.manifest) + '">' + ic('history') + '<span>' + esc(t('move.btnUndo')) + '</span></button>' : ''));
-  if (x.terminalOnly) h += note('amber', esc(t('file.terminalOnly', { n: x.terminalOnly })));
   h += fileStoppedHtml(x);
   arr(x.errors).forEach(function (e) { h += errorBox(e); });
   fileMsg(h);
@@ -413,6 +428,7 @@ function fileUndo(btn) {
     busy(btn, true);
     api('POST', '/api/transfer/undo', { manifest: btn.getAttribute('data-fundo') }).then(function (x) {
       busy(btn, false);
+      if (x.lost) { fileLost(); return; }
       var h = note(x.ok ? 'ok' : 'warn', x.message ? msgHtml(x.message) : esc(serverError(x)));
       arr(x.errors).forEach(function (e) { h += errorBox(e); });
       // Claude is open: the button stays, the person quits Claude and clicks again.

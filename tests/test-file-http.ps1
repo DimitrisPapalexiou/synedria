@@ -98,6 +98,9 @@ try {
   if (-not $up) { throw 'the server did not start' }
   Check (-not (Test-Path -LiteralPath $left)) 'start: the temporary file of a stopped Synedria is removed'
 
+  $second = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'app\server.ps1') -Port $port -NoBrowser | Out-String)
+  Check ($LASTEXITCODE -eq 0 -and $second -match 'already running') 'a second start: Synedria is already running'
+
   # ---------- who may call ----------
   $bad = [ordered]@{
     'no X-Synedria header'       = @{ 'Origin' = $base }
@@ -148,6 +151,9 @@ try {
   $st = $q.GetRequestStream()
   $part = New-Object byte[] 1048576
   $st.Write($part, 0, $part.Length)
+  # While the server is busy with it, a second start of Synedria.
+  $second = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'app\server.ps1') -Port $port -NoBrowser | Out-String)
+  Check ($LASTEXITCODE -eq 0 -and $second -match 'busy with a long job' -and $second -notmatch 'Another program') "a second start while a long job runs: says that Synedria is busy, not that another program has the port ($($second.Trim() -replace '\s+', ' '))"
   $q.Abort()
   $ok = $false
   for ($i = 0; $i -lt 60 -and -not $ok; $i++) {

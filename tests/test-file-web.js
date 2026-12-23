@@ -84,7 +84,8 @@ const ALL = () => [
   conv(1, 'new', { title: EVIL }), conv(2, 'more', { add: 0, replace: 2 }), conv(3, 'same', { add: 0, same: 2 }), conv(4, 'here', { conflict: 1 }), conv(5, 'both', { conflict: 2, both: 1 }),
   conv(6, 'choose', { cwd: 'Q:\\gone\\x', pathMode: 'choose', candidates: ['C:\\dev\\x'] }), conv(7, 'choose', { cwd: 'Q:\\gone\\x', pathMode: 'choose' }),
   conv(8, 'blocked', { ok: false, message: { key: 'transfer.err.manyAccounts' } }),
-  conv(9, 'new', { bypass: true, worktreeState: true, pathMode: 'changed', cwd: 'Q:\\old', targetCwd: 'D:\\new', archived: true, desktop: { mode: 'record', sameAccount: false, tombstone: true } })
+  conv(9, 'new', { bypass: true, worktreeState: true, pathMode: 'changed', cwd: 'Q:\\old', targetCwd: 'D:\\new', archived: true, desktop: { mode: 'record', sameAccount: false, tombstone: true } }),
+  conv(10, 'list', { add: 0, same: 3, replace: 1 })
 ];
 const answer = (list, more) => Object.assign({ ok: true, id: 'a'.repeat(32), claudeRunning: false, root: 'C:\\dev', folders: ['C:\\dev\\x', 'C:\\dev\\y'], conversations: list }, more);
 async function opened(lang, list, more) {
@@ -117,9 +118,9 @@ async function opened(lang, list, more) {
     check(raw.length === 0, '1 ' + lang + ' no raw text key (' + raw.join(', ') + ')');
     check(h.indexOf('<img') < 0 && h.indexOf('&lt;img') > 0, '1 ' + lang + ' a title from the file is escaped');
     check(!/\{\w+\}/.test(h), '1 ' + lang + ' every {place} is filled');
-    for (const s of ['new', 'more', 'same', 'here', 'both', 'choose', 'blocked']) check(h.indexOf(pg.ctx.esc(TEXT[lang]['file.state.' + s])) > 0, '1 ' + lang + ' state ' + s + ' is named');
+    for (const s of ['new', 'more', 'same', 'list', 'here', 'both', 'choose', 'blocked']) check(h.indexOf(pg.ctx.esc(TEXT[lang]['file.state.' + s])) > 0, '1 ' + lang + ' state ' + s + ' is named');
     const boxes = h.match(/<input type="checkbox" data-fsel[^>]*>/g);
-    check(boxes.length === 9 && boxes.map((b) => (/ disabled/.test(b) ? 'x' : (/ checked/.test(b) ? '1' : '0'))).join('') === '11x00xxx1', '1 ' + lang + ' chosen at the start: only new and continued there; a question is not chosen; the rest is locked');
+    check(boxes.length === 10 && boxes.map((b) => (/ disabled/.test(b) ? 'x' : (/ checked/.test(b) ? '1' : '0'))).join('') === '11x00xxx10', '1 ' + lang + ' chosen at the start: only new and continued there; a question, or only another line in the list, is not chosen; the rest is locked');
     check(h.indexOf(pg.ctx.t('transfer.plan.otherAccount')) > 0 && h.indexOf(pg.ctx.t('transfer.plan.tombstone')) > 0 && h.indexOf(pg.ctx.t('transfer.plan.archived')) > 0, '1 ' + lang + ' the notes of the transfer card are there');
     check(h.indexOf(pg.ctx.t('transfer.plan.defaults')) > 0, '1 ' + lang + ' the plan says that settings do not come and that permissions are the default ones');
     check(h.split(TEXT[lang]['transfer.plan.bypass']).length === 2 && h.split(pg.ctx.t('transfer.plan.worktree')).length === 2, '1 ' + lang + ' a conversation without permission questions, or in a worktree, has its warning outside the closed details');
@@ -149,8 +150,8 @@ async function opened(lang, list, more) {
   await pg.click({}, { id: 'fileImport' });
   call = pg.of('/api/file/import')[0];
   check(pg.asked.length === 0 && call.body.items.map((x) => x.n).join() === '1,2,9' && call.body.items.every((x) => x.force === false), '3 no conflict chosen: no question, force is never sent');
-  await pg.answer('/api/file/import', { ok: true, applied: true, manifest: '20261223-101010-123-transfer-import.json', terminalOnly: 1, message: { key: 'file.imported', vars: { n: 3 } } });
-  check(pg.plan() === '' && c.OFILE === null && !pg.session['synedria.file'] && pg.msg().indexOf('data-fundo="20261223-101010-123-transfer-import.json"') > 0 && pg.msg().indexOf(c.t('file.terminalOnly', { n: 1 }).substring(0, 30)) > 0, '3 after the import: the result, one undo button, the plan is gone');
+  await pg.answer('/api/file/import', { ok: true, applied: true, manifest: '20261223-101010-123-transfer-import.json', inDesktop: 1, archived: 1, terminalOnly: 1, message: { key: 'file.imported', vars: { n: 3 } } });
+  check(pg.plan() === '' && c.OFILE === null && !pg.session['synedria.file'] && pg.msg().indexOf('data-fundo="20261223-101010-123-transfer-import.json"') > 0 && ['file.terminalOnly', 'file.inArchive', 'file.inList'].every((k) => pg.msg().indexOf(c.esc(c.t(k, { n: 1 }))) > 0), '3 after the import: the result, where each one is, one undo button, the plan is gone');
   check(pg.of('/api/transfer').length === 1 && pg.of('/api/sessions?refresh=1').length === 1, '3 after the import: the lists are read again');
   await pg.click({ 'data-fundo': 'x-transfer-import.json' });
   check(pg.of('/api/transfer/undo')[0].body.check === true && pg.asked.length === 0, '3 undo: first the server counts what changed since');
@@ -166,7 +167,7 @@ async function opened(lang, list, more) {
 
   pg = await opened('el', ALL()); c = pg.ctx;
   await pg.change({ 'data-fsel': '5' }, { checked: true });
-  check(pg.EL['#fileCount'].textContent === c.tt('file.chosen', { n: 4, all: 9 }), '3 the number of chosen conversations follows the boxes');
+  check(pg.EL['#fileCount'].textContent === c.tt('file.chosen', { n: 4, all: 10 }), '3 the number of chosen conversations follows the boxes');
   pg.say = false;
   await pg.click({}, { id: 'fileImport' });
   check(pg.asked.length === 1 && pg.asked[0].text.indexOf('talk 5') > 0 && pg.asked[0].text.indexOf('talk 2') < 0 && pg.of('/api/file/import').length === 0, '3 continued on both: the question names it; the answer "cancel" sends nothing');
@@ -181,6 +182,26 @@ async function opened(lang, list, more) {
   await pg.click({}, { id: 'fileImport' });
   await pg.answer('/api/file/import', { ok: false, applied: false, gone: true, message: { key: 'file.err.gone' } });
   check(c.OFILE === null && pg.plan() === '' && pg.msg().indexOf(TEXT.el['file.err.gone']) > 0, '3 the server closed the file: the page says "open it again"');
+
+  // No answer of the server (Firefox stops after 5 minutes): never "nothing changed", the lists tell what happened.
+  for (const lang of ['en', 'el']) {
+    pg = await opened(lang, ALL()); c = pg.ctx;
+    await pg.click({}, { id: 'fileImport' });
+    await pg.answer('/api/file/import', { ok: false, lost: true, error: 'x' });
+    check(pg.msg().indexOf(c.esc(TEXT[lang]['transfer.lost'])) > 0 && pg.plan() === '' && pg.of('/api/file/plan').length === 0 && pg.session['synedria.file'], '3 ' + lang + ' no answer: the page says that the work goes on, the old plan is gone');
+    await pg.answer('/api/claude-running', { ok: true, claudeRunning: false });
+    await pg.answer('/api/sessions?refresh=1', { ok: false, error: 'x' });
+    await pg.answer('/api/transfer', { ok: true, dir: 'P:\\x', dirExists: true, dirProblem: '', packages: [], imports: [{ manifest: 'm', at: '2026-12-23T10:00:00Z', title: 'first', fromComputer: 'L', files: 9, conversations: 4 }] });
+    check(/<details class="more" open><summary>[^]*?data-xundo="m"/.test(pg.EL['#xferCard'].innerHTML), '3 ' + lang + ' when Synedria answers again: the list of imports is open');
+  }
+  pg = await opened('en', ALL()); c = pg.ctx;
+  c.xferAfterLost(1);
+  await pg.answer('/api/claude-running', { ok: false, lost: true });
+  check(pg.of('/api/sessions?refresh=1').length === 0, '3 still no answer: the page waits');
+  c.pickSet('p', 'i', 'x', true);
+  c.fileSave(c.pickList(), null, true); await flush();
+  await pg.answer('/api/file/save', { ok: false, lost: true, error: 'x' });
+  check(pg.msg().indexOf(c.esc(TEXT.en['file.lostSave'])) > 0 && c.pickList().length === 1, '3 a save without an answer: look in Downloads');
 
   // ---------- 4. the project folder is missing ----------
   pg = await opened('en', ALL()); c = pg.ctx;

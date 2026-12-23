@@ -337,7 +337,7 @@ function Test-SynFileOpen([string]$Id) {
   return [bool]($script:SynOpenFile -and $Id -and $Id -ceq $script:SynOpenFile.id -and (Test-Path -LiteralPath $script:SynOpenFile.dir -PathType Container))
 }
 
-# new, more, same, here, both, choose, blocked. See docs/SAVE-OPEN-FILE.md.
+# new, more, same, list, here, both, choose, blocked. See docs/SAVE-OPEN-FILE.md.
 function Get-SynFileState($plan, $work) {
   if ($plan.pathMode -eq 'choose') { return 'choose' }
   if (-not $plan.ok) { return 'blocked' }
@@ -346,7 +346,11 @@ function Get-SynFileState($plan, $work) {
     if ($plan.both -gt 0) { return 'both' }
     return 'here'
   }
-  if ($plan.add + $plan.replace -eq 0) { return 'same' }
+  if (@($conv | Where-Object { $_.action -ne 'same' }).Count -eq 0) {
+    # The messages are the same. "list": only the record of Claude Desktop is missing here, or older.
+    if ($plan.add + $plan.replace -gt 0) { return 'list' }
+    return 'same'
+  }
   if (@($conv | Where-Object { $_.kind -eq 'transcript' -and $_.action -ne 'add' }).Count -eq 0) { return 'new' }
   return 'more'
 }

@@ -127,7 +127,8 @@ function api(method, path, body) {
   return fetch(path, opt).then(function (r) {
     return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; });
   }, function () {
-    return { ok: false, error: t('app.noServer') };
+    // lost: no answer came. That does not say that nothing happened (Firefox stops waiting after 5 minutes).
+    return { ok: false, lost: true, error: t('app.noServer') };
   });
 }
 
@@ -869,7 +870,7 @@ function renderTransfer() {
     (r.dirExists ? '<button type="button" class="btn btn-sm btn-ghost" id="xferOpen">' + ic('folder') + '<span>' + esc(t('transfer.openFolder')) + '</span></button>' : '') + '</div></div></details>';
   var H = arr(r.imports);
   if (H.length) {
-    h += '<details class="more"><summary>' + ic('chevron') + esc(t('transfer.history')) + '</summary><div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><tbody>';
+    h += '<details class="more"' + (xferHistOpen ? ' open' : '') + '><summary>' + ic('chevron') + esc(t('transfer.history')) + '</summary><div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><tbody>';
     H.forEach(function (m) {
       h += '<tr><td>' + esc(fmtDate(m.at)) + '</td><td>' + esc(m.conversations > 1 ? t('file.history', { n: m.conversations }) + ' ' : '') + esc(m.title || '') + (m.conversations > 1 ? ', ...' : '') + '<div class="muted small-t">' + th('transfer.from', { computer: m.fromComputer }) + ' \u00b7 ' + esc(t('transfer.files', { n: m.files })) + '</div>' + (m.interrupted && !m.undoneAt ? '<div class="small-t">' + esc(t('transfer.interrupted')) + '</div>' : '') + '</td><td>' +
         (m.undoneAt ? pill('p-mu', t('move.undoneAt', { date: fmtDate(m.undoneAt) })) : '<button type="button" class="btn btn-sm" data-xundo="' + esc(m.manifest) + '">' + ic('history') + '<span>' + esc(t('move.btnUndo')) + '</span></button>') + '</td></tr>';
@@ -972,10 +973,26 @@ function xferRun(i, apply, btn, opts) {
   });
 }
 
+// No answer came for an import or an undo. Synedria goes on with it. The page waits until Synedria answers
+// again, then it reads the lists: "Imported conversations" is open and shows what happened.
+var xferHistOpen = false;
+function xferAfterLost(tries) {
+  xferHistOpen = true;
+  return api('GET', '/api/claude-running').then(function (x) {
+    if (x.lost) { if (tries > 0) setTimeout(function () { xferAfterLost(tries - 1); }, 5000); return; }
+    return api('GET', '/api/sessions?refresh=1').then(function (s) {
+      if (s.ok) { SESS = s; renderSessions(); }
+      return loadTransfer();
+    });
+  });
+}
+
 function xferShow(i, r) {
   var out = $('#xferOut-' + i);
   if (!out) return;
   var h = xferPlanHtml(r);
+  if (r.lost) { h = note('amber', esc(t('transfer.lost'))); xferAfterLost(120); }
+  else if (!r.ok && !r.message) h = errorBox(serverError(r));
   out.innerHTML = h;
   KEPT['#xferOut-' + i] = { html: h, at: Date.now() };
   if (r.applied) {
@@ -1052,6 +1069,7 @@ function xferUndo(b) {
     busy(b, true);
     api('POST', '/api/transfer/undo', { manifest: b.getAttribute('data-xundo') }).then(function (x) {
       busy(b, false);
+      if (x.lost) { var um = $('#xferUndoMsg'); if (um) um.innerHTML = note('amber', esc(t('transfer.lost'))); xferAfterLost(120); return; }
       showActionResult('#xferUndoMsg', x);
       arr(x.errors).forEach(function (e) { var el = $('#xferUndoMsg'); if (el) el.innerHTML += errorBox(e); });
       api('GET', '/api/sessions?refresh=1').then(function (s) { if (s.ok) { SESS = s; renderSessions(); } });

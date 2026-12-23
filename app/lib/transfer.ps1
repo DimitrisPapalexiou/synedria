@@ -1222,6 +1222,8 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
         $w.recordSame = ($text -ceq $hereText)
         $w.newer = ($rec.Contains('lastActivityAt') -and $rec.lastActivityAt -gt (Get-SynRecordInfo $hereText).lastActivityAt)
       }
+      # What the list of Claude Desktop will say here (a record that is here keeps its own "archived").
+      $plan.archived = [bool](Get-SynRecordInfo $text).archived
       $w.bytes = $script:Utf8NoBom.GetBytes($text)
       $w.expectedSha = Get-SynSha256Bytes $w.bytes
       $w.size = [int64]$w.bytes.Length
@@ -1495,7 +1497,7 @@ function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]
       $plan.ok = $false
       $plan.message = @{ key = 'transfer.importedErrors'; vars = @{ n = @($done | Where-Object { $_.action -ne 'error' }).Count } }
     } elseif ($plan.desktop.mode -eq 'record') {
-      $plan.message = @{ key = 'transfer.imported'; vars = @{ title = $plan.title } }
+      $plan.message = @{ key = $(if ($plan.archived) { 'transfer.importedArchived' } else { 'transfer.imported' }); vars = @{ title = $plan.title } }
     } else {
       $plan.message = @{ key = 'transfer.importedTerminal' }
     }

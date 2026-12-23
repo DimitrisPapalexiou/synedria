@@ -233,6 +233,27 @@ Check ((Invoke-SynFileImport $p.id @(Item 1 '' $false)).message.key -eq 'transfe
 Close-SynFile
 Check ((Get-TmpCount) -eq 0) 'close: no temporary file left'
 
+# Only the line of the Claude Desktop list is different: another title and a later time, the same messages.
+Use-Pc 'A'
+$recA2 = Join-Path $deskA "$ds2.json"
+$keepRec = [System.IO.File]::ReadAllText($recA2)
+[System.IO.File]::WriteAllText($recA2, (Get-RecText $ds2 $id2 '' 'two renamed' 1796203000000).Replace('"isArchived":false', '"isArchived":true'), $utf8)
+$ren = Save-SynSessionsFile @(Pick $folder1 $id2)
+Use-Pc 'B'
+$p = Open-TestFile $ren.path
+Check ($p.conversations[0].state -eq 'list' -and $p.conversations[0].replace -eq 1) "plan: only the list is different, not 'new messages' ($($p.conversations[0].state))"
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $false)
+$rb2 = ConvertFrom-Json ([System.IO.File]::ReadAllText((Join-Path $deskB "$ds2.json"), $utf8))
+Check ($x.ok -and $rb2.title -eq 'two renamed' -and -not $rb2.isArchived -and $x.inDesktop -eq 1 -and $x.archived -eq 0) 'import: the title comes, "archived" of this computer stays'
+$null = Undo-SynTransferImport $x.manifest
+Use-Pc 'H'
+New-Item -ItemType Directory -Force -Path (Join-Path $env:SYNEDRIA_DESKTOP_DIR "claude-code-sessions\$acc\$org") | Out-Null
+$p = Open-TestFile $ren.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $false)
+Check ($x.ok -and $x.inDesktop -eq 0 -and $x.archived -eq 1 -and $x.terminalOnly -eq 0) 'import: an archived conversation is counted as archived'
+Use-Pc 'A'
+[System.IO.File]::WriteAllText($recA2, $keepRec, $utf8)
+
 # ---------- the rules of 0.9.2: more, here, both ----------
 Use-Pc 'A'
 Add-Text $t2 (Line $id2 $cwd1 '2026-12-05T09:00:00.000Z' 'A went on in two')
