@@ -458,6 +458,14 @@ foreach ($k in $cases.Keys) {
   $x = Invoke-SynTransferImport -Package $k -Apply
   Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage') "hostile manifest ${k}: refused"
 }
+# The word "memory" (or any other name that is not a UUID) as an id: the files would land in the memory
+# folder of the project, which Claude reads in every new conversation.
+foreach ($fake in 'memory', 'MEMORY', "$id1`n", ('x' + $id1), 'agent-a1') {
+  New-ManifestZip 'x-memory.zip' { param($m) $m.session.cliSessionIds = @($m.session.cliSessionIds) + @($fake); $m.files += [pscustomobject]@{ entry = "projects/$($fake.Trim())/MEMORY.md"; kind = 'sidecar'; size = 1; sha256 = (Get-SynSha256Bytes $one) } } ([ordered]@{ "projects/$($fake.Trim())/MEMORY.md" = $one })
+  $x = Invoke-SynTransferImport -Package 'x-memory.zip' -Apply
+  Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage' -and $x.message.vars.error -eq 'bad session id') "hostile manifest: '$($fake.Trim())' as a session id is refused ($($x.message.vars.error))"
+}
+[System.IO.File]::Delete((Join-Path $xfer 'x-memory.zip'))
 New-ManifestZip 'm-newer.zip' { param($m) $m.formatVersion = 99 } $null
 $x = Invoke-SynTransferImport -Package 'm-newer.zip' -Apply
 Check ((-not $x.ok) -and $x.message.key -eq 'transfer.err.newerFormat') 'package of a newer Synedria: refused with its own message'

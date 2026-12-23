@@ -11,6 +11,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $script:SynTransferFormat = 'synedria-transfer'
 $script:SynTransferVersion = 1
 $script:RxSynId = '^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$'
+# In a package only the real form of an id is accepted: a UUID. An id is a file name and a folder name next to
+# "memory", which Claude reads in every new conversation: the word "memory" must never pass as an id.
+$script:RxSynUuid = '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z'
 $script:RxSynDesktopId = '^local_[A-Za-z0-9-]{1,80}$'
 $script:RxSynFolderId = '^[A-Za-z0-9_-]{1,80}$'
 $script:RxSynPackage = '^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.zip$'
@@ -514,7 +517,7 @@ function Test-SynManifest($m, $entries) {
   if ($origin -and ($origin.Length -gt 400 -or $origin -notmatch '^[A-Za-z]:\\' -or $origin -match '[\x00-\x1f<>"|?*]')) { return 'bad originCwd' }
   $ids = @(@(Get-SynProp $s 'cliSessionIds' @()) | ForEach-Object { [string]$_ })
   if ($ids.Count -lt 1 -or $ids.Count -gt 50) { return 'bad session ids' }
-  foreach ($id in $ids) { if ($id -notmatch $script:RxSynId) { return 'bad session id' } }
+  foreach ($id in $ids) { if ($id -notmatch $script:RxSynUuid) { return 'bad session id' } }
   $dsid = [string](Get-SynProp $s 'desktopSessionId' '')
   if ($dsid -and $dsid -notmatch $script:RxSynDesktopId) { return 'bad desktop session id' }
   foreach ($k in 'accountId', 'orgId') {
