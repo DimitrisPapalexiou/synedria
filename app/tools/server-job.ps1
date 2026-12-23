@@ -116,7 +116,13 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
   if ($real) { $job['pushTag'] = $tag }
   $srcRoot = ([string]$job['sourceRoot']).Replace('\', '/').TrimEnd('/')
   $argList = @((Quote $pushSh))
-  if ($real) { $argList += '--execute' }
+  # The real run gets the list that the person saw on the page (the dry run of the scan): the script
+  # uploads nothing that has a file outside that list (RESULT changed).
+  if ($real) {
+    $approved = Join-Path $JobDir 'push-approved.out'
+    if (-not (Test-Path -LiteralPath $approved)) { $job[$prefix + 'Error'] = 'server.push.noList'; Log 'push: no list of the scan, nothing uploaded'; return }
+    $argList += @('--execute', '--approved', (Quote ($approved.Replace('\', '/'))))
+  }
   $argList += @('--tag', $tag, '--root', (Quote $srcRoot))
   foreach ($n in @($job['projects'])) { if ([string]$n) { $argList += (Quote ([string]$n)) } }
   $outF = Join-Path $JobDir $outName
@@ -137,16 +143,20 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
   $text = ''
   if (Test-Path -LiteralPath $outF) { try { $text = [string](Read-SynSharedText $outF) } catch { $text = '' } }
   if (Test-Path -LiteralPath $errF) { try { Log ('push stderr: ' + [string](Read-SynSharedText $errF)) } catch { } }
-  Log $text
-  $pushedN = 0; $keptN = 0; $failedN = 0; $blockedN = 0; $skippedN = 0; $listN = 0
+  $pushedN = 0; $keptN = 0; $failedN = 0; $blockedN = 0; $skippedN = 0; $listN = 0; $changedN = 0
+  $short = New-Object System.Collections.Generic.List[string]
   foreach ($ln in ($text -split "`n")) {
+    # The list can be long: it stays in its own file, not in the log.
+    if ($ln.StartsWith("LIST`t")) { $listN++; continue }
+    $short.Add($ln)
     if ($ln.StartsWith('RESULT pushed ')) { $pushedN++ }
     elseif ($ln.StartsWith('RESULT kept ')) { $keptN++ }
     elseif ($ln.StartsWith('RESULT failed ')) { $failedN++ }
     elseif ($ln.StartsWith('RESULT blocked ')) { $blockedN++ }
     elseif ($ln.StartsWith('RESULT skipped ')) { $skippedN++ }
-    elseif ($ln.StartsWith("LIST`t")) { $listN++ }
+    elseif ($ln.StartsWith('RESULT changed ')) { $changedN++ }
   }
+  Log ($short.ToArray() -join "`n")
   if ($real) {
     $job['pushed'] = $pushedN
     $job['pushKept'] = $keptN
@@ -155,10 +165,11 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
   $job[$prefix + 'Blocked'] = $blockedN
   $job[$prefix + 'Skipped'] = $skippedN
   $job[$prefix + 'Listed'] = $listN
+  $job[$prefix + 'Changed'] = $changedN
   if (-not $job[$prefix + 'Error']) {
     if ($failedN -gt 0 -or -not $text.Contains('tag: ' + $tag)) { $job[$prefix + 'Error'] = 'server.push.failed' }
   }
-  Log ('push: pushed ' + $pushedN + ', kept ' + $keptN + ', failed ' + $failedN + ', blocked ' + $blockedN + ', skipped ' + $skippedN + ', files listed ' + $listN)
+  Log ('push: pushed ' + $pushedN + ', kept ' + $keptN + ', failed ' + $failedN + ', blocked ' + $blockedN + ', changed ' + $changedN + ', skipped ' + $skippedN + ', files listed ' + $listN)
 }
 
 # Connects and keeps what the server said in server.json. Ends the job when it fails.
@@ -256,6 +267,8 @@ function Invoke-RemoteVerify([bool]$withPackage) {
   $r = Invoke-SynSsh ([string]$job['host']) $script
   Log $r.text
   $local = Join-Path $JobDir 'verify.json'
+  # The answer of an earlier check must never be read as the answer of this one.
+  Remove-Item -LiteralPath $local -Force -ErrorAction SilentlyContinue
   $c = Invoke-SynScp @(([string]$job['host'] + ':' + $rd + '/verify.json'), $local)
   if ($c.code -ne 0) { Log ('verify: fetch failed ' + $c.text); return $false }
   $v = $null
@@ -263,9 +276,21 @@ function Invoke-RemoteVerify([bool]$withPackage) {
   $job['verifiedAt'] = Get-SynNowIso
   $job['verifyOk'] = [bool]($v -and $v.ok -eq $true)
   # Kept in the job: a later check runs without the package and cannot see it again.
-  if ($v -and $v.compared -eq $true) { $job['notUpdated'] = @($v.notUpdated | Where-Object { $_ } | ForEach-Object { [string]$_ }) }
+  if ($v -and $v.compared -eq $true) {
+    $job['compared'] = $true
+    $job['notUpdated'] = @($v.notUpdated | Where-Object { $_ } | ForEach-Object { [string]$_ })
+  }
   Log ('verify ok: ' + $job['verifyOk'] + ', not updated: ' + (@($job['notUpdated']) -join ','))
   return $true
+}
+
+# Keeps in the job the ids of the conversations that changed on this computer after the package was made
+# (Get-SynGrownSessions in servermove.ps1). The page shows them as "not updated".
+function Set-GrownSessions {
+  $m = $null
+  try { $m = Read-SynJson (Join-Path $JobDir 'manifest.json') } catch { $m = $null }
+  $job['grown'] = @(Get-SynGrownSessions $m)
+  Log ('changed on this computer after the package was made: ' + (@($job['grown']) -join ','))
 }
 
 # The local copies: pkg (conversations, .env) and files (files outside git, one file per index).
@@ -515,6 +540,9 @@ try {
       Step 'files'
       try { Invoke-FilesStep $true } catch { Log ('files: ' + $_.Exception.Message); $job['filesError'] = 'server.err.files'; try { Remove-LocalPackage | Out-Null } catch { } }
     }
+    # As late as possible: messages written here after the package was made (Claude can stay open) are
+    # not on the server. The size of every conversation of this computer is compared with the package.
+    Set-GrownSessions
     Step 'cleanup'
     if ($job['remoteLeft'] -eq $true) {
       if (Remove-RemoteDir 'pkg') { $job['remoteLeft'] = $false } else { Log 'the copy on the server was NOT removed' }
@@ -526,6 +554,7 @@ try {
   if ($phase -eq 'verify') {
     Step 'verify'
     if (-not (Invoke-RemoteVerify $false)) { Finish 'failed' 'server.err.verify' '' }
+    Set-GrownSessions
     Finish 'done' '' ''
   }
 

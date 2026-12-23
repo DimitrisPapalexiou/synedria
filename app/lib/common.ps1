@@ -306,6 +306,15 @@ function Backup-SynBrokenConfig {
   } catch { return '' }
 }
 
+# The message of every action that would have to save while config.json cannot be read. It names the copy
+# only when there is one.
+function Get-SynConfigBrokenMessage {
+  $bk = Backup-SynBrokenConfig
+  $vars = @{ path = (Get-SynConfigPath); backup = $bk }
+  if ($bk) { return @{ key = 'config.err.broken'; vars = $vars } }
+  return @{ key = 'config.err.brokenNoCopy'; vars = $vars }
+}
+
 # POST /api/config: changes the given keys and saves. Returns the config as Get-SynConfig reads it,
 # plus the list of values that were not accepted.
 function Set-SynConfigFromBody($body) {

@@ -21,7 +21,7 @@
 #   RESULT pushed|kept|failed <branch>      with --execute (failed also when the list cannot be made)
 #   RESULT blocked <branch>                 a .env file is inside commits that GitHub does not have
 #   RESULT changed <branch>                 it has files that the approved list does not have
-#   RESULT skipped nogit|stash|detached|big <what>   work that this script does NOT upload
+#   RESULT skipped nogit|nocommit|stash|detached|big <what>   work that this script does NOT upload
 #   LIST<TAB><project><TAB><branch><TAB><file>       a file that goes (or would go) to GitHub
 #   ENV<TAB><project><TAB><branch><TAB><file>        the .env file that blocks the branch
 #   NEW<TAB><project><TAB><branch><TAB><file>        a file that the approved list does not have
@@ -204,8 +204,13 @@ for p in "${PROJECTS[@]}"; do
     fi
     n=$(printf '%s\n' "$files" | wc -l | tr -d ' ')
     # The snapshot has HEAD as parent: the commits of HEAD that origin lacks go up with it.
-    if ! base=$(git -C "$w" rev-parse --verify -q 'HEAD^{commit}') || ! below=$(commit_files "$w" "$base"); then
-      echo "  snapshot $name: git could not list the commits below it (no commit yet?); not uploaded"
+    if ! base=$(git -C "$w" rev-parse --verify -q 'HEAD^{commit}'); then
+      echo "  $name: no commit yet, a snapshot is not possible: NOT uploaded"
+      echo "RESULT skipped nocommit $p/$name"
+      continue
+    fi
+    if ! below=$(commit_files "$w" "$base"); then
+      echo "  snapshot $name: git could not list the commits below it; not uploaded"
       echo "RESULT failed $TAG/wip/$name"
       continue
     fi

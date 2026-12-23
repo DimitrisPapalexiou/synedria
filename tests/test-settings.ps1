@@ -139,6 +139,28 @@ Check ([bool]$r.broken -and $r.backup -and (Test-Path -LiteralPath $r.backup) -a
 Save-SynConfig (Get-SynConfig)
 Check ((Get-FileHash -LiteralPath $cfgFile -Algorithm SHA256).Hash -eq $hBefore) 'broken config.json: Save-SynConfig writes nothing'
 Check (@(Get-ChildItem -LiteralPath (Join-Path $env:SYNEDRIA_HOME 'backups') -Filter 'config-broken-*.json').Count -eq 1) 'broken config.json: one copy per content, not one per save'
+# The other actions that save must not answer "ok" (they would save nothing).
+$r = Set-SynServerSettings ([pscustomobject]@{ host = 'macserver' })
+Check ((-not $r.ok) -and $r.message.key -eq 'config.err.broken' -and $r.message.vars.backup) 'broken config.json: the server settings are refused with the reason'
+$newDir = Join-Path $Work 'shared-new'
+$r = Test-SynPresenceFolder $newDir $true
+Check ((-not $r.ok) -and $r.message.key -eq 'config.err.broken' -and -not (Test-Path -LiteralPath $newDir)) 'broken config.json: the folder step of the setup is refused, no folder made'
+$hSet = ''
+if (Test-Path -LiteralPath $settings) { $hSet = (Get-FileHash -LiteralPath $settings).Hash }
+$r = Install-SynPresenceHooks -RepoDir $repo
+$hSet2 = ''
+if (Test-Path -LiteralPath $settings) { $hSet2 = (Get-FileHash -LiteralPath $settings).Hash }
+Check ((-not $r.ok) -and $r.message.key -eq 'config.err.broken' -and $hSet -eq $hSet2) 'broken config.json: the presence check is not installed, settings.json as it was'
+Check ((Get-FileHash -LiteralPath $cfgFile -Algorithm SHA256).Hash -eq $hBefore) 'broken config.json: still the same file after the three'
+# No copy could be made (a file is in the place of the backups folder): the message does not claim one.
+$bkDir = Join-Path $env:SYNEDRIA_HOME 'backups'
+$bkAside = Join-Path $env:SYNEDRIA_HOME 'backups-aside'
+Move-Item -LiteralPath $bkDir -Destination $bkAside
+[System.IO.File]::WriteAllText($bkDir, 'not a folder')
+$bm = Get-SynConfigBrokenMessage
+Check ($bm.key -eq 'config.err.brokenNoCopy' -and -not $bm.vars.backup) 'broken config.json and no copy possible: the message says so'
+Remove-Item -LiteralPath $bkDir -Force
+Move-Item -LiteralPath $bkAside -Destination $bkDir
 [System.IO.File]::WriteAllText($cfgFile, $cfgGood)
 Check (-not (Test-SynConfigBroken)) 'a good config.json is not broken'
 $r = Set-SynConfigFromBody ([pscustomobject]@{ language = 'el' })
@@ -153,6 +175,36 @@ foreach ($bad in @((Join-Path $Work 'no-such-folder'), 'relative\folder', '')) {
   $r = Set-SynConfigFromBody ([pscustomobject]@{ codeRoot = $bad })
   Check (@($r.rejected) -contains 'codeRoot' -and (Get-SynConfig).codeRoot -eq $projDir) ("codeRoot: '" + $bad + "' is refused, the folder stays")
 }
+
+# ---------- move to the server: messages written after the package was made; the list for GitHub ----------
+$proj = Join-Path $Work 'projects'
+$hist = Join-Path $proj 'C--dev-rook'
+New-Item -ItemType Directory -Force -Path $hist | Out-Null
+$ids = @('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333')
+$mfiles = @()
+foreach ($i in $ids) {
+  [System.IO.File]::WriteAllText((Join-Path $hist ($i + '.jsonl')), "{}`n")
+  $mfiles += [pscustomobject]@{ path = ('projects/C--dev-rook/' + $i + '.jsonl'); bytes = 3; kind = 'transcript' }
+}
+$man = [pscustomobject]@{ source = [pscustomobject]@{ projectsRoot = $proj }; files = $mfiles }
+Check (@(Get-SynGrownSessions $man).Count -eq 0) 'conversations with the size of the package: none has grown'
+[System.IO.File]::AppendAllText((Join-Path $hist ($ids[1] + '.jsonl')), "{}`n")
+[System.IO.File]::Delete((Join-Path $hist ($ids[2] + '.jsonl')))
+$g = @(Get-SynGrownSessions $man)
+Check ($g.Count -eq 1 -and $g[0] -eq $ids[1]) 'a message written after the package was made: only that conversation (a file that is gone is not named)'
+Check (@(Get-SynGrownSessions $null).Count -eq 0) 'no manifest: an empty answer, no error'
+
+$scan = New-SynJobId
+$sj = [ordered]@{ id = $scan; phase = 'scan'; state = 'done'; sourceRoot = 'C:\dev' }
+Write-SynJob $sj
+Check ((Get-SynApprovedPushList $scan 'C:\dev') -eq '') 'upload list: a scan without a list gives nothing'
+$planFile = Join-Path (Get-SynJobDir $scan) 'push-plan.out'
+[System.IO.File]::WriteAllText($planFile, "=== rook`nLIST`trook`tmain`ta.txt`n")
+Check ((Get-SynApprovedPushList $scan 'c:\dev') -eq $planFile) 'upload list: the list of that scan'
+Check ((Get-SynApprovedPushList $scan 'D:\other') -eq '' -and (Get-SynApprovedPushList '' 'C:\dev') -eq '' -and (Get-SynApprovedPushList '..\x' 'C:\dev') -eq '') 'upload list: another folder, no id or a bad id give nothing'
+$sj['pushPlanError'] = 'server.push.noBash'
+Write-SynJob $sj
+Check ((Get-SynApprovedPushList $scan 'C:\dev') -eq '') 'upload list: a scan whose list failed gives nothing'
 
 Write-Host ''
 Write-Host ("Passed: {0}  Failed: {1}" -f $script:pass, $script:fail) -ForegroundColor $(if ($script:fail) { 'Red' } else { 'Green' })

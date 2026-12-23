@@ -24,24 +24,24 @@ function srvSteps(job) {
 }
 
 // The lines for programs of scripts/transfer/push-transfer-branches.sh, per project:
-// files (LIST), more (LIST +N), env (ENV: the .env file that blocks a branch), blocked, skipped.
+// files (LIST), env (ENV: the .env file that blocks a branch), news (NEW: a file that was not in the list the
+// person saw), blocked, changed, skipped.
 function srvParsePush(text) {
   var by = {}, cur = '';
-  function P(n) { return by[n] || (by[n] = { files: [], more: 0, branches: [], env: [], blocked: [], skipped: [] }); }
+  function P(n) { return by[n] || (by[n] = { files: [], branches: [], env: [], news: [], blocked: [], changed: [], skipped: [] }); }
   String(text || '').split('\n').forEach(function (ln) {
     ln = ln.replace(/\r$/, '');
     if (ln.indexOf('=== ') === 0) { cur = ln.substring(4); P(cur); return; }
     var f = ln.split('\t');
-    if (f[0] === 'LIST' && f.length >= 4) {
+    if (f.length >= 4 && (f[0] === 'LIST' || f[0] === 'ENV' || f[0] === 'NEW')) {
       var x = P(f[1]);
-      if (x.branches.indexOf(f[2]) < 0) x.branches.push(f[2]);
-      if (/^\+\d+$/.test(f[3])) x.more += Number(f[3].substring(1)); else x.files.push({ branch: f[2], file: f.slice(3).join('\t') });
+      x[{ LIST: 'files', ENV: 'env', NEW: 'news' }[f[0]]].push({ branch: f[2], file: f.slice(3).join('\t') });
+      if (f[0] === 'LIST' && x.branches.indexOf(f[2]) < 0) x.branches.push(f[2]);
       return;
     }
-    if (f[0] === 'ENV' && f.length >= 4) { P(f[1]).env.push({ branch: f[2], file: f.slice(3).join('\t') }); return; }
-    var m = /^RESULT blocked (.+)$/.exec(ln);
-    if (m && cur) { P(cur).blocked.push(m[1]); return; }
-    m = /^RESULT skipped (nogit|stash|detached|big) (.+)$/.exec(ln);
+    var m = /^RESULT (blocked|changed) (.+)$/.exec(ln);
+    if (m && cur) { P(cur)[m[1]].push(m[2]); return; }
+    m = /^RESULT skipped (nogit|nocommit|stash|detached|big) (.+)$/.exec(ln);
     if (m && cur) P(cur).skipped.push({ why: m[1], what: m[2] });
   });
   return by;
@@ -49,25 +49,35 @@ function srvParsePush(text) {
 
 // The same, only for the given project names (all when the list is empty).
 function srvPushFor(text, names) {
-  var by = srvParsePush(text), out = { files: [], more: 0, branches: 0, env: [], blocked: 0, skipped: [] };
+  var by = srvParsePush(text), out = { files: [], branches: 0, env: [], news: [], blocked: 0, changed: 0, skipped: [] };
   Object.keys(by).forEach(function (n) {
     if (names && names.length && names.indexOf(n) < 0) return;
     var x = by[n];
-    x.files.forEach(function (f) { out.files.push({ project: n, branch: f.branch, file: f.file }); });
-    out.more += x.more; out.branches += x.branches.length; out.blocked += x.blocked.length;
-    x.env.forEach(function (e) { out.env.push({ project: n, branch: e.branch, file: e.file }); });
+    ['files', 'env', 'news'].forEach(function (k) {
+      x[k].forEach(function (f) { out[k].push({ project: n, branch: f.branch, file: f.file }); });
+    });
+    out.branches += x.branches.length; out.blocked += x.blocked.length; out.changed += x.changed.length;
     x.skipped.forEach(function (k) { out.skipped.push({ project: n, why: k.why, what: k.what }); });
   });
   return out;
 }
 
-// A list of files that go (or would go) to GitHub, closed: project, branch, file.
-function srvPushList(L, key, more) {
-  if (!L.files.length && !L.env.length) return '';
-  return '<details class="more" data-k="' + key + '"' + (SRV.open[key] ? ' open' : '') + '><summary>' + ic('chevron') + esc(t('server.push.listTitle', { n: L.files.length + L.more })) + '</summary><ul class="steps">' +
-    L.env.map(function (e) { return '<li class="small-t mono">' + pill('p-wn', t('server.push.envPill')) + ' ' + esc(e.project + ' \u00b7 ' + e.branch + ' \u00b7 ' + e.file) + '</li>'; }).join('') +
-    L.files.map(function (f) { return '<li class="small-t mono">' + esc(f.project + ' \u00b7 ' + f.branch + ' \u00b7 ' + f.file) + '</li>'; }).join('') +
-    (L.more ? '<li class="small-t muted">+' + esc(String(L.more)) + '</li>' : '') + '</ul></details>' + (more || '');
+function srvFileRows(list) {
+  return '<ul class="steps">' + list.map(function (f) { return '<li class="small-t mono">' + esc(f.project + ' \u00b7 ' + f.branch + ' \u00b7 ' + f.file) + '</li>'; }).join('') + '</ul>';
+}
+
+// A closed list of files: project, branch, file. titleKey says what happens to them. Every file is in it:
+// nothing goes to GitHub that this list does not show.
+function srvPushList(L, key, titleKey) {
+  if (!L.files.length) return '';
+  return '<details class="more" data-k="' + key + '"' + (SRV.open[key] ? ' open' : '') + '><summary>' + ic('chevron') + esc(t(titleKey, { n: L.files.length })) + '</summary>' + srvFileRows(L.files) + '</details>';
+}
+
+// Branches that stay here because a .env file is inside their commits, with the files.
+function srvBlockedText(L) {
+  var names = [];
+  L.env.forEach(function (e) { if (names.indexOf(e.file) < 0) names.push(e.file); });
+  return th('server.push.blocked', { n: L.blocked, file: names.slice(0, 3).join(', ') + (names.length > 3 ? ', ...' : '') }) + srvFileRows(L.env);
 }
 
 function srvPollStop() { if (SRV.timer) { clearTimeout(SRV.timer); SRV.timer = null; } }
@@ -272,15 +282,15 @@ function srvRenderJob() {
   }
   if ((job.phase === 'apply' || job.phase === 'verify' || job.phase === 'files') && job.state === 'done') {
     // "Safe to archive" holds only the conversations that are on the server with every message of this computer.
+    // "Do not open these here again" is about them alone; the others continue on this computer.
     var safe = srvSafeSessions(v, job);
     h = srvProofHtml(v, job) + srvNotMovedHtml(v, job, true) +
-      note('amber', th('server.done.never', { host: job.host })) +
       (job.remoteLeft ? note('amber', th('server.done.remoteLeft', { dir: job.remoteDir })) : '') +
       srvPushHtml(v, job) + srvFilesHtml(v, job, true) +
-      '<h4 class="srv-h4">' + esc(t('server.done.archiveTitle')) + '</h4><p class="muted small-t mt0">' + th('server.done.archiveLead') + '</p>' +
-      srvArchiveCount(safe) +
-      '<p class="muted small-t mt0">' + th('server.cont.lead', { host: job.host }) + '</p>' +
-      srvSessionsHtml(safe, true, v.verify, job) + srvReport('server.report.import', v.importReport) + srvReport('server.log', v.log) +
+      (safe.length ? '<h4 class="srv-h4">' + esc(t('server.done.archiveTitle')) + '</h4><p class="muted small-t mt0">' + th('server.done.archiveLead') + '</p>' +
+        note('amber', th('server.done.never', { host: job.host })) + srvArchiveCount(safe) +
+        '<p class="muted small-t mt0">' + th('server.cont.lead', { host: job.host }) + '</p>' +
+        srvSessionsHtml(safe, true, v.verify, job) : '') + srvReport('server.report.import', v.importReport) + srvReport('server.log', v.log) +
       (v.needsCleanup ? '' : srvSourcePick()) +
       '<div class="actions">' + srvBtn('srvVerify', 'check-circle', t('server.verify.btn')) +
       (job.files === true && !v.needsCleanup ? srvBtn('srvFiles', 'refresh', t('server.files.again')) : '') +
@@ -292,13 +302,53 @@ function srvRenderJob() {
   box.innerHTML = srvCard('computers', t('server.scan.title'), note('', esc(t('server.cancelled'))) + startBtn);
 }
 
-// The moved conversations without those that the server has only in an older copy.
-function srvSafeSessions(v, job) {
-  var S = srvStaleIds(v, job);
-  return arr(v.sessions).filter(function (s) { return !S[s.id]; });
+// What is known about each moved conversation:
+//   safe        the check on the server ran, passed, and the server has every message of this computer
+//   stale       the server kept an older copy of an earlier move (compared with the package)
+//   grown       written to on this computer after the package was made
+//   different   the server had it with other content, and it was never compared (who is newer is not known)
+//   bad         not found on the server, or not readable there
+//   unchecked   no answer of the check for it, or nothing to compare it with
+function srvStates(v, job) {
+  var V = v.verify, by = {}, stale = {}, grown = {}, diff = {}, out = {};
+  arr(V && V.list).forEach(function (x) { if (x) { by[x.id] = x; if (x.notUpdated) stale[x.id] = true; } });
+  arr(job.notUpdated).forEach(function (id) { if (id) stale[id] = true; });
+  arr(job.grown).forEach(function (id) { if (id) grown[id] = true; });
+  var compared = job.compared === true || !!(V && V.compared === true), S = v.importSummary;
+  if (!compared) arr(S && S.differentConversations).forEach(function (id) { diff[id] = true; });
+  var ids = arr(v.sessions).map(function (s) { return s.id; });
+  Object.keys(by).concat(Object.keys(stale)).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+  ids.forEach(function (id) {
+    var x = by[id];
+    if (stale[id]) out[id] = 'stale';
+    else if (grown[id]) out[id] = 'grown';
+    else if (!x || x.notCompared) out[id] = 'unchecked';
+    else if (!x.ok) out[id] = 'bad';
+    else if (diff[id]) out[id] = 'different';
+    else out[id] = (compared || S) ? 'safe' : 'unchecked';
+  });
+  return out;
 }
 
-// One visible section "What was NOT transferred" on the ready card and on the done card. Every item is a
+function srvIdsOf(states, names) { return Object.keys(states).filter(function (id) { return names.indexOf(states[id]) >= 0; }); }
+
+// "Safe to archive": the check ran, it passed, and nothing of this computer is missing on the server.
+function srvSafeSessions(v, job) {
+  var S = srvStates(v, job);
+  return arr(v.sessions).filter(function (s) { return S[s.id] === 'safe'; });
+}
+
+// Titles of conversations as a list; more(id) adds a word to a row.
+function srvTitleRows(v, ids, more) {
+  var byId = {};
+  arr(v.sessions).forEach(function (s) { byId[s.id] = s; });
+  return '<ul class="steps">' + ids.map(function (id) {
+    var s = byId[id] || {};
+    return '<li class="small-t">' + esc(s.title || t('sessions.noTitle')) + (s.project ? ' <span class="muted">(' + esc(s.project) + ')</span>' : '') + ' <span class="mono muted">' + esc(id) + '</span>' + (more ? ' ' + more(id) : '') + '</li>';
+  }).join('') + '</ul>';
+}
+
+// One visible section, "What will NOT be transferred" / "What was NOT transferred", on the ready card and on the done card. Every item is a
 // fact with a number; the section is not shown when there is nothing to say.
 function srvNotMovedHtml(v, job, done) {
   var items = [];
@@ -307,14 +357,10 @@ function srvNotMovedHtml(v, job, done) {
   if (nm) items.push(nm);
   // Before the transfer: conversations that the server has already with other content (the test import
   // says so); they are not updated. After it, the check on the server names them (below).
-  var S0 = v.dryRunSummary;
+  var S0 = v.dryRunSummary, ids;
   if (!done && S0 && arr(S0.differentConversations).length) {
-    var ids = arr(S0.differentConversations), byId = {};
-    arr(v.sessions).forEach(function (s) { byId[s.id] = s; });
-    items.push(th('server.left.differentReady', { n: ids.length, host: job.host }) + '<ul class="steps">' + ids.map(function (id) {
-      var s = byId[id] || { id: id };
-      return '<li class="small-t">' + esc(s.title || t('sessions.noTitle')) + (s.project ? ' <span class="muted">(' + esc(s.project) + ')</span>' : '') + ' <span class="mono muted">' + esc(id) + '</span></li>';
-    }).join('') + '</ul>');
+    ids = arr(S0.differentConversations);
+    items.push(th('server.left.differentReady', { n: ids.length, host: job.host }) + srvTitleRows(v, ids));
   }
   // New 2: .env files that are not placed (the project folder is missing on the server, ...).
   var SE = done ? (v.importSummary || v.dryRunSummary) : v.dryRunSummary;
@@ -322,13 +368,22 @@ function srvNotMovedHtml(v, job, done) {
     var k = { 'no project folder': 'server.left.envNoFolder', 'other git origin': 'server.left.envOrigin', 'link': 'server.left.envLink' }[e.why];
     if (k) items.push(th(k, { n: Number(e.n) || 0, project: e.project, folder: e.folder || '', host: job.host }));
   });
+  // A second move: files that the server has already with other content (it keeps its own).
+  [['differentFiles', 'server.left.files'], ['envDifferent', 'server.left.envDifferent']].forEach(function (k) {
+    var F = arr(SE && SE[k[0]]);
+    if (!F.length) return;
+    items.push(th(k[1], { n: F.length, host: job.host }) + '<ul class="steps">' + F.slice(0, 100).map(function (f) {
+      return '<li class="small-t mono">' + esc(f.project + ' \u00b7 ' + f.path) + '</li>';
+    }).join('') + (F.length > 100 ? '<li class="small-t muted">+' + esc(String(F.length - 100)) + '</li>' : '') + '</ul>');
+  });
   // A and New 1: work that is only on this computer and did not go to GitHub.
   if (job.files === true) {
     var L = srvPushFor(job.push === true ? v.pushReport : v.pushPlan, arr(job.projects));
-    if (job.push !== true && (L.files.length || L.env.length)) {
-      items.push(th('server.left.notPushed', { n: L.files.length + L.more, b: L.branches }) + srvPushList(L, 'leftPushList'));
+    if (job.push !== true && L.files.length) {
+      items.push(th('server.left.notPushed', { n: L.files.length, b: L.branches }) + srvPushList(L, 'leftPushList', 'server.left.hereList'));
     }
-    if (job.push === true && L.blocked) items.push(th('server.push.blocked', { n: L.blocked }));
+    if (L.blocked) items.push(srvBlockedText(L));
+    if (L.changed) items.push(th('server.push.changed', { n: L.changed }) + srvFileRows(L.news));
     // The box was not checked and the check itself could not run (no Git Bash, an error): say so.
     if (job.push !== true && job.pushPlanError) items.push(th('server.left.notChecked'));
     if (L.skipped.length) {
@@ -338,18 +393,18 @@ function srvNotMovedHtml(v, job, done) {
     }
   }
   if (done) {
-    var S = srvStaleIds(v, job);
-    var stale = arr(v.sessions).filter(function (s) { return S[s.id]; });
-    var n = Object.keys(S).length;
-    if (n) {
-      items.push(th('server.left.stale', { n: n, host: job.host }) +
-        '<ul class="steps">' + (stale.length ? stale : Object.keys(S).map(function (id) { return { id: id }; })).map(function (s) {
-          return '<li class="small-t">' + esc(s.title || t('sessions.noTitle')) + (s.project ? ' <span class="muted">(' + esc(s.project) + ')</span>' : '') + ' <span class="mono muted">' + esc(s.id) + '</span></li>';
-        }).join('') + '</ul>');
-    }
+    var S = srvStates(v, job), V = {};
+    arr(v.verify && v.verify.list).forEach(function (x) { if (x) V[x.id] = x; });
+    [['stale', 'server.left.stale'], ['grown', 'server.left.grown'], ['different', 'server.left.differentReady'], ['bad', 'server.left.bad'], ['unchecked', 'server.left.unchecked']].forEach(function (k) {
+      ids = srvIdsOf(S, [k[0]]);
+      if (!ids.length) return;
+      items.push(th(k[1], { n: ids.length, host: job.host }) + srvTitleRows(v, ids, k[0] !== 'bad' ? null : function (id) {
+        return pill('p-wn', t(V[id].found ? 'server.proof.rowBad' : 'server.proof.rowMissing', { bad: V[id].bad || 0 }));
+      }));
+    });
   }
   if (!items.length) return '';
-  return '<div class="srv-left"><h4 class="srv-h4">' + esc(t('server.left.title')) + '</h4>' +
+  return '<div class="srv-left"><h4 class="srv-h4">' + esc(t(done ? 'server.left.title' : 'server.left.titleReady')) + '</h4>' +
     items.map(function (x) { return note('amber', x); }).join('') + '</div>';
 }
 
@@ -378,29 +433,24 @@ function srvCleanupNote(job) {
   return note('warn', th(c === 'missing' || c === 'nofile' ? 'server.cleanup.unset' : 'server.cleanup.unknown'));
 }
 
-// The ids of the conversations that the server had already from an earlier move and that did NOT get the
-// newer messages of this computer (verify-transfer.py --package, kept in the job for a later check).
-function srvStaleIds(v, job) {
-  var S = {};
-  arr(job && job.notUpdated).forEach(function (id) { if (id) S[id] = true; });
-  arr(v && v.verify && v.verify.list).forEach(function (x) { if (x && x.notUpdated) S[x.id] = true; });
-  return S;
-}
-
 // The proof that the move worked: what the server itself said after the import (verify-transfer.py).
 function srvProofHtml(v, job) {
   var V = v.verify, L = V ? arr(V.list) : [];
   var lines = 0, bad = 0, okN = 0;
-  var S = srvStaleIds(v, job), staleN = Object.keys(S).length;
+  var S = srvStates(v, job), all = Object.keys(S).length;
+  var staleN = srvIdsOf(S, ['stale', 'grown', 'different']).length, badN = srvIdsOf(S, ['bad', 'unchecked']).length;
   L.forEach(function (x) { lines += Number(x.lines) || 0; bad += Number(x.bad) || 0; if (x.ok) okN++; });
-  var good = !!(V && okN === L.length && L.length && !staleN);
-  // Orange, not green: some conversations are on the server only in an older copy.
-  var stale = !!(V && okN === L.length && staleN);
-  var cls = good ? 'good' : (V ? 'warn' : 'plain');
-  var title = good ? 'server.proof.title' : (stale ? 'server.proof.titleStale' : (V ? 'server.proof.titleWarn' : 'server.title.done'));
+  // Green only when every conversation is safe. Orange: not up to date, not passed, or not checked.
+  var good = !!(V && all && !staleN && !badN);
+  var stale = !!(V && staleN && !badN);
+  // A move of an old version had no check (verifyOk is not there); since then a missing answer means that the
+  // check could not run, for example because the connection was lost.
+  var lost = !V && job.verifyOk === false;
+  var cls = good ? 'good' : (V || lost ? 'warn' : 'plain');
+  var title = good ? 'server.proof.title' : (stale ? 'server.proof.titleStale' : (V ? 'server.proof.titleWarn' : (lost ? 'server.proof.titleLost' : 'server.title.done')));
   var lead = good ? th('server.proof.lead', { host: job.host }) : (stale ? th('server.proof.leadStale', { n: staleN, host: job.host }) :
-    (V ? th('server.proof.leadWarn', { n: L.length - okN }) : th('server.proof.none')));
-  var head = '<div class="srv-hero ' + cls + '"><span class="srv-hero-ic">' + ic(good ? 'check-circle' : (V ? 'alert' : 'check')) + '</span><div>' +
+    (V ? th('server.proof.leadWarn', { n: badN }) : th(lost ? 'server.proof.lost' : 'server.proof.none')));
+  var head = '<div class="srv-hero ' + cls + '"><span class="srv-hero-ic">' + ic(good ? 'check-circle' : (cls === 'warn' ? 'alert' : 'check')) + '</span><div>' +
     '<h3>' + esc(t(title, { host: job.host })) + '</h3>' + '<p>' + lead + '</p></div></div>';
   if (!V) return head;
   function stat(n, label, cls) { return '<div class="stat"><span class="tile ' + (cls || 't-ok') + '">' + ic(cls === 't-am' ? 'alert' : 'check') + '</span><div><b>' + esc(String(n)) + '</b><span>' + esc(label) + '</span></div></div>'; }
@@ -464,14 +514,17 @@ function srvPushBox(v) {
   if (job.cloud === true || job.files === false) return '';
   var names = Object.keys(SRV.picked).filter(function (k) { return SRV.picked[k]; });
   var L = srvPushFor(v.pushPlan, names);
+  // Without a list there is nothing to agree to: the box stays closed.
+  var none = !!job.pushPlanError;
+  if (none) SRV.push = false;
   var h = '<h4 class="srv-h4">' + esc(t('server.push.boxTitle')) + '</h4>' +
-    '<label class="check"><input type="checkbox" id="srvPush"' + (SRV.push === true ? ' checked' : '') + '><span>' + esc(t('server.push.box')) + '</span></label>' +
+    '<label class="check"><input type="checkbox" id="srvPush"' + (SRV.push === true ? ' checked' : '') + (none ? ' disabled' : '') + '><span>' + esc(t('server.push.box')) + '</span></label>' +
     '<p class="muted small-t mt0">' + th('server.push.boxHint') + '</p>';
-  if (job.pushPlanError) h += note('amber', th(job.pushPlanError, { tag: '' }));
+  if (none) h += note('amber', th('server.left.notChecked'));
   else if (!names.length) h += '<p class="muted small-t mt0">' + esc(t('server.push.pickFirst')) + '</p>';
-  else if (!L.files.length && !L.env.length) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
-  if (L.env.length) h += note('amber', th('server.push.blocked', { n: L.blocked }));
-  return '<div id="srvPushBox">' + h + srvPushList(L, 'pushPlanList') + '</div>';
+  else if (!L.files.length && !L.blocked) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
+  if (names.length && L.blocked) h += note('amber', srvBlockedText(L));
+  return '<div id="srvPushBox">' + h + (names.length ? srvPushList(L, 'pushPlanList', 'server.push.listTitle') : '') + '</div>';
 }
 
 function srvUpdatePickButton() {
@@ -494,9 +547,9 @@ function srvPushHtml(v, job) {
   var h = '<h4 class="srv-h4">' + esc(t('server.push.title')) + '</h4>';
   if (job.pushError) h += note('amber', th(job.pushError, { tag: job.pushTag || '' }));
   if (n) h += note('ok', th('server.push.ok', { n: n, tag: job.pushTag || '' }));
-  else if (!job.pushError && !L.blocked) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
-  // Branches blocked by a .env file: named in "What was NOT transferred"; the list below shows the file.
-  return h + srvPushList(L, 'pushList') + srvReport('server.report.push', v.pushReport);
+  else if (!job.pushError && !L.blocked && !L.changed) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
+  // Branches that stayed here (a .env file, files that the list did not show): in "What was NOT transferred".
+  return h + srvPushList(L, 'pushList', 'server.push.listTitle') + srvReport('server.report.push', v.pushReport);
 }
 
 // The files outside git: what the server lacks (ready card) or what was copied (done card).
@@ -581,10 +634,8 @@ function srvSessionsHtml(list, forArchive, verify, job) {
   var cont = !!(forArchive && job);
   var byId = {};
   if (verify) arr(verify.list).forEach(function (x) { byId[x.id] = x; });
-  var S = cont ? srvStaleIds(SRV.view, job) : {};
   function vcell(id) {
     var x = byId[id];
-    if (S[id]) return '<span class="pill p-am" title="' + esc(tt('server.proof.rowStaleHint', { n: (x && x.missingMessages) || 0 })) + '">' + esc(t('server.proof.rowStale')) + '</span>';
     if (!x) return '';
     if (x.ok) {
       var other = Number(x.cwdOutside) || 0;
@@ -622,7 +673,7 @@ function srvClick(e) {
   if (b.id === 'srvPrepare') {
     var names = Object.keys(SRV.picked).filter(function (k) { return SRV.picked[k]; });
     // push: only true when the box is checked (closed by default).
-    if (names.length) srvStart('/api/server/prepare', { projects: names, source: (job && job.source) || 1, push: SRV.push === true }, b);
+    if (names.length) srvStart('/api/server/prepare', { projects: names, source: (job && job.source) || 1, push: SRV.push === true, scan: (job && job.id) || '' }, b);
     return;
   }
   if (b.id === 'srvFiles' && job) { srvStart('/api/server/files', { id: job.id }, b); return; }

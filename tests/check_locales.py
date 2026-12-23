@@ -12,7 +12,7 @@ TAG = re.compile(r'<[^>]+>')
 # Forbidden words per language (STYLE-GUIDE 2). Other languages: only the em dash is checked here.
 BAD = {
     'en': re.compile(r'\b(maybe|might|probably|simply)\b|\bjust (?!now)', re.I),
-    'el': re.compile(r'μάλλον|ίσως|χρειάζεται|με το χέρι', re.I),
+    'el': re.compile(r'μάλλον|ίσως|μπορεί |χρειάζεται|με το χέρι', re.I),   # the same list as tests/test-locales.ps1
 }
 EXTRA_KEYS = {'meta.machineTranslated'}
 
@@ -53,7 +53,9 @@ QUOTES = [
     ('server.files.notCopied', 'server.files.again'), ('server.proof.none', 'server.verify.btn'),
     ('server.done.archCount', 'server.done.archCheck'), ('server.push.failed', 'server.report.push'),
     ('server.err.noSource', 'server.conn.advanced'), ('server.files.resultWarn', 'server.files.colProblems'),
-    ('server.proof.leadWarn', 'server.col.check'), ('server.scan.cloudDenied', 'server.col.server'),
+    ('server.proof.leadWarn', 'server.left.title'), ('server.proof.leadStale', 'server.left.title'), ('server.proof.leadStale1', 'server.left.title'),
+    ('server.proof.lost', 'server.verify.btn'), ('server.push.noList', 'server.scan.again'),
+    ('server.scan.cloudDenied', 'server.col.server'),
     ('server.done.never', 'server.cont.btn'), ('server.cont.lead', 'server.cont.btn'),
     ('transfer.err.teamFolder', 'transfer.changeFolder'), ('transfer.err.localFolder', 'transfer.changeFolder'),
 ]

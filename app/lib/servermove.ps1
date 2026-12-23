@@ -248,6 +248,8 @@ function Test-SynServer([string]$hostName, [string]$root) {
 
 # Saves the host (and the optional roots) after a good test.
 function Set-SynServerSettings($body) {
+  # Save-SynConfig writes nothing over a config.json that cannot be read: say so, never "saved".
+  if (Test-SynConfigBroken) { return [ordered]@{ ok = $false; message = (Get-SynConfigBrokenMessage) } }
   $cfg = Get-SynConfig
   $h = ([string](Get-SynProp $body 'host' '')).Trim()
   if ($h -and -not (Test-SynServerHostText $h)) { return [ordered]@{ ok = $false; message = @{ key = 'server.err.host' } } }
@@ -409,7 +411,7 @@ function Get-SynServerJobView([string]$id) {
   # without the box). Only the lines for programs; the page groups them by project.
   $view.pushPlan = ''
   $pt = Read-SynJobText $jid 'push-plan.out'
-  if ($pt) { $view.pushPlan = ((@($pt -split "`n") | Where-Object { $_ -match '^(LIST|ENV)\t|^RESULT |^=== ' }) -join "`n") }
+  if ($pt) { $view.pushPlan = ((@($pt -split "`n") | Where-Object { $_ -match '^(LIST|ENV|NEW)\t|^RESULT |^=== ' }) -join "`n") }
   $view.importReport = Read-SynJobText $jid 'import-execute.md'
   $view.log = Read-SynJobText $jid 'job.log'
   # What was NOT transferred: the counts of the exporter (conversations outside the projects) and the
@@ -550,6 +552,37 @@ function Get-SynJobSessions([string]$id) {
   return $out.ToArray()
 }
 
+# The ids of the conversations whose file on this computer no longer has the size that the manifest of the
+# package says: something was written in them after the package was made, and it is not on the server.
+# A file that is gone or cannot be read is not reported (the server has the copy of the package).
+function Get-SynGrownSessions($manifest) {
+  $ids = New-Object System.Collections.Generic.List[string]
+  if (-not $manifest -or -not $manifest.source) { return $ids.ToArray() }
+  $projRoot = [string]$manifest.source.projectsRoot
+  if (-not $projRoot) { return $ids.ToArray() }
+  foreach ($f in @($manifest.files)) {
+    if (-not $f -or [string]$f.kind -ne 'transcript') { continue }
+    $parts = ([string]$f.path).Split('/')
+    if ($parts.Length -ne 3 -or $parts[0] -ne 'projects') { continue }
+    try {
+      $fi = New-Object System.IO.FileInfo([System.IO.Path]::Combine($projRoot, $parts[1], $parts[2]))
+      if ($fi.Exists -and $fi.Length -ne [int64]$f.bytes) { $ids.Add([System.IO.Path]::GetFileNameWithoutExtension($parts[2])) }
+    } catch { }
+  }
+  return $ids.ToArray()
+}
+
+# The list of files that the person saw next to the box "upload to GitHub": the dry run of the scan job
+# whose card was on the page. Returns its path, or '' when there is no such list (then nothing is uploaded).
+function Get-SynApprovedPushList([string]$scanId, [string]$sourceRoot) {
+  $s = Read-SynJob $scanId
+  if (-not $s -or [string]$s.phase -ne 'scan' -or [string]$s.state -ne 'done') { return '' }
+  if ([string]$s.pushPlanError -or -not ([string]$s.sourceRoot -ieq $sourceRoot)) { return '' }
+  $p = Join-Path (Get-SynJobDir $scanId) 'push-plan.out'
+  if (Test-Path -LiteralPath $p -PathType Leaf) { return $p }
+  return ''
+}
+
 # Starts the worker for one phase. Only one job may run at a time.
 function Start-SynServerJob([string]$phase, $body) {
   $latest = Get-SynLatestJob
@@ -581,6 +614,11 @@ function Start-SynServerJob([string]$phase, $body) {
     # Upload to GitHub only when the person checked the box (closed by default). Never for a cloud source.
     # Compared with $true: [bool]'false' is $true in PowerShell.
     $push = ($phase -eq 'prepare') -and ((Get-SynProp $body 'push' $false) -eq $true) -and -not [bool]$src.cloud
+    $approved = ''
+    if ($push) {
+      $approved = Get-SynApprovedPushList ([string](Get-SynProp $body 'scan' '')) ([string]$src.source)
+      if (-not $approved) { return [ordered]@{ ok = $false; message = @{ key = 'server.push.noList' } } }
+    }
     $job = [ordered]@{
       id = (New-SynJobId); phase = $phase; state = 'running'; step = 'start'; startedAt = (Get-SynNowIso)
       host = $set.host; codeRoot = $set.codeRoot; transferDir = $set.transferDir; sourceRoot = [string]$src.source
@@ -612,6 +650,10 @@ function Start-SynServerJob([string]$phase, $body) {
     $job['detail'] = ''
   }
   Write-SynJob $job
+  if ($phase -eq 'prepare' -and $approved) {
+    # Without this copy the worker uploads nothing (it says so).
+    try { [System.IO.File]::Copy($approved, (Join-Path (Get-SynJobDir ([string]$job['id'])) 'push-approved.out'), $true) } catch { }
+  }
   $worker = Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\server-job.ps1'
   $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
   try {

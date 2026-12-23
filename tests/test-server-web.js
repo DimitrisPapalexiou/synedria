@@ -36,7 +36,7 @@ function box() { EL['#srvJob'] = { innerHTML: '' }; return EL['#srvJob']; }
 
 const EVIL = '<img src=x onerror=alert(1)>';
 // Lines of scripts/transfer/push-transfer-branches.sh (dry run): two projects, one branch blocked by a .env.
-const PUSHPLAN = ['=== Bento', 'LIST\tBento\tfeature\tsrc/a.js', 'LIST\tBento\twip/main\t' + EVIL, 'LIST\tBento\twip/main\t+3',
+const PUSHPLAN = ['=== Bento', 'LIST\tBento\tfeature\tsrc/a.js', 'LIST\tBento\twip/main\t' + EVIL, 'LIST\tBento\twip/main\t+3', 'LIST\tBento\twip/main\tb.txt',
   '=== Rook', 'ENV\tRook\tleaky\tconf/.env', 'RESULT blocked transfer/x/leaky', 'LIST\tRook\tmain\tREADME.md', 'RESULT skipped stash Rook 2'].join('\n');
 const scanView = {
   ok: true, job: { id: '20261205-120000-abcdef', phase: 'scan', state: 'done', step: 'scan', host: 'tango' },
@@ -74,11 +74,11 @@ const states = [
   ['apply failed', { ok: true, job: { id: 'i', phase: 'apply', state: 'failed', step: 'import', host: 'tango', error: 'server.err.import', remoteDir: '/r/i' }, importReport: 'imp' }],
   ['apply done', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteLeft: true, remoteDir: '/r/i' }, importReport: 'imp', sessions: sessions }],
   ['apply done, checked', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i', verifiedAt: '2026-12-05T10:40:00Z' }, importReport: 'imp', sessions: sessions,
-    verify: { ok: true, list: [{ id: '1111', found: true, ok: true, lines: 792, bad: 0, cwdOutside: 24, cwdOutsideValues: [EVIL] }] } }],
+    verify: { ok: true, compared: true, list: [{ id: '1111', found: true, ok: true, lines: 792, bad: 0, cwdOutside: 24, cwdOutsideValues: [EVIL] }] } }],
   ['apply done, check found a problem', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i' }, sessions: sessions,
     verify: { ok: false, list: [{ id: '1111', found: true, ok: false, lines: 5, bad: 2 }] } }],
   ['verify running', { ok: true, job: { id: 'i', phase: 'verify', state: 'running', step: 'verify', host: 'tango' } }],
-  ['verify done', { ok: true, job: { id: 'i', phase: 'verify', state: 'done', step: 'verify', host: 'tango', remoteDir: '/r/i' }, sessions: sessions, verify: { ok: true, list: [{ id: '1111', found: true, ok: true, lines: 1, bad: 0 }] } }],
+  ['verify done', { ok: true, job: { id: 'i', phase: 'verify', state: 'done', step: 'verify', host: 'tango', remoteDir: '/r/i' }, sessions: sessions, verify: { ok: true, compared: true, list: [{ id: '1111', found: true, ok: true, lines: 1, bad: 0 }] } }],
   ['verify failed', { ok: true, job: { id: 'i', phase: 'verify', state: 'failed', step: 'verify', host: 'tango', error: 'server.err.verify', remoteDir: '/r/i' } }],
   ['cancelled', { ok: true, job: { id: 'i', phase: 'cancel', state: 'cancelled', step: 'cleanup', host: 'tango' } }],
   ['scan done, cloud source', cloudScan],
@@ -87,11 +87,12 @@ const states = [
   ['prepare ready, files error', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, filesError: 'server.err.filesCopy', remoteDir: '/r/i' }, sessions: sessions }],
   ['prepare ready, cloud', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'check', host: 'tango', files: false, cloud: true, source: 2, remoteDir: '/r/i' }, sessions: sessions }],
   ['apply done with files', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', files: true, filesOk: true, remoteDir: '/r/i' }, sessions: sessions, filesPlan: filesPlan, filesResult: filesResultOk,
-    verify: { ok: true, list: [{ id: '1111', found: true, ok: true, lines: 792, bad: 0 }] } }],
+    verify: { ok: true, compared: true, list: [{ id: '1111', found: true, ok: true, lines: 792, bad: 0 }] } }],
   ['apply done, files not copied', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', files: true, filesOk: false, filesError: 'server.err.filesSpace', remoteDir: '/r/i' }, sessions: sessions, filesPlan: filesPlan }],
   ['files running', { ok: true, job: { id: 'i', phase: 'files', state: 'running', step: 'files', host: 'tango', files: true }, log: 'x' }],
   ['files done with problems', { ok: true, job: { id: 'i', phase: 'files', state: 'done', step: 'files', host: 'tango', files: true, filesOk: false, remoteDir: '/r/i' }, sessions: sessions, filesResult: filesResultBad }],
-  ['apply done, one not archived', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i' }, sessions: sessions.concat([Object.assign({}, sessions[0], { id: '2222', archived: false })]) }],
+  ['apply done, one not archived', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i' }, sessions: sessions.concat([Object.assign({}, sessions[0], { id: '2222', archived: false })]),
+    verify: { ok: true, compared: true, list: [{ id: '1111', found: true, ok: true, lines: 9, bad: 0 }, { id: '2222', found: true, ok: true, lines: 9, bad: 0 }] } }],
   ['prepare ready, work pushed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, remoteDir: '/r/i', pushTag: 'transfer/workplace-20261205-2015', pushed: 4, pushKept: 1, pushFailed: 0 }, sessions: sessions, pushReport: 'RESULT pushed ' + EVIL }],
   ['prepare ready, push failed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 1, pushFailed: 2, pushError: 'server.push.failed' }, sessions: sessions }],
   ['prepare ready, no Git Bash', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, remoteDir: '/r/i', pushError: 'server.push.noBash' }, sessions: sessions }],
@@ -135,7 +136,8 @@ for (const lang of ['en', 'el']) {
     check(b.innerHTML.indexOf('<img') < 0, lang + ' ' + name + ': names and details are escaped');
     if (name === 'apply done, checked') check(b.innerHTML.indexOf('srv-hero good') > 0 && b.innerHTML.indexOf('792') > 0 && b.innerHTML.indexOf('srvVerify') > 0, lang + ' the proof card shows the check and the button');
     if (name === 'apply done') check(b.innerHTML.indexOf('srvVerify') > 0, lang + ' an older move offers the check on the server');
-    if (name === 'apply done') check(b.innerHTML.indexOf('srvArchCheck') < 0 && b.innerHTML.indexOf('note ok') > 0, lang + ' every conversation archived on the PC: no check button, a green note');
+    if (name === 'apply done') check(b.innerHTML.indexOf(ctx.t('server.done.archiveTitle')) < 0 && b.innerHTML.indexOf('data-cont') < 0 && b.innerHTML.indexOf(ctx.t('server.done.never', { host: 'tango' }).substring(0, 30)) < 0, lang + ' a move without a check: nothing is "Safe to archive"');
+    if (name === 'apply done, checked') check(b.innerHTML.indexOf('srvArchCheck') < 0 && b.innerHTML.indexOf('note ok') > 0, lang + ' every conversation archived on the PC: no check button, a green note');
     if (name === 'apply done, one not archived') check(b.innerHTML.indexOf('srvArchCheck') > 0 && b.innerHTML.indexOf('1') > 0 && b.innerHTML.indexOf('2') > 0, lang + ' one conversation not archived: the count and the check button');
     if (name === 'apply done, checked') check(b.innerHTML.indexOf('24') > 0 && b.innerHTML.indexOf('server.log') < 0, lang + ' a conversation with lines of a side note: checked, with a note');
     if (name === 'no job') check(b.innerHTML.indexOf('name="srvSrc"') > 0 && b.innerHTML.indexOf('pCloud Drive') > 0, lang + ' two sources: the page offers the choice');
@@ -165,7 +167,7 @@ for (const lang of ['en', 'el']) {
       // Pick a project: the list follows the pick (Bento: 2 files + 3 more; Rook: blocked by .env).
       ctx.SRV.picked = { Bento: true };
       const l = ctx.srvPushFor(view.pushPlan, ['Bento']);
-      check(l.files.length === 2 && l.more === 3 && l.env.length === 0, lang + ' push plan of one project: its files only');
+      check(l.files.length === 4 && l.env.length === 0, lang + ' push plan of one project: its files only');
       const r = ctx.srvPushFor(view.pushPlan, ['Rook']);
       check(r.env.length === 1 && r.blocked === 1 && r.skipped.length === 1 && r.skipped[0].why === 'stash', lang + ' push plan: .env blocks the branch, the stash is named');
       const pb = ctx.srvPushBox(view);
@@ -186,13 +188,13 @@ for (const lang of ['en', 'el']) {
     }
     if (name === 'verify done, not updated kept in the job') check(b.innerHTML.indexOf('srv-hero good') < 0 && b.innerHTML.indexOf(ctx.t('server.left.title')) > 0 && b.innerHTML.indexOf('data-cont="1111"') < 0, lang + ' a later check without the package keeps "not updated"');
     if (name === 'prepare ready, things not transferred') {
-      const h = b.innerHTML, left = h.indexOf(ctx.t('server.left.title')), btn = h.indexOf('id="srvApply"');
-      check(left > 0 && left < btn, lang + ' ready: "What was NOT transferred" is shown before "Transfer now"');
+      const h = b.innerHTML, left = h.indexOf(ctx.t('server.left.titleReady')), btn = h.indexOf('id="srvApply"');
+      check(left > 0 && left < btn && h.indexOf(ctx.t('server.left.title') + '<') < 0, lang + ' ready: "What will NOT be transferred" is shown before "Transfer now"');
       const part = h.substring(left, btn);
       check(part.indexOf('194') > 0 && part.indexOf('191') > 0 && part.indexOf('C:\\dev') > 0, lang + ' ready: conversations of the folder itself and outside, counted as conversations');
       check(part.indexOf('/Users/d/dev/rook') > 0 && part.indexOf('.env') > 0, lang + ' ready: .env files that will not be placed, with the missing folder');
       check(part.indexOf('1111') > 0, lang + ' ready: a conversation the server has already with other content');
-      check(part.indexOf('git stash') > 0 && part.indexOf(ctx.t('server.left.notPushed', { n: 3, b: 3 }).substring(3, 25)) > 0, lang + ' ready: box not checked, the work only here and the stash are named');
+      check(part.indexOf('git stash') > 0 && part.indexOf(ctx.t('server.left.notPushed', { n: 5, b: 3 }).substring(3, 25)) > 0, lang + ' ready: box not checked, the work only here and the stash are named');
     }
     if (name === 'apply done, things not transferred') {
       const h = b.innerHTML, left = h.indexOf(ctx.t('server.left.title')), arch = h.indexOf(ctx.t('server.done.archiveTitle'));
@@ -200,7 +202,7 @@ for (const lang of ['en', 'el']) {
       check(h.substring(left, arch).indexOf('/Users/d/dev/rook') > 0, lang + ' done: the .env that did not arrive is named');
       check(h.indexOf(ctx.t('server.push.blocked', { n: 1 }).substring(3, 20)) > left && h.indexOf(ctx.t('server.push.blocked', { n: 1 }).substring(3, 20)) < arch, lang + ' done: the branch blocked by a .env file is in the section');
     }
-    if (name === 'prepare ready, the check of the work only here could not run') check(b.innerHTML.indexOf(ctx.t('server.left.title')) > 0 && b.innerHTML.indexOf(ctx.t('server.left.notChecked').substring(3, 30)) > 0, lang + ' ready: the check of the work only here could not run, and the page says so');
+    if (name === 'prepare ready, the check of the work only here could not run') check(b.innerHTML.indexOf(ctx.t('server.left.titleReady')) > 0 && b.innerHTML.indexOf(ctx.t('server.left.notChecked').substring(3, 30)) > 0, lang + ' ready: the check of the work only here could not run, and the page says so');
     if (name === 'prepare ready, things not transferred') check(ctx.srvSkippedText({ why: 'big', what: 'Rook/main/a&b.bin', project: 'Rook' }).indexOf('&amp;') < 0, lang + ' a skipped file name is escaped once, not twice');
     if (name === 'scan done, conversations only outside the projects') check(b.innerHTML.indexOf(ctx.t('server.scan.noneInProjects')) > 0 && b.innerHTML.indexOf('191') > 0, lang + ' scan: not the bare "no conversations": the 191 outside the projects are named');
     if (name === 'files failed') check(b.innerHTML.indexOf('srvCancel') > 0, lang + ' files failed with a copy left: the page offers the cleanup');
@@ -220,6 +222,65 @@ for (const lang of ['en', 'el']) {
   err = null;
   try { ctx.srvRenderConn(); } catch (e) { err = e; }
   check(!err && EL['#srvConnCard'].innerHTML.indexOf('<img') < 0, lang + ' connection card with a failed test, host escaped');
+}
+
+// ---- what the independent review of 0.9.2 found: cards that said more than the program knew ----
+const text = (h) => h.replace(/<\/(li|p|h3|h4|td|div|tr|button)>/g, '\n').replace(/<[^>]*>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+for (const lang of ['en', 'el']) {
+  ctx.STR = JSON.parse(fs.readFileSync(path.join(root, 'locales', lang + '.json'), 'utf8'));
+  vm.runInContext('LANG = "' + lang + '"; EN = this.EN; STR = this.STR;', ctx);
+  const T = (k, v) => text(ctx.t(k, v));
+  const start = (k, v) => T(k, v).substring(0, 40);
+  const two = [Object.assign({}, sessions[0], { id: '1111', title: 'GOOD', archived: false }), Object.assign({}, sessions[0], { id: '2222', title: 'OTHER', archived: false })];
+  const J = (x) => Object.assign({ id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', files: true, push: false, projects: ['Rook'], remoteDir: '/r/i' }, x || {});
+  const row = (id, x) => Object.assign({ id: id, found: true, ok: true, lines: 9, bad: 0 }, x || {});
+  const imp = { execute: true, differentConversations: ['2222'], differentFiles: [], envDifferent: [], envNotPlaced: [] };
+  const clean = Object.assign({}, imp, { differentConversations: [] });
+  const ok2 = { ok: true, compared: true, notUpdated: [], list: [row('1111'), row('2222')] };
+  function card(view) {
+    const b = box(); ctx.SRV.view = view; ctx.srvRenderJob();
+    const x = text(b.innerHTML), a = x.indexOf(T('server.done.archiveTitle'));
+    return { html: b.innerHTML, text: x, hero: (b.innerHTML.match(/srv-hero (\w+)/) || [])[1], safe: a < 0 ? '' : x.substring(a), left: a < 0 ? x : x.substring(0, a),
+      raw: (b.innerHTML.match(/\bserver\.[a-zA-Z]+\.[a-zA-Z.]+/g) || []).length };
+  }
+  let c;
+  c = card({ ok: true, job: J({ compared: true }), sessions: two, importSummary: clean, verify: ok2 });
+  check(c.hero === 'good' && c.safe.indexOf('GOOD') > 0 && c.safe.indexOf('OTHER') > 0 && c.safe.indexOf(start('server.done.never', { host: 'tango' })) > 0, lang + ' P4 all checked and compared: green, both safe, with the warning');
+  c = card({ ok: true, job: J({ verifyOk: false }), sessions: two, importSummary: imp, verify: null });
+  check(c.hero === 'warn' && !c.safe && c.text.indexOf(start('server.proof.lost')) > 0 && c.text.indexOf(start('server.proof.none')) < 0, lang + ' P4 the check could not run: not green, nothing safe, the true reason');
+  check(c.text.indexOf(start('server.done.never', { host: 'tango' })) < 0 && c.text.indexOf('GOOD') > 0, lang + ' P4 nothing safe: no "do not open here", the conversations are named as not checked');
+  c = card({ ok: true, job: J({ verifyOk: true, phase: 'verify' }), sessions: two, importSummary: imp, verify: { ok: true, compared: false, list: [row('1111'), row('2222')] } });
+  check(c.hero === 'warn' && c.safe.indexOf('GOOD') > 0 && c.safe.indexOf('OTHER') < 0 && c.left.indexOf('OTHER') > 0, lang + ' P4 "Check again" without the package: what the importer found different stays out of "safe"');
+  c = card({ ok: true, job: J({ verifyOk: true, phase: 'verify' }), sessions: two, verify: { ok: true, compared: false, list: [row('1111'), row('2222')] } });
+  check(c.hero === 'warn' && !c.safe, lang + ' P4 never compared and no summary of the importer: nothing is safe');
+  c = card({ ok: true, job: J(), sessions: two, importSummary: clean, verify: { ok: false, compared: true, notUpdated: [], list: [row('1111'), { id: '2222', found: false, ok: false }] } });
+  check(c.hero === 'warn' && c.safe.indexOf('OTHER') < 0 && c.left.indexOf(T('server.proof.rowMissing')) > 0, lang + ' P4 not found on the server: not safe, and named');
+  c = card({ ok: true, job: J(), sessions: two, importSummary: clean, verify: { ok: false, compared: false, notUpdated: [], list: [row('1111', { ok: false, notCompared: true }), row('2222', { ok: false, notCompared: true })] } });
+  check(c.hero === 'warn' && !c.safe, lang + ' P4 could not be compared with the package: not safe');
+  c = card({ ok: true, job: J({ notUpdated: ['1111', '2222'], compared: true }), sessions: two, verify: { ok: false, compared: true, notUpdated: ['1111', '2222'], list: [row('1111', { notUpdated: true }), row('2222', { notUpdated: true })] } });
+  check(!c.safe && c.text.indexOf(start('server.done.never', { host: 'tango' })) < 0, lang + ' P4 all not updated: no "Safe to archive" and no "do not open here"');
+  c = card({ ok: true, job: J({ grown: ['2222'], compared: true }), sessions: two, importSummary: clean, verify: ok2 });
+  check(c.hero === 'warn' && c.safe.indexOf('GOOD') > 0 && c.safe.indexOf('OTHER') < 0 && c.left.indexOf(start('server.left.grown', { n: 1 })) > 0, lang + ' P3 written to here after the package was made: orange, named, not safe');
+  // The ready card.
+  const R = (x) => J(Object.assign({ phase: 'prepare', state: 'ready' }, x || {}));
+  c = card({ ok: true, job: R(), sessions: two, dryRunSummary: imp });
+  check(c.text.indexOf(T('server.left.titleReady')) > 0 && c.text.indexOf('OTHER') > 0 && c.text.indexOf(start('server.left.differentReady', { n: 1, host: 'tango' })) > 0, lang + ' P10 ready: the title is in the future');
+  c = card({ ok: true, job: R({ projects: ['Bento'] }), sessions: two, pushPlan: PUSHPLAN });
+  check(c.text.indexOf(T('server.left.hereList', { n: 4 })) > 0 && c.text.indexOf(T('server.push.listTitle', { n: 4 })) < 0, lang + ' P7 box not checked: the list says that the files stay here');
+  c = card({ ok: true, job: R({ projects: ['P'] }), sessions: two, pushPlan: '=== P\nENV\tP\tmain\tconf/.env\nRESULT blocked t/main' });
+  check(c.text.indexOf(start('server.left.notPushed', { n: 0, b: 0 })) < 0 && c.text.indexOf(T('server.push.blocked', { n: 1, file: 'conf/.env' })) > 0 && c.html.indexOf('{file}') < 0, lang + ' P7, P9 only a blocked branch: the reason is the .env file, by name');
+  c = card({ ok: true, job: R({ push: true, projects: ['P'], pushTag: 't', pushed: 0 }), sessions: two, pushReport: '=== P\nNEW\tP\twip/main\tcustomers.xlsx\nRESULT changed t/wip/main' });
+  check(c.text.indexOf(start('server.push.changed', { n: 1 })) > 0 && c.text.indexOf('customers.xlsx') > 0 && c.text.indexOf(start('server.push.none')) < 0, lang + ' M2 new files after the list: not uploaded, the files are named');
+  const ms = Object.assign({}, clean, { differentFiles: [{ project: 'Rook', path: 'memory/MEMORY.md' }], envDifferent: [{ project: 'Rook', path: EVIL }] });
+  for (const v of [{ job: R(), dryRunSummary: ms }, { job: J(), importSummary: ms, verify: ok2 }]) {
+    c = card(Object.assign({ ok: true, sessions: two }, v));
+    check(c.text.indexOf('memory/MEMORY.md') > 0 && c.text.indexOf(start('server.left.envDifferent', { n: 1, host: 'tango' })) > 0 && c.html.indexOf('<img') < 0 && !c.raw, lang + ' M1 memory and .env with other content on the server are named (' + v.job.phase + ')');
+  }
+  // The box of the scan card.
+  ctx.SRV.picked = { Rook: true }; ctx.SRV.push = true;
+  let h = ctx.srvPushBox({ job: { files: true, pushPlanError: 'server.push.noBash' }, pushPlan: '' });
+  check(text(h).indexOf(T('server.left.notChecked').substring(0, 30)) >= 0 && text(h).indexOf(start('server.push.noBash')) < 0 && /id="srvPush"[^>]*disabled/.test(h) && !/id="srvPush"[^>]*checked/.test(h), lang + ' P10 scan without Git Bash: "could not check", and the box cannot be checked');
+  ctx.SRV.push = false; ctx.SRV.picked = {};
 }
 
 console.log('');

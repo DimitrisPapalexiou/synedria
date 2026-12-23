@@ -20,8 +20,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def read(*parts):
-    with open(os.path.join(ROOT, *parts), encoding='ascii') as f:
+def read(*parts, **kw):
+    with open(os.path.join(ROOT, *parts), encoding=kw.get('encoding', 'ascii')) as f:
         return f.read().replace('\r\n', '\n')
 
 
@@ -46,6 +46,18 @@ class ServerJob(unittest.TestCase):
         self.assertRegex(self.move, r"\(Get-SynProp \$body 'push' \$false\) -eq \$true")
         self.assertRegex(self.move, r"-and -not \[bool\]\$src\.cloud")
         self.assertIn('push = [bool]$push;', self.move)
+
+    def test_the_real_push_gets_the_list_the_person_saw(self):
+        self.assertIn("$argList += @('--execute', '--approved',", self.job)
+        self.assertEqual(self.job.count("'--execute'"), 1)
+        self.assertRegex(self.move, r"Get-SynApprovedPushList \(\[string\]\(Get-SynProp \$body 'scan' ''\)\)")
+        self.assertIn("scan: (job && job.id)", read('app', 'web', 'server.js', encoding='utf-8'))
+
+    def test_grown_conversations_are_looked_for_after_the_import_and_at_every_check(self):
+        apply = self.job[self.job.index("if ($phase -eq 'apply') {"):self.job.index("if ($phase -eq 'verify') {")]
+        verify = self.job[self.job.index("if ($phase -eq 'verify') {"):self.job.index("if ($phase -eq 'files') {")]
+        self.assertGreater(apply.index('Set-GrownSessions'), apply.index("Invoke-RemoteImport 'execute'"))
+        self.assertIn('Set-GrownSessions', verify)
 
     def test_job_folder_is_private(self):
         mk = re.findall(r'"([^"]*mkdir -p[^"]*)"', self.job)
