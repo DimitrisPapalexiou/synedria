@@ -21,6 +21,7 @@ $script:SynLimits = @{
   directoryBytes = 64MB    # the list of names at the end of the zip
   manifestBytes  = 16MB
   recordBytes    = 100MB   # one Claude Desktop record
+  recordsBytes   = 200MB   # the Claude Desktop records of all the conversations in one file: they are read into memory
   unpackedBytes  = 8GB     # everything in one file, unpacked
   ratio          = 200     # unpacked : packed, checked only above ratioFrom
   ratioFrom      = 1GB
@@ -220,22 +221,31 @@ function Get-SynZipDirectorySize($fs) {
   if ($at -lt 0) { [void]$fs.Seek(0, [System.IO.SeekOrigin]::Begin); return [int64]-1 }
   $end = $len - $take + $at
   $start = [int64][System.BitConverter]::ToUInt32($b, $at + 16)
-  if ($start -eq 4294967295) { $start = $end }
-  # Zip64 (more than 65,535 names or 4 GB): the locator is right before the end record.
+  # Zip64 (more than 65,535 names or 4 GB): a field of the end record is full, and the real numbers are in
+  # another record. Its locator must be right before the end record: .NET also searches further up, so a zip
+  # that has it somewhere else could show this check one list and .NET another one.
+  $full = $false
+  foreach ($o in 4, 6, 8, 10) { if ([System.BitConverter]::ToUInt16($b, $at + $o) -eq 65535) { $full = $true } }
+  foreach ($o in 12, 16) { if ([System.BitConverter]::ToUInt32($b, $at + $o) -eq 4294967295) { $full = $true } }
+  $loc = New-Object byte[] 20
+  $hasLoc = $false
   if ($end -ge 20) {
-    $loc = New-Object byte[] 20
     [void]$fs.Seek($end - 20, [System.IO.SeekOrigin]::Begin)
-    if ($fs.Read($loc, 0, 20) -eq 20 -and [System.BitConverter]::ToUInt32($loc, 0) -eq 0x07064b50) {
+    $hasLoc = ($fs.Read($loc, 0, 20) -eq 20 -and [System.BitConverter]::ToUInt32($loc, 0) -eq 0x07064b50)
+  }
+  if ($full -or $hasLoc) {
+    $start64 = [int64]-1
+    if ($hasLoc) {
       $pos64 = [System.BitConverter]::ToInt64($loc, 8)
-      if ($pos64 -ge 0 -and $pos64 + 56 -le $len) {
+      if ($pos64 -ge 0 -and $pos64 -le $end - 76) {
         $rec64 = New-Object byte[] 56
         [void]$fs.Seek($pos64, [System.IO.SeekOrigin]::Begin)
-        if ($fs.Read($rec64, 0, 56) -eq 56) {
-          $start64 = [System.BitConverter]::ToInt64($rec64, 48)
-          if ($start64 -ge 0 -and $start64 -lt $start) { $start = $start64 }
-        }
+        if ($fs.Read($rec64, 0, 56) -eq 56 -and [System.BitConverter]::ToUInt32($rec64, 0) -eq 0x06064b50) { $start64 = [System.BitConverter]::ToInt64($rec64, 48) }
       }
     }
+    if ($start64 -lt 0) { [void]$fs.Seek(0, [System.IO.SeekOrigin]::Begin); return [int64]-1 }
+    # The longer of the two lists counts.
+    if ($start64 -lt $start) { $start = $start64 }
   }
   [void]$fs.Seek(0, [System.IO.SeekOrigin]::Begin)
   if ($start -gt $end) { return [int64]0 }
@@ -249,6 +259,13 @@ function Test-SynFreeSpace([string]$path, [int64]$need) {
     if ($root -notmatch '^[A-Za-z]:') { return $true }
     return (((New-Object System.IO.DriveInfo($root)).AvailableFreeSpace - $need) -ge $script:SynLimits.spareBytes)
   } catch { return $true }
+}
+
+# Windows PowerShell 5.1 works with paths of up to 259 characters (a folder: 247).
+function Test-SynPathTooLong([string]$path) {
+  if ($path.Length -gt 259) { return $true }
+  $at = $path.LastIndexOf('\')
+  return ($at -gt 247)
 }
 
 # The time that says how new a file is. Transcripts: the last "timestamp" inside the file
@@ -1099,6 +1116,42 @@ function Resolve-SynFolder([string]$path) {
   } catch { return '' }
 }
 
+# What a transcript says about how Claude worked in it. The transcript is never changed: these lines are part of
+# the conversation. The page warns before the import.
+#   bypass     Claude ran without asking (a line with permissionMode bypassPermissions or dontAsk)
+#   worktree   the conversation was in a git worktree of the other computer
+# Claude Code never writes a letter as \u00.. . Such a text can hide a word from this search: it counts as bypass.
+$script:RxSynBypass = New-Object System.Text.RegularExpressions.Regex('"permissionMode"\s*:\s*"(?:bypassPermissions|dontAsk)"|(?<!\\)(?:\\\\)*\\u00[4-7][0-9a-fA-F]')
+$script:RxSynWorktree = New-Object System.Text.RegularExpressions.Regex('"type"\s*:\s*"worktree-state"')
+$script:SynTranscriptNotes = @{}    # package|size|entry -> the answer: the plan is made again after every choice
+
+function Get-SynTranscriptNotes($pkg, [string]$name, [int64]$size) {
+  $key = '{0}|{1}|{2}' -f $pkg.path, $pkg.fs.Length, $name
+  if ($script:SynTranscriptNotes.ContainsKey($key)) { return $script:SynTranscriptNotes[$key] }
+  $r = @{ bypass = $false; worktree = $false }
+  $zs = $pkg.entries[$name].Open()
+  try {
+    # In blocks: one line can be as large as the file. Each block starts with the end of the one before.
+    $sr = New-Object System.IO.StreamReader($zs, [System.Text.Encoding]::UTF8, $false, 65536)
+    $buf = New-Object char[] 1048576
+    $tail = ''
+    $total = [int64]0
+    while ($total -le $size) {
+      $n = $sr.Read($buf, 0, $buf.Length)
+      if ($n -le 0) { break }
+      $total += $n
+      $text = $tail + (New-Object string ($buf, 0, $n))
+      if (-not $r.bypass -and $script:RxSynBypass.IsMatch($text)) { $r.bypass = $true }
+      if (-not $r.worktree -and $script:RxSynWorktree.IsMatch($text)) { $r.worktree = $true }
+      if ($r.bypass -and $r.worktree) { break }
+      $tail = $text.Substring([Math]::Max(0, $text.Length - 200))
+    }
+  } finally { $zs.Close() }
+  if ($script:SynTranscriptNotes.Count -gt 1000) { $script:SynTranscriptNotes.Clear() }
+  $script:SynTranscriptNotes[$key] = $r
+  return $r
+}
+
 # The plan of an import. Nothing is written. Returns @{ plan (for the page); work (for apply) }.
 # -AnyFolder: when the project folder is missing here, $TargetCwd can be any folder of this computer,
 # not only the folders with the same name (a file that was opened: the person chooses where).
@@ -1111,7 +1164,7 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
     title = [string]$s.title; fromComputer = [string]$m.source.computer; createdAt = [string]$m.createdAt
     cwd = $cwd; targetCwd = ''; pathMode = ''; candidates = @(); experimental = $false
     projectPath = ''; desktop = $null; archived = [bool](Get-SynProp $s 'archived' $false)
-    items = @(); add = 0; same = 0; replace = 0; conflict = 0; both = 0; sidecar = 0
+    items = @(); add = 0; same = 0; replace = 0; conflict = 0; both = 0; sidecar = 0; bypass = $false; worktreeState = $false
     claudeRunning = (Test-SynMoveBlocked); needsConfirm = $false; message = $null
   }
   $out = @{ plan = $plan; work = @() }
@@ -1175,13 +1228,19 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
     } else {
       $rel = $en.Substring('projects/'.Length)
       $w.name = $rel
+      if ($kind -eq 'transcript') {
+        $notes = Get-SynTranscriptNotes $pkg $en $w.size
+        if ($notes.bypass) { $plan.bypass = $true }
+        if ($notes.worktree) { $plan.worktreeState = $true }
+      }
       $w.target = Join-Path $projPath ($rel.Replace('/', '\'))
     }
+    if (Test-SynPathTooLong $w.target) { $plan.message = @{ key = 'transfer.err.longPath'; vars = @{ path = $w.target } }; return $out }
     # The names were checked before. This is the second lock: never a file outside the Claude folders.
     $within = $projPath
     if ($kind -eq 'desktop') { $within = $dt.dir }
     if (-not (Test-SynUnderRoot $w.target $within) -or -not ($kind -eq 'desktop' -or (Test-SynUnderRoot $projPath (Get-ClaudeProjectsRoot)))) {
-      $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'a path is too long, or it is outside the Claude folders: ' + $w.name } }; return $out
+      $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'a path is outside the Claude folders: ' + $w.name } }; return $out
     }
     if (-not (Test-Path -LiteralPath $w.target)) { $w.action = 'add' }
     elseif (Test-Path -LiteralPath $w.target -PathType Container) { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'a folder is in the way: ' + $w.target } }; return $out }

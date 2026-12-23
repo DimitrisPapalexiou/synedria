@@ -287,6 +287,7 @@ function fileRowHtml(c) {
   return '<div class="rowi file-i"><input type="checkbox" data-fsel="' + c.n + '" aria-label="' + esc(t('file.pick', { title: title }, true)) + '"' + (can && OFILE.sel[c.n] ? ' checked' : '') + (can ? '' : ' disabled') + '>' +
     '<div class="rowi-main"><b>' + esc(title) + '</b><div>' + [esc(c.cwd), esc(fmtDate(c.lastActivityAt)), esc(fmtSize(c.totalBytes)), esc(t('transfer.files', { n: c.files }))].filter(Boolean).join(' · ') + '</div>' +
     '<div class="file-state"><span class="file-tag ' + FILE_ACT[c.state] + '">' + esc(t('file.state.' + c.state)) + '</span> ' + text + '</div>' +
+    (c.state === 'same' || c.state === 'blocked' ? '' : xferWarnHtml(c)) +
     // A chosen folder can be changed.
     (c.state === 'choose' || c.pathMode === 'changed' ? fileChooseHtml(c) : '') + (c.state === 'choose' || c.state === 'blocked' ? '' : fileDetailsHtml(c)) + '</div></div>';
 }

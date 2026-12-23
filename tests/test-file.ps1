@@ -526,6 +526,67 @@ Assert-Refused (Join-Path $hostile 'bomb.zip') 'file.err.bad' 'a zip bomb (compr
 $lim.ratioFrom = 1GB
 Check (@(Tree $Work | Where-Object { (Split-Path -Leaf $_) -eq 'evil.txt' }).Count -eq 0) 'no file escaped'
 
+# ---------- what the transcript says about permissions ----------
+function New-TalkBytes([string]$u, [string]$more) {
+  return , (New-PackageBytes $u @($u) ([ordered]@{ "projects/$u.jsonl" = $utf8.GetBytes((Line $u $cwd1 '2026-12-01T10:00:00.000Z' 'ok') + $more + "`n") }) $null)
+}
+# The words start 10 characters before the end of the first block (1048576 characters).
+$fill = 'y' * (1048576 - 10 - 8 - (Line ('e' * 36) $cwd1 '2026-12-01T10:00:00.000Z' 'ok').Length)
+$talks = @(
+  @('no such line', '{"type":"permission-mode","permissionMode":"acceptEdits"}', $false, $false),
+  @('bypassPermissions', '{"type":"permission-mode","permissionMode":"bypassPermissions"}', $true, $false),
+  @('dontAsk, with spaces', '{"permissionMode" : "dontAsk"}', $true, $false),
+  @('across two blocks', ('{"x":"' + $fill + '","permissionMode":"bypassPermissions"}'), $true, $false),
+  @('hidden with an escape', '{"permissionMode":"\u0062ypassPermissions"}', $true, $false),
+  @('only text that talks about it', '{"text":"\"permissionMode\":\"bypassPermissions\" and C:\\u0041"}', $false, $false),
+  @('a worktree', '{"type":"worktree-state","worktreeSession":{}}', $false, $true)
+)
+$packs = @()
+for ($i = 0; $i -lt $talks.Count; $i++) { $packs += , (New-TalkBytes ('eeeeeeee-0000-4000-8000-00000000000' + $i) $talks[$i][1]) }
+New-Several (Join-Path $hostile 'talks.zip') $packs $null
+$p = Open-TestFile (Join-Path $hostile 'talks.zip')
+for ($i = 0; $i -lt $talks.Count; $i++) {
+  $c = $p.conversations[$i]
+  Check ($c.state -eq 'new' -and [bool]$c.bypass -eq $talks[$i][2] -and [bool]$c.worktreeState -eq $talks[$i][3]) "plan, permissions in the transcript: $($talks[$i][0]) (bypass=$($c.bypass) worktree=$($c.worktreeState))"
+}
+Close-SynFile
+
+# ---------- a path that is too long for Windows PowerShell ----------
+$u = 'eeeeeeee-0000-4000-8000-0000000000aa'
+$long = "projects/$u/" + ('d' * 120) + '/' + ('f' * 120) + '.txt'
+$lp = New-PackageBytes $u @($u) ([ordered]@{ "projects/$u.jsonl" = $text; $long = $text }) { param($f) if ($f.entry -eq $long) { $f.kind = 'sidecar' } }
+[System.IO.File]::WriteAllBytes((Join-Path $hostile 'long.zip'), $lp)
+$p = Open-TestFile (Join-Path $hostile 'long.zip')
+Check ($p.ok -and $p.conversations[0].state -eq 'blocked' -and $p.conversations[0].message.key -eq 'transfer.err.longPath') "a path over 259 characters: its own text ($($p.conversations[0].message.key))"
+Close-SynFile
+Check ((Get-SynFileMessage @{ key = 'transfer.err.hash' }).key -eq 'file.err.hash' -and (Get-SynFileMessage @{ key = 'transfer.err.badPackage'; vars = @{ error = 'e' } }).vars.error -eq 'e' -and $null -eq (Get-SynFileMessage $null)) 'the texts of the file card do not speak about a cloud drive'
+
+# ---------- the end record of a zip ----------
+function Get-DirSize([byte[]]$b) { $z = New-Object System.IO.MemoryStream(, $b); return (Get-SynZipDirectorySize $z) }
+$endAt = $good.Length - 22
+Check ((Get-DirSize $good) -gt 0) 'end record: a normal zip'
+foreach ($at in 8, 10, 12, 16) {
+  $z1 = [byte[]]$good.Clone()
+  $z1[$endAt + $at] = 255; $z1[$endAt + $at + 1] = 255
+  if ($at -ge 12) { $z1[$endAt + $at + 2] = 255; $z1[$endAt + $at + 3] = 255 }
+  Check ((Get-DirSize $z1) -eq -1) "end record: a full field at +$at and no locator before it, refused"
+}
+# A locator that is right, but not directly before the end record.
+$ms = New-Object System.IO.MemoryStream
+$ms.Write($good, 0, $endAt)
+$loc = [byte[]](0x50, 0x4b, 6, 7) + (New-Object byte[] 16)
+$ms.Write([byte[]]$loc, 0, 20)
+$ms.Write($noise, 0, 8)
+$tail22 = [byte[]]$good[$endAt..($good.Length - 1)]
+foreach ($o in 16..19) { $tail22[$o] = 255 }
+$ms.Write($tail22, 0, 22)
+Check ((Get-DirSize $ms.ToArray()) -eq -1) 'end record: a locator that is somewhere else, refused'
+
+# ---------- the records together ----------
+$lim.recordsBytes = 100
+Assert-Refused $many.path 'file.err.bad' 'the Claude Desktop records are together larger than the limit'
+$lim.recordsBytes = 200MB
+
 # ---------- temporary files that were left behind ----------
 $tmp = Join-Path $env:SYNEDRIA_HOME 'tmp'
 $ours = @(('upload-' + ('a' * 32)), ('save-' + ('b' * 32)), 'import-20261223-101010-123')

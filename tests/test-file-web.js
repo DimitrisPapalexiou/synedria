@@ -84,7 +84,7 @@ const ALL = () => [
   conv(1, 'new', { title: EVIL }), conv(2, 'more', { add: 0, replace: 2 }), conv(3, 'same', { add: 0, same: 2 }), conv(4, 'here', { conflict: 1 }), conv(5, 'both', { conflict: 2, both: 1 }),
   conv(6, 'choose', { cwd: 'Q:\\gone\\x', pathMode: 'choose', candidates: ['C:\\dev\\x'] }), conv(7, 'choose', { cwd: 'Q:\\gone\\x', pathMode: 'choose' }),
   conv(8, 'blocked', { ok: false, message: { key: 'transfer.err.manyAccounts' } }),
-  conv(9, 'new', { pathMode: 'changed', cwd: 'Q:\\old', targetCwd: 'D:\\new', archived: true, desktop: { mode: 'record', sameAccount: false, tombstone: true } })
+  conv(9, 'new', { bypass: true, worktreeState: true, pathMode: 'changed', cwd: 'Q:\\old', targetCwd: 'D:\\new', archived: true, desktop: { mode: 'record', sameAccount: false, tombstone: true } })
 ];
 const answer = (list, more) => Object.assign({ ok: true, id: 'a'.repeat(32), claudeRunning: false, root: 'C:\\dev', folders: ['C:\\dev\\x', 'C:\\dev\\y'], conversations: list }, more);
 async function opened(lang, list, more) {
@@ -122,6 +122,7 @@ async function opened(lang, list, more) {
     check(boxes.length === 9 && boxes.map((b) => (/ disabled/.test(b) ? 'x' : (/ checked/.test(b) ? '1' : '0'))).join('') === '11x00xxx1', '1 ' + lang + ' chosen at the start: only new and continued there; a question is not chosen; the rest is locked');
     check(h.indexOf(pg.ctx.t('transfer.plan.otherAccount')) > 0 && h.indexOf(pg.ctx.t('transfer.plan.tombstone')) > 0 && h.indexOf(pg.ctx.t('transfer.plan.archived')) > 0, '1 ' + lang + ' the notes of the transfer card are there');
     check(h.indexOf(pg.ctx.t('transfer.plan.defaults')) > 0, '1 ' + lang + ' the plan says that settings do not come and that permissions are the default ones');
+    check(h.split(TEXT[lang]['transfer.plan.bypass']).length === 2 && h.split(pg.ctx.t('transfer.plan.worktree')).length === 2, '1 ' + lang + ' a conversation without permission questions, or in a worktree, has its warning outside the closed details');
     check(pg.of('/api/file/import').length === 0, '1 ' + lang + ' looking at the plan imports nothing');
   }
 

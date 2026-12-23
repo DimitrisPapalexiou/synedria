@@ -745,6 +745,7 @@ body:has(#wizard:not([hidden])) .toasts { top: 16px; bottom: auto; }
 .file-i { align-items: flex-start; }
 .file-i > input[type=checkbox] { flex: none; margin: 2px 0 0; }
 .file-i .rowi-main .file-state { margin-top: 5px; color: var(--ink2); font-size: 13px; }
+.file-i .rowi-main .note div { color: var(--ink2); font-size: 13px; }
 .file-tag { display: inline-block; padding: 1px 7px; margin-right: 4px; border-radius: 4px; font-weight: 650; font-size: 12px; background: var(--sf3); color: var(--mu); }
 .file-tag.ok { background: var(--ok-soft); color: var(--ok); }
 .file-tag.am { background: var(--am-soft); color: var(--am); }

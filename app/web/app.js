@@ -985,6 +985,11 @@ function xferShow(i, r) {
   }
 }
 
+// Lines inside the transcript that the person must know about before the import. Also used by file.js.
+function xferWarnHtml(r) {
+  return (r.bypass ? note('warn', th('transfer.plan.bypass')) : '') + (r.worktreeState ? note('amber', esc(t('transfer.plan.worktree'))) : '');
+}
+
 function xferPlanHtml(r) {
   var h = '';
   if (r.applied) {
@@ -1017,6 +1022,7 @@ function xferPlanHtml(r) {
   if (d.mode === 'record' && !d.sameAccount) h += note('amber', esc(t('transfer.plan.otherAccount')));
   if (d.tombstone) h += note('amber', esc(t('transfer.plan.tombstone')));
   if (r.archived) h += note('', esc(t('transfer.plan.archived')));
+  h += xferWarnHtml(r);
   if (d.mode === 'record') h += note('', esc(t('transfer.plan.defaults')));
   var items = arr(r.items);
   if (items.length) {

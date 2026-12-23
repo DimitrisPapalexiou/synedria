@@ -287,12 +287,15 @@ function Open-SynFileSet([string]$path, [string]$dir) {
   if ($several) {
     try { [System.IO.File]::Delete($path) } catch { }
     $total = [int64]0
+    $records = [int64]0
     $seen = @{}
     foreach ($x in $paths) {
       $c = Read-SynPackageFile $x
       if (-not $c.valid) { $out.message = Get-SynFileProblem $c; return $out }
       $total += $c.unpacked
       if ($total -gt $script:SynLimits.unpackedBytes) { $out.message = @{ key = 'file.err.bad'; vars = @{ error = 'too large when unpacked' } }; return $out }
+      foreach ($f in @($c.manifest.files)) { if ([string]$f.kind -eq 'desktop') { $records += [int64]$f.size } }
+      if ($records -gt $script:SynLimits.recordsBytes) { $out.message = @{ key = 'file.err.bad'; vars = @{ error = 'the Claude Desktop records are too large' } }; return $out }
       $k = [string]$c.manifest.session.cwd + '|' + [string]$c.manifest.session.mainCliSessionId
       if ($seen.ContainsKey($k)) { $out.message = @{ key = 'file.err.bad'; vars = @{ error = 'a conversation is twice in the file' } }; return $out }
       $seen[$k] = 1
@@ -305,6 +308,15 @@ function Open-SynFileSet([string]$path, [string]$dir) {
 function Get-SynFileProblem($p) {
   if ($p.error -eq 'transfer.err.newerFormat') { return @{ key = 'file.err.newer' } }
   return @{ key = 'file.err.bad'; vars = @{ error = [string]$p.detail } }
+}
+
+# The plan speaks about a package from the transfer folder. For a file that the person opened, the text that
+# tells what to do is another one (no cloud drive, no "send again").
+function Get-SynFileMessage($message) {
+  if (-not $message) { return $null }
+  if ($message.key -eq 'transfer.err.hash') { return @{ key = 'file.err.hash' } }
+  if ($message.key -eq 'transfer.err.badPackage') { return @{ key = 'file.err.bad'; vars = $message.vars } }
+  return $message
 }
 
 # ---------- the plan ----------
@@ -354,6 +366,7 @@ function Get-SynFilePlan([string]$Id, $Items) {
       if (-not $pkg.valid) { throw $pkg.detail }
       $pw = Get-SynTransferPlan $pkg $where -AnyFolder
       $row = $pw.plan
+      $row.message = Get-SynFileMessage $row.message
       $s = $pkg.manifest.session
       $row.n = $n
       $row.state = Get-SynFileState $pw.plan $pw.work
@@ -407,7 +420,7 @@ function Invoke-SynFileImportRun($Items) {
       $job.plan = $pw.plan
       if ($pw.plan.pathMode -eq 'choose' -or -not $pw.plan.ok) {
         $r.n = $c.n
-        $r.message = $pw.plan.message
+        $r.message = Get-SynFileMessage $pw.plan.message
         if (-not $r.message) { $r.message = @{ key = 'transfer.err.chooseTarget' } }
         return $r
       }
