@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://synedria.dev/og/zh-hans.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Synedria: 你的对话被困在一台 PC 上了吗？">
+<meta property="og:image:alt" content="Synedria: 在另一台计算机上继续你的 Claude Code 对话。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="en" href="https://synedria.dev/">
 <link rel="alternate" hreflang="el" href="https://synedria.dev/el/">
@@ -139,6 +139,25 @@ h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: 
 .ghost { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; border: 1px solid #2b3a5a; border-radius: 10px; padding: .75rem 1.1rem; font-size: .95rem; }
 .ghost { transition: background-color .15s, border-color .15s, color .15s; }
 .ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); color: #fff; }
+.hero .need { margin-bottom: 1.3rem; }
+.lead b { display: block; color: var(--text); font-weight: 600; }
+.hero .cta { align-items: flex-start; }
+.hero .cta > .ghost { margin-top: .5rem; }
+.dlw { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; }
+.only { margin: 0; font-size: .85rem; line-height: 1.4; color: var(--mute); }
+@media (max-width: 760px) { .hero .cta > .ghost { margin-top: 0; } }
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-top: 2.2rem; }
+.ba > div { padding: 1.25rem 1.4rem 1.3rem; background: rgba(7, 10, 14, .82); border: 1px solid var(--line); border-top: 3px solid #fbbf24; border-radius: 12px; }
+.ba > .now { border-top-color: var(--green); }
+.ba h2 { margin: 0 0 .9rem; font-size: 1.15rem; font-weight: 600; color: #fbbf24; }
+.ba .now h2 { color: var(--green-t); }
+.ba ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.ba li { display: flex; gap: .7rem; align-items: flex-start; line-height: 1.45; }
+.ba li svg { flex: none; width: 1.2rem; height: 1.2rem; margin-top: .14rem; fill: none; stroke: #fbbf24; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ba .now li svg { stroke: var(--green-t); }
+.ba-who { font: .82rem/1.5 var(--mono); color: var(--mute); margin: .9rem 0 0; }
+@media (max-width: 760px) { .ba { grid-template-columns: minmax(0, 1fr); } }
+.blk.alt .split > .term { grid-column: 1 / -1; }
 .term { margin-top: 2.2rem; background: #070a0e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); font-family: var(--mono); }
 .term-bar { display: flex; align-items: center; gap: .45rem; padding: .65rem .9rem; border-bottom: 1px solid var(--line); font-size: .75rem; color: var(--mute); }
 .term-bar i { position: relative; width: .75rem; height: .75rem; border-radius: 50%; background: #2a3541; display: inline-block; transition: background-color .15s; }
@@ -698,29 +717,26 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 <section class="hero" aria-labelledby="h-hero">
   <canvas id="rain" aria-hidden="true"></canvas>
   <div class="wrap">
-    <h1 id="h-hero">你的对话被困在一台 PC 上了吗？</h1>
-    <p class="lead strong">Claude Desktop 中的 Claude Code 会把每个对话保存在它开始时所在的计算机上。在其他电脑、平板或手机上，只有当那台 PC 保持开机且未休眠时，才能通过 Remote Control 看到它。那台 PC 可能关机或卡死，而且对话在上面运行时，你的其他工作会变慢。</p>
-    <p class="lead">Synedria 会把对话连同完整历史记录，移到一台充当服务器、全天 24 小时开机的计算机上：另一台 PC 或 Mac mini。然后你可以在任何计算机或手机上，通过 Claude 的 Remote Control 继续。</p>
+    <h1 id="h-hero">在另一台计算机上继续你的 Claude Code 对话。</h1>
+    <p class="lead strong">Synedria 把对话连同完整历史记录从一台 PC 取出，放到另一台 PC 上。你从中断的地方继续。</p>
+    <p class="lead need">你需要：两台 PC 上都装有 Synedria、一个共享文件夹（例如在云端），以及两台 PC 上都有该项目。</p>
+    <p class="lead"><b>适合高级用户</b><span>如果愿意，你可以把所有对话放到一台始终开机的计算机上。这样你可以在任何地方工作，也可以用手机，通过 Claude 的 Remote Control 进行。</span></p>
     <div class="cta">
-      <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
-        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-        <span><span>下载 Windows 版</span><small>免费 · MIT · 版本 0.9.1 preview</small></span>
-      </a>
+      <div class="dlw">
+        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+          <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+          <span><span>下载 Windows 版</span><small>免费 · MIT · 版本 0.9.1 preview</small></span>
+        </a>
+        <p class="only">此应用只能在 Windows 上运行。</p>
+      </div>
       <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span>在 GitHub 上查看</span></a>
       <a class="ghost" href="../presentation/"><svg class="ic" aria-hidden="true"><use href="#i-slides"/></svg><span>应用介绍</span></a>
     </div>
-    <div class="term" role="img" aria-label="向服务器传输的输出示例 (程序输出，英文)" translate="no">
-      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em style="font-style:normal">示例</em></span></div>
-      <div class="term-body" id="term" aria-hidden="true" lang="en">
-        <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
-        <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
-        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
-        <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
-        <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
-        <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
-        <div class="tl done"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
-      </div>
+    <div class="ba">
+      <div><h2>我以前这样工作</h2><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>我想用的对话总是在另一台 PC 上。</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>我用一条提示把它搬过去，Claude 却不知道我们之前说过什么。</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>那台 PC 一卡住，一切都停了。</span></li></ul></div>
+      <div class="now"><h2>我现在这样工作</h2><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>我的所有对话都在一台机器上。</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>它们连同完整历史记录一起移了过来。</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>从 2026 年 11 月 29 日起，这台机器只做这一件事。</span></li></ul></div>
     </div>
+    <p class="ba-who">Dimitris Papalexiou，土木工程师。我为自己做了它。</p>
     <p class="hook"><a href="#proof"><span>它在真实的办公室 PC 上成功了吗？</span></a></p>
   </div>
   <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="打开或关闭背景动画" data-tip="打开或关闭背景动画"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
@@ -890,6 +906,18 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <!-- safe-fig:end -->
     <div class="branch" tabindex="0"><span>只在 PC 上的工作</span> &rarr; <span class="y">transfer/…</span><br><span class="no">main</span> <span>不会被改动</span></div>
   </div>
+    <div class="term" role="img" aria-label="向服务器传输的输出示例 (程序输出，英文)" translate="no">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em style="font-style:normal">示例</em></span></div>
+      <div class="term-body" id="term" aria-hidden="true" lang="en">
+        <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
+        <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
+        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
+        <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
+        <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
+        <div class="tl done"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
+      </div>
+    </div>
   <p class="hook"><a href="#pres"><span>移动一次是安全的。两台机器呢？</span></a></p>
 </div></section>
 
