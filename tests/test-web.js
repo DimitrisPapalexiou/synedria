@@ -173,6 +173,7 @@ function makePage() {
       const first = c4.STR[why].split('{dir}')[0].substring(0, 30);
       check(h.indexOf(first) > 0 && h.indexOf('_synedria-transfer') > 0 && /<details class="more" open>/.test(h) && h.indexOf(why) < 0,
         '4 ' + lang + ' ' + why + ': the card says why and opens the folder field');
+      check(/id="xferDir"[^>]*value=""/.test(h), '4 ' + lang + ' ' + why + ': the field is empty, one click cannot save the folder with the problem');
     }
     EL4['#xferCard'] = { innerHTML: '' };
     c4.XFER = { ok: true, dir: 'P:\\x', dirExists: true, dirProblem: '', packages: [], imports: [] };
@@ -185,9 +186,13 @@ function makePage() {
     c4.showConfigBroken();
     check(EL4['#cfgBroken'].hidden === false && span.innerHTML.indexOf('config-broken-0123.json') > 0 && span.innerHTML.indexOf('config.json') > 0 && span.innerHTML.indexOf('{path}') < 0,
       '4 ' + lang + ' broken config.json: the banner names the file and its copy');
+    c4.CFG_BROKEN = { configBroken: true, configPath: 'C:\\x\\config.json', configBackup: '' };
+    c4.showConfigBroken();
+    check(span.innerHTML === c4.t('config.err.brokenNoCopy', { path: 'C:\\x\\config.json' }) && span.innerHTML.indexOf('config.json') > 0, '4 ' + lang + ' broken config.json and no copy made: the banner does not claim a copy');
     c4.CFG_BROKEN = null;
     c4.showConfigBroken();
     check(EL4['#cfgBroken'].hidden === true, '4 ' + lang + ' good config.json: no banner');
+    check(/id="xferDir"[^>]*value="P:\\x"/.test(EL4['#xferCard'].innerHTML), '4 ' + lang + ' a chosen folder stays in the field');
     const plan = c4.xferPlanHtml({ ok: true, pathMode: 'same', targetCwd: 'C:\\x', projectPath: 'C:\\p', desktop: { mode: 'record', sameAccount: true }, title: 't', add: 0, same: 4, replace: 0, conflict: 2, both: 1 });
     check(plan.indexOf(c4.STR['transfer.plan.both'].substring(3, 30)) > 0 && plan.indexOf('note warn') >= 0, '4 ' + lang + ' plan: "continued on both computers" is said before the import');
   }

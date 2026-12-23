@@ -94,7 +94,9 @@ var SynWizard = (function () {
       api('POST', '/api/config', body).then(function (x) {
         if (x.ok && x.config) CFG = x.config;
         updateSetupCard();
-        toast(doneMsg || t('wizard.saved'), doneMsg ? 'info' : 'ok');
+        // Never "saved" when nothing was saved (config.json cannot be read, the server stopped).
+        if (!x.ok) toast(serverError(x), 'warn');
+        else toast(doneMsg || t('wizard.saved'), doneMsg ? 'info' : 'ok');
         loaded = {};
         showTab(currentTab());
       });

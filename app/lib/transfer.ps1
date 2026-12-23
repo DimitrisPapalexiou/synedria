@@ -25,6 +25,11 @@ function Get-SynTransferDir {
   $cfg = Get-SynConfig
   $t = ([string]$cfg.transferDir).Trim()
   if ($t -match '^([A-Za-z]:\\|\\\\)') { return $t }
+  return (Get-SynAutoTransferDir $cfg)
+}
+
+# The automatic folder: _synedria-transfer next to the presence folder.
+function Get-SynAutoTransferDir($cfg) {
   $parent = ''
   $p = ([string]$cfg.presenceDir).TrimEnd('\', '/')
   if ($p) { try { $parent = [System.IO.Path]::GetDirectoryName($p) } catch { $parent = '' } }
@@ -38,11 +43,17 @@ function Get-SynTransferDir {
 #                             presence folder can be open to the whole team, and the package is not encrypted
 #   transfer.err.localFolder  no shared folder was chosen at all: the default is a folder of this computer,
 #                             and the package would never reach the other computer
+# The automatic folder saved as transferDir (one click on "Save the folder") is not a choice: it is the
+# same folder with the same problem. In a team the presence folder itself is open to everybody too.
 function Get-SynTransferDirProblem {
   $cfg = Get-SynConfig
   $t = ([string]$cfg.transferDir).Trim()
-  if ($t -match '^([A-Za-z]:\\|\\\\)') { return '' }
-  if ([string]$cfg.workMode -eq 'team') { return 'transfer.err.teamFolder' }
+  $team = ([string]$cfg.workMode -eq 'team')
+  if ($t -match '^([A-Za-z]:\\|\\\\)' -and -not (Test-SynSamePath $t (Get-SynAutoTransferDir $cfg))) {
+    $pd = [string]$cfg.presenceDir
+    if (-not $team -or -not ((Test-SynSamePath $t $pd) -or (Test-SynUnderRoot $t $pd))) { return '' }
+  }
+  if ($team) { return 'transfer.err.teamFolder' }
   $p = ([string]$cfg.presenceDir).Trim()
   if (-not $p -or (Test-SynDefaultPresenceDir $p)) { return 'transfer.err.localFolder' }
   return ''
@@ -107,6 +118,16 @@ function Test-SynSafeEntry([string]$name) {
     if ($seg -match '^(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$') { return $false }
   }
   return $true
+}
+
+# The same folder: capital letters, a slash at the end, / or \ and ".." do not matter.
+function Test-SynSamePath([string]$a, [string]$b) {
+  if (-not $a -or -not $b) { return $false }
+  try {
+    $x = [System.IO.Path]::GetFullPath($a).TrimEnd('\', '/')
+    $y = [System.IO.Path]::GetFullPath($b).TrimEnd('\', '/')
+    return [string]::Equals($x, $y, [System.StringComparison]::OrdinalIgnoreCase)
+  } catch { return $false }
 }
 
 function Test-SynUnderRoot([string]$path, [string]$root) {

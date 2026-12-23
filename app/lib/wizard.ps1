@@ -207,6 +207,7 @@ function ConvertTo-SynFolderPath([string]$text) {
 
 # Creates the folder if missing, writes and removes one test file, and saves it as presenceDir.
 function Test-SynPresenceFolder([string]$path, [bool]$save) {
+  if ($save -and (Test-SynConfigBroken)) { return [ordered]@{ ok = $false; path = $path; message = (Get-SynConfigBrokenMessage) } }
   $p = ConvertTo-SynFolderPath $path
   if (-not $p) { return [ordered]@{ ok = $false; path = $path; message = @{ key = 'wizard.folder.err.invalid' } } }
   $root = [System.IO.Path]::GetPathRoot($p)

@@ -491,10 +491,23 @@ $own = Join-Path $Work 'A\own-transfer'
 Set-TestCfg (', "workMode": "team", "transferDir": ' + (ConvertTo-Json $own))
 $xo = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
 Check ([bool]$xo.ok -and (Test-Path -LiteralPath (Join-Path $own $xo.package)) -and -not (Get-SynTransferList).dirProblem) 'send in a team with an own transfer folder: works, the zip is there'
+# One click on "Save the folder" with the automatic folder in the field does not unlock the send (also
+# with other capital letters or a slash at the end); nor does the shared presence folder itself.
+$pres = Join-Path $shared '_synedria-presence'
+foreach ($same in @($xfer, ($xfer.ToUpperInvariant() + '\'), $xfer.Replace('\', '/').Insert(2, '\').Remove(3, 1), $pres, (Join-Path $pres 'mine'))) {
+  Set-TestCfg (', "workMode": "team", "transferDir": ' + (ConvertTo-Json $same))
+  $xs = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
+  Check ((-not $xs.ok) -and $xs.message.key -eq 'transfer.err.teamFolder' -and @(Get-ChildItem -LiteralPath $xfer -Filter '*.zip').Count -eq $zipsBefore) "send in a team: the saved folder $same is refused, no zip written"
+}
+# One person with a shared folder: the automatic folder is fine, also when it is saved.
+Set-TestCfg (', "workMode": "many", "transferDir": ' + (ConvertTo-Json $xfer))
+Check (-not (Get-SynTransferDirProblem)) 'send alone with a shared folder: the automatic folder saved as the choice is accepted'
 # No shared folder at all: the default is a folder of this computer, the other computer never sees it.
 [System.IO.File]::WriteAllText($cfgPath, '{ "codeRoot": ' + (ConvertTo-Json (Join-Path $Work 'A\code')) + ' }')
 $xl = Export-SynSession -Project (Get-ClaudeFolderName $cwd1) -Id $id1
 Check ((-not $xl.ok) -and $xl.message.key -eq 'transfer.err.localFolder' -and -not $xl.package -and @(Get-ChildItem -LiteralPath $xfer -Filter '*.zip').Count -eq $zipsBefore) 'send without a shared folder: refused before any file is written'
+[System.IO.File]::WriteAllText($cfgPath, '{ "transferDir": ' + (ConvertTo-Json (Get-SynTransferDir)) + ' }')
+Check ((Get-SynTransferDirProblem) -eq 'transfer.err.localFolder') 'send without a shared folder: the local folder saved as the choice is refused too'
 [System.IO.File]::WriteAllText($cfgPath, $cfgKeep)
 
 $env:SYNEDRIA_SKIP_RUNNING_CHECK = ''

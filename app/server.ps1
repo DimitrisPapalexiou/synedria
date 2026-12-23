@@ -168,7 +168,7 @@ $Routes['POST /api/config'] = {
   param($ctx, $body, $q)
   # Set-SynConfigFromBody is in app\lib\common.ps1 (the tests call it without a server).
   $r = Set-SynConfigFromBody $body
-  if ($r.broken) { return @{ ok = $false; config = $r.config; rejected = @($r.rejected); message = @{ key = 'config.err.broken'; vars = @{ path = (Get-SynConfigPath); backup = [string]$r.backup } } } }
+  if ($r.broken) { return @{ ok = $false; config = $r.config; rejected = @($r.rejected); message = (Get-SynConfigBrokenMessage) } }
   @{ ok = $true; config = $r.config; rejected = @($r.rejected) }
 }
 

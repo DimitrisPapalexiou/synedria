@@ -108,6 +108,8 @@ function Get-SynPresenceHookState {
 }
 
 function Install-SynPresenceHooks([string]$RepoDir) {
+  # The hook reads config.json: with a file that cannot be read it would not know the folder or the name.
+  if (Test-SynConfigBroken) { return [ordered]@{ ok = $false; message = (Get-SynConfigBrokenMessage) } }
   $s = Read-SynClaudeSettings
   if ($s.error) { return [ordered]@{ ok = $false; message = @{ key = 'presence.err.invalidSettings'; vars = @{ error = $s.error } } } }
 

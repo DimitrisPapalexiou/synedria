@@ -23,7 +23,8 @@ function showConfigBroken() {
   var b = $('#cfgBroken');
   if (!b) return;
   b.hidden = !CFG_BROKEN;
-  if (CFG_BROKEN) b.querySelector('span').innerHTML = th('config.err.broken', { path: CFG_BROKEN.configPath || 'config.json', backup: CFG_BROKEN.configBackup || '' });
+  // The copy is named only when it was made.
+  if (CFG_BROKEN) b.querySelector('span').innerHTML = th(CFG_BROKEN.configBackup ? 'config.err.broken' : 'config.err.brokenNoCopy', { path: CFG_BROKEN.configPath || 'config.json', backup: CFG_BROKEN.configBackup || '' });
 }
 
 /* ---------- helpers ---------- */
@@ -850,7 +851,7 @@ function renderTransfer() {
   if (r.dirProblem) h += note('amber', th(r.dirProblem, { dir: r.dir }));
   h += '<details class="more"' + (r.dirProblem ? ' open' : '') + '><summary>' + ic('chevron') + esc(t('transfer.folder')) + ' <span class="mono">' + esc(r.dir) + '</span></summary><div style="margin-top:12px">' +
     (r.dirExists ? '' : '<p class="muted small-t" style="margin-top:0">' + esc(t('transfer.folderMissing')) + '</p>') +
-    '<label class="field"><span>' + esc(t('transfer.changeFolder')) + '</span><input type="text" id="xferDir" class="mono" spellcheck="false" value="' + esc(r.dir) + '"><small class="hint">' + esc(t('transfer.folderHelp')) + '</small></label>' +
+    '<label class="field"><span>' + esc(t('transfer.changeFolder')) + '</span><input type="text" id="xferDir" class="mono" spellcheck="false" value="' + esc(r.dirProblem ? '' : r.dir) + '"><small class="hint">' + esc(t('transfer.folderHelp')) + '</small></label>' +
     '<div class="actions" style="margin-top:0"><button type="button" class="btn btn-sm" id="xferDirSave">' + ic('check') + '<span>' + esc(t('transfer.saveFolder')) + '</span></button>' +
     (r.dirExists ? '<button type="button" class="btn btn-sm btn-ghost" id="xferOpen">' + ic('folder') + '<span>' + esc(t('transfer.openFolder')) + '</span></button>' : '') + '</div></div></details>';
   var H = arr(r.imports);
@@ -921,7 +922,12 @@ function xferClick(e) {
     busy(b, true);
     api('POST', '/api/config', { transferDir: $('#xferDir').value }).then(function (x) {
       busy(b, false);
-      if (x.ok) { CFG = x.config || CFG; toast(t('presence.saved'), 'ok'); loadTransfer(); } else toast(serverError(x), 'warn');
+      if (!x.ok) { toast(serverError(x), 'warn'); return; }
+      CFG = x.config || CFG;
+      // An empty field, or the folder with the problem typed again: not "saved", the reason stays on the card.
+      Promise.resolve(loadTransfer()).then(function () {
+        if (XFER && XFER.dirProblem) toast(tt(XFER.dirProblem, { dir: XFER.dir }), 'warn'); else toast(t('presence.saved'), 'ok');
+      });
     });
     return;
   }
