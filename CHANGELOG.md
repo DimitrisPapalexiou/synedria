@@ -42,6 +42,7 @@ Fixes of an independent review of 0.9.1 (23 December 2026). The PowerShell part 
 - Server: one section "What was NOT transferred" on the ready card and at the end: conversations opened in the projects folder itself or outside it (counted as conversations, not folders), `.env` files that were not placed because the project folder is missing on the server, conversations not updated, memory and `.env` files that the server has with other content, and work that did not go to GitHub (box not checked, stash, commits without a branch, folders without git, files over 50 MB). The same in the reports of the Mac scripts.
 - Install by an AI agent (`windows/AI-INSTALL.md`): the user starts Synedria with a double-click. Started by Claude Desktop, its files could go to a private folder of the Claude app that Windows deletes with the app. `tools/check-install.ps1` warns when such a folder exists.
 - Server: the job folder on the server is 700 and files outside git placed there are 600.
+- Status, Presence: the message about a broken `settings.json` of Claude Code no longer shows the text of the JSON error. In Windows PowerShell 5.1 this text holds the contents of the file, also keys and tokens. It appeared only on the page of this computer.
 - Settings: a `config.json` that cannot be read (for example `"D:\Projects"` with one backslash) is never written over. The page says so, a copy goes to the backups folder, and no action answers "saved" while nothing is saved.
 
 ### Added
