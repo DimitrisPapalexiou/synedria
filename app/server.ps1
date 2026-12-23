@@ -197,6 +197,17 @@ $Routes['POST /api/config'] = {
 
 $Routes['GET /api/status'] = { param($ctx, $body, $q) Get-SynStatus }
 
+# Automatic deletion of old conversations (app\lib\retention.ps1).
+$Routes['GET /api/retention'] = { param($ctx, $body, $q) Get-SynRetention }
+$Routes['POST /api/retention'] = {
+  param($ctx, $body, $q)
+  switch ([string](Get-SynProp $body 'action' '')) {
+    'raise' { Set-SynKeepLonger }
+    'undo' { Undo-SynKeepLonger }
+    default { @{ ok = $false; error = 'unknown action' } }
+  }
+}
+
 $Routes['POST /api/sleep'] = { param($ctx, $body, $q) Invoke-SynSleep ([string](Get-SynProp $body 'mode' '')) }
 
 $Routes['POST /api/remote-control'] = { param($ctx, $body, $q) Set-SynRemoteControl ([bool](Get-SynProp $body 'enabled' $false)) }

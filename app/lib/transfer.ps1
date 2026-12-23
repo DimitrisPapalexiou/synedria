@@ -517,25 +517,51 @@ function Test-SynRecordMatches($info, $s, $pkg) {
 # Changes values of the outermost object of a JSON text and leaves every other character as it is. $changes:
 # key -> the new value as JSON text. A key that is missing is added at the start. Throws when the text is not
 # one JSON object. (PowerShell 5.1 cannot read and write a record of Claude Desktop without changing it.)
-function Set-SynJsonTop([string]$text, $changes) {
+# -Lines: a new key gets its own line, with the indent of the first key (for a file that people read).
+function Set-SynJsonTop([string]$text, $changes, [switch]$Lines) {
   $top = Get-SynJsonTop $text
   $new = ''
+  $gap = ''
+  if ($Lines) {
+    $m = [regex]::Match($text.Substring($top[''][0]), '\A\s*')
+    if ($m.Value.Contains("`n")) { $gap = $m.Value }
+  }
   $edits = New-Object System.Collections.Generic.List[object]
   foreach ($k in @($changes.Keys)) {
     if ($top.ContainsKey($k)) { $edits.Add(@{ from = $top[$k][0]; size = $top[$k][1]; value = [string]$changes[$k] }) }
     else {
-      if ($new) { $new += ',' }
-      $new += '"' + $k + '":' + [string]$changes[$k]
+      if ($new) { $new += ',' + $gap }
+      $new += '"' + $k + '":' + $(if ($Lines) { ' ' } else { '' }) + [string]$changes[$k]
     }
   }
   $sb = New-Object System.Text.StringBuilder($text)
   foreach ($x in @($edits | Sort-Object -Property { $_.from } -Descending)) { [void]$sb.Remove($x.from, $x.size).Insert($x.from, $x.value) }
   if ($new) {
     # PSBase: a record can have a key with the name Count.
-    if ($top.PSBase.Count -gt 1) { $new += ',' }
+    if ($top.PSBase.Count -gt 1) { $new = $gap + $new + ',' }
     [void]$sb.Insert($top[''][0], $new)
   }
   return $sb.ToString()
+}
+
+# The JSON text without this key of the outermost object. Every other character stays as it is.
+function Remove-SynJsonTop([string]$text, [string]$key) {
+  $rxKey = '"' + [regex]::Escape($key) + '"\s*:\s*\z'
+  $top = Get-SynJsonTop $text
+  while ($top.ContainsKey($key)) {
+    $end = $top[$key][0] + $top[$key][1]
+    $start = [regex]::Match($text.Substring(0, $top[$key][0]), $rxKey).Index
+    # With the comma after it; the last key goes with the comma before it.
+    $next = [regex]::Match($text.Substring($end), '\A\s*,\s*')
+    if ($next.Success) { $end += $next.Length }
+    else {
+      $before = [regex]::Match($text.Substring(0, $start), ',\s*\z')
+      if ($before.Success) { $start = $before.Index }
+    }
+    $text = $text.Remove($start, $end - $start)
+    $top = Get-SynJsonTop $text
+  }
+  return $text
 }
 
 # The record of this computer stays, with its own settings and permissions. Only what belongs to the

@@ -156,6 +156,20 @@ function New-SynShortcut([string]$RepoDir) {
   return [ordered]@{ ok = $true; path = $lnk; message = @{ key = 'status.shortcutOk'; vars = @{ path = $lnk } } }
 }
 
+# With which Claude this version of Synedria was tested (app\compatibility.json). '' = not recorded.
+function Get-SynCompatibility([string]$file) {
+  if (-not $file) { $file = Join-Path (Split-Path -Parent $PSScriptRoot) 'compatibility.json' }
+  $r = [ordered]@{ synedria = ($script:SynVersion -replace '-.*\z', ''); claudeCode = ''; claudeDesktop = '' }
+  try {
+    foreach ($x in @((Read-SynJson $file).versions)) {
+      if ([string]$x.synedria -ne $r.synedria) { continue }
+      $r.claudeCode = [string]$x.claudeCode
+      $r.claudeDesktop = [string]$x.claudeDesktop
+    }
+  } catch { }
+  return $r
+}
+
 function Get-SynStatus {
   $cfg = Get-SynConfig
   $pcloudRunning = [bool](Get-Process -Name 'pCloud' -ErrorAction SilentlyContinue)
@@ -170,6 +184,7 @@ function Get-SynStatus {
     claudeDir   = (Get-ClaudeDir)
     claudeCode  = (Find-SynClaudeCode)
     desktop     = (Get-SynDesktopInfo)
+    compatibility = (Get-SynCompatibility)
     git         = (Get-SynGitInfo)
     syncthing   = (Get-SynSyncthingInfo)
     pcloud      = [ordered]@{ driveP = (Test-Path -LiteralPath 'P:\'); running = $pcloudRunning }
