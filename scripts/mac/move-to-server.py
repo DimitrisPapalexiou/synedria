@@ -878,6 +878,7 @@ class Run(object):
         say('Push to GitHub (%s) ...' % ('real' if a.execute else 'dry run'))
         res = run_local(argv, env=env, timeout=900)
         pushed = kept = failed = 0
+        blocked, skipped = [], []
         for line in res.out.splitlines():
             if line.startswith('RESULT pushed '):
                 pushed += 1
@@ -885,9 +886,16 @@ class Run(object):
                 kept += 1
             elif line.startswith('RESULT failed '):
                 failed += 1
-        self.push = {'tag': tag, 'pushed': pushed, 'kept': kept, 'failed': failed, 'code': res.code}
+            elif line.startswith('RESULT blocked '):
+                blocked.append(line[len('RESULT blocked '):])
+            elif line.startswith('RESULT skipped '):
+                skipped.append(line[len('RESULT skipped '):])
+        self.push = {'tag': tag, 'pushed': pushed, 'kept': kept, 'failed': failed, 'code': res.code,
+                     'blocked': blocked, 'skipped': skipped}
         for line in res.out.splitlines()[-40:]:
             say('  ' + line)
+        if blocked:
+            warn('NOT pushed, a .env file is inside commits that GitHub does not have: %s' % ', '.join(blocked))
         if res.code != 0 or failed:
             warn('the push step had a problem (exit %s, failed %d). The move of the conversations goes on.%s'
                  % (res.code, failed, ('\n' + res.err[-500:]) if res.err else ''))
@@ -1346,6 +1354,11 @@ class Run(object):
         if self.push:
             L.append('Push: tag %s, pushed %d, kept %d, failed %d' % (self.push['tag'], self.push['pushed'],
                                                                       self.push['kept'], self.push['failed']))
+            if self.push.get('blocked'):
+                L.append('Push: NOT pushed (a .env file is inside the commits): ' + ', '.join(self.push['blocked']))
+            if self.push.get('skipped'):
+                L.append('Push: NOT checked and NOT pushed (stash, no git, no branch, over 50 MB): '
+                         + '; '.join(self.push['skipped']))
         L.append('Package copies removed: this Mac: %s; server: %s'
                  % ('yes' if self.local_pkg_removed and self.local_files_removed is not False else 'NO',
                     'yes' if self.remote_removed else 'NO'))

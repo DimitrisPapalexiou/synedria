@@ -92,6 +92,74 @@ class PushTransferBranches(unittest.TestCase):
         self.assertNotIn('RESULT', out)
         self.assertEqual(self.remote_refs(), {'refs/heads/main'})
 
+    def listed(self, out):
+        rows = set()
+        for line in out.splitlines():
+            if line.startswith('LIST\t'):
+                parts = line.split('\t')
+                rows.add((parts[1], parts[2], parts[3]))
+        return rows
+
+    def test_dry_run_lists_the_files_that_would_go(self):
+        # The page shows this list next to the box "upload to GitHub" before anything is uploaded.
+        rows = self.listed(self.run_script())
+        self.assertIn(('proj', 'feature', 'b.txt'), rows)
+        self.assertIn(('proj', 'wip/main', 'new.txt'), rows)
+        self.assertIn(('proj', 'wip/main', 'a.txt'), rows)
+        self.assertIn(('proj', 'wip/wt-one', 'a.txt'), rows)
+        self.assertFalse([r for r in rows if '.env' in r[2] or r[2] == 'ignored.log'], rows)
+        self.assertEqual(self.remote_refs(), {'refs/heads/main'})
+
+    def test_env_inside_a_commit_blocks_the_branch(self):
+        # A .env file inside a commit that origin does not have: the branch never goes to GitHub.
+        git(self.proj, 'checkout', '-q', '-b', 'leaky')
+        self.write('conf/.env', 'SECRET=4\n')
+        git(self.proj, 'add', '-f', 'conf/.env')
+        git(self.proj, 'commit', '-q', '-m', 'oops')
+        git(self.proj, 'checkout', '-q', 'main')
+        dry = self.run_script()
+        self.assertIn('RESULT blocked transfer/test-1/leaky', dry)
+        self.assertIn('ENV\tproj\tleaky\tconf/.env', dry)
+        self.assertNotIn(('proj', 'leaky', 'conf/.env'), self.listed(dry))
+        out = self.run_script('--execute')
+        refs = self.remote_refs()
+        self.assertNotIn('refs/heads/transfer/test-1/leaky', refs)
+        self.assertIn('RESULT blocked transfer/test-1/leaky', out)
+        self.assertNotIn('RESULT pushed transfer/test-1/leaky', out)
+        # The other branch and the snapshots still go.
+        self.assertIn('refs/heads/transfer/test-1/feature', refs)
+        self.assertIn('refs/heads/transfer/test-1/wip/main', refs)
+        for ref in refs:
+            self.assertNotIn('conf/.env', self.tree_files(ref), ref)
+
+    def test_env_below_a_snapshot_blocks_the_snapshot(self):
+        # The snapshot commit has HEAD as parent: a .env in the unpushed commits of HEAD would go up with it.
+        self.write('.env.prod', 'SECRET=5\n')
+        git(self.proj, 'add', '-f', '.env.prod')
+        git(self.proj, 'commit', '-q', '-m', 'local only, with a secret')
+        out = self.run_script('--execute')
+        refs = self.remote_refs()
+        self.assertIn('RESULT blocked transfer/test-1/wip/main', out)
+        self.assertIn('RESULT blocked transfer/test-1/main', out)
+        self.assertNotIn('refs/heads/transfer/test-1/wip/main', refs)
+        self.assertNotIn('refs/heads/transfer/test-1/main', refs)
+        self.assertIn('refs/heads/transfer/test-1/wip/wt-one', refs)
+
+    def test_work_that_is_not_uploaded_is_named(self):
+        # stash and a detached worktree with own commits: the script does not upload them and says so.
+        with open(os.path.join(self.proj, 'a.txt'), 'a') as f:
+            f.write('stashed\n')
+        git(self.proj, 'stash', 'push', '-q', '-m', 'keep', '--', 'a.txt')
+        det = os.path.join(self.tmp, 'det')
+        git(self.proj, 'worktree', 'add', '-q', '--detach', det)
+        with open(os.path.join(det, 'd.txt'), 'w') as f:
+            f.write('d\n')
+        git(det, 'add', 'd.txt')
+        git(det, 'commit', '-q', '-m', 'detached work')
+        out = self.run_script()
+        self.assertIn('RESULT skipped stash proj 1', out)
+        self.assertIn('RESULT skipped detached proj/det 1', out)
+
     def test_execute(self):
         out = self.run_script('--execute')
         refs = self.remote_refs()
@@ -128,7 +196,9 @@ class PushTransferBranches(unittest.TestCase):
                            capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('not a git folder', r.stdout)
-        self.assertNotIn('RESULT', r.stdout)
+        # Not uploaded, and said so: the app counts it under "not checked" (never "everything is on GitHub").
+        self.assertIn('RESULT skipped nogit plain', r.stdout)
+        self.assertNotIn('RESULT pushed', r.stdout)
 
     def test_root_is_required(self):
         # There is no default folder any more (it used to be /c/dev): without --root the script stops.

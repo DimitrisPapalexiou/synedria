@@ -35,6 +35,9 @@ vm.runInContext(fs.readFileSync(path.join(root, 'app', 'web', 'server.js'), 'utf
 function box() { EL['#srvJob'] = { innerHTML: '' }; return EL['#srvJob']; }
 
 const EVIL = '<img src=x onerror=alert(1)>';
+// Lines of scripts/transfer/push-transfer-branches.sh (dry run): two projects, one branch blocked by a .env.
+const PUSHPLAN = ['=== Bento', 'LIST\tBento\tfeature\tsrc/a.js', 'LIST\tBento\twip/main\t' + EVIL, 'LIST\tBento\twip/main\t+3',
+  '=== Rook', 'ENV\tRook\tleaky\tconf/.env', 'RESULT blocked transfer/x/leaky', 'LIST\tRook\tmain\tREADME.md', 'RESULT skipped stash Rook 2'].join('\n');
 const scanView = {
   ok: true, job: { id: '20261205-120000-abcdef', phase: 'scan', state: 'done', step: 'scan', host: 'tango' },
   scan: {
@@ -89,11 +92,14 @@ const states = [
   ['files running', { ok: true, job: { id: 'i', phase: 'files', state: 'running', step: 'files', host: 'tango', files: true }, log: 'x' }],
   ['files done with problems', { ok: true, job: { id: 'i', phase: 'files', state: 'done', step: 'files', host: 'tango', files: true, filesOk: false, remoteDir: '/r/i' }, sessions: sessions, filesResult: filesResultBad }],
   ['apply done, one not archived', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', remoteDir: '/r/i' }, sessions: sessions.concat([Object.assign({}, sessions[0], { id: '2222', archived: false })]) }],
-  ['prepare ready, work pushed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushTag: 'transfer/workplace-20261205-2015', pushed: 4, pushKept: 1, pushFailed: 0 }, sessions: sessions, pushReport: 'RESULT pushed ' + EVIL }],
-  ['prepare ready, push failed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 1, pushFailed: 2, pushError: 'server.push.failed' }, sessions: sessions }],
-  ['prepare ready, no Git Bash', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushError: 'server.push.noBash' }, sessions: sessions }],
-  ['prepare ready, nothing to push', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 0, pushKept: 0, pushFailed: 0 }, sessions: sessions }],
-  ['prepare running, push step', { ok: true, job: { id: 'i', phase: 'prepare', state: 'running', step: 'push', host: 'tango', files: true }, log: '' }],
+  ['prepare ready, work pushed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, remoteDir: '/r/i', pushTag: 'transfer/workplace-20261205-2015', pushed: 4, pushKept: 1, pushFailed: 0 }, sessions: sessions, pushReport: 'RESULT pushed ' + EVIL }],
+  ['prepare ready, push failed', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 1, pushFailed: 2, pushError: 'server.push.failed' }, sessions: sessions }],
+  ['prepare ready, no Git Bash', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, remoteDir: '/r/i', pushError: 'server.push.noBash' }, sessions: sessions }],
+  ['prepare ready, nothing to push', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 0, pushKept: 0, pushFailed: 0 }, sessions: sessions }],
+  ['prepare running, push step', { ok: true, job: { id: 'i', phase: 'prepare', state: 'running', step: 'push', host: 'tango', files: true, push: true }, log: '' }],
+  ['prepare running, no push asked', { ok: true, job: { id: 'i', phase: 'prepare', state: 'running', step: 'export', host: 'tango', files: true, push: false }, log: '' }],
+  ['scan done, push plan', Object.assign({}, scanView, { pushPlan: PUSHPLAN })],
+  ['prepare ready, push blocked by .env', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: true, projects: ['Rook'], remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 1, pushKept: 0, pushFailed: 0 }, sessions: sessions, pushReport: PUSHPLAN }],
   ['files failed', { ok: true, job: { id: 'i', phase: 'files', state: 'failed', step: 'files', host: 'tango', files: true, error: 'server.err.localLeft', remoteDir: '/r/i' }, needsCleanup: true }]
 ];
 
@@ -137,6 +143,24 @@ for (const lang of ['en', 'el']) {
         check((b.innerHTML.indexOf('cleanupPeriodDays') >= 0) === warns && b.innerHTML.indexOf('{days}') < 0, lang + ' cleanup warning for "' + value + '"');
       }
     }
+    if (name === 'scan done, push plan') {
+      const h = b.innerHTML;
+      const box = h.indexOf('id="srvPush"'), btn = h.indexOf('id="srvPrepare"');
+      check(box > 0 && btn > box && h.indexOf('GitHub') > 0 && h.indexOf('GitHub') < btn, lang + ' scan: the box and the word GitHub come before the Prepare button');
+      check(!/id="srvPush"[^>]*checked/.test(h), lang + ' scan: the box "upload to GitHub" is not checked');
+      // Pick a project: the list follows the pick (Bento: 2 files + 3 more; Rook: blocked by .env).
+      ctx.SRV.picked = { Bento: true };
+      const l = ctx.srvPushFor(view.pushPlan, ['Bento']);
+      check(l.files.length === 2 && l.more === 3 && l.env.length === 0, lang + ' push plan of one project: its files only');
+      const r = ctx.srvPushFor(view.pushPlan, ['Rook']);
+      check(r.env.length === 1 && r.blocked === 1 && r.skipped.length === 1 && r.skipped[0].why === 'stash', lang + ' push plan: .env blocks the branch, the stash is named');
+      const pb = ctx.srvPushBox(view);
+      check(pb.indexOf('src/a.js') > 0 && pb.indexOf('<img') < 0 && pb.indexOf('conf/.env') < 0, lang + ' push box with a pick: the files of that project, escaped');
+      ctx.SRV.picked = {};
+    }
+    if (name === 'prepare running, no push asked') check(b.innerHTML.indexOf(ctx.t('server.step.push')) < 0, lang + ' no box checked: no GitHub step');
+    if (name === 'prepare running, push step') check(b.innerHTML.indexOf(ctx.t('server.step.push').substring(0, 20)) > 0, lang + ' box checked: the GitHub step is shown');
+    if (name === 'prepare ready, push blocked by .env') check(b.innerHTML.indexOf('conf/.env') > 0 && b.innerHTML.indexOf('note amber') > 0, lang + ' push with a .env in a commit: an amber note names the file');
     if (name === 'files failed') check(b.innerHTML.indexOf('srvCancel') > 0, lang + ' files failed with a copy left: the page offers the cleanup');
   }
   // The connection card, with and without a good test.

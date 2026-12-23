@@ -405,6 +405,11 @@ function Get-SynServerJobView([string]$id) {
   $view.exportReport = Read-SynJobText $jid 'export-report.md'
   $view.dryRunReport = Read-SynJobText $jid 'import-dryrun.md'
   $view.pushReport = Read-SynJobText $jid 'push.out'
+  # The dry run of the same script: what would go to GitHub (scan) or what stayed only here (prepare
+  # without the box). Only the lines for programs; the page groups them by project.
+  $view.pushPlan = ''
+  $pt = Read-SynJobText $jid 'push-plan.out'
+  if ($pt) { $view.pushPlan = ((@($pt -split "`n") | Where-Object { $_ -match '^(LIST|ENV)\t|^RESULT |^=== ' }) -join "`n") }
   $view.importReport = Read-SynJobText $jid 'import-execute.md'
   $view.log = Read-SynJobText $jid 'job.log'
   $view.verify = $null
@@ -556,11 +561,14 @@ function Start-SynServerJob([string]$phase, $body) {
     if ([int]::TryParse([string](Get-SynProp $body 'source' '1'), [ref]$n)) { $srcId = $n }
     $src = Get-SynServerSource $srcId
     if (-not $src) { return [ordered]@{ ok = $false; message = @{ key = 'server.err.noSource' } } }
+    # Upload to GitHub only when the person checked the box (closed by default). Never for a cloud source.
+    # Compared with $true: [bool]'false' is $true in PowerShell.
+    $push = ($phase -eq 'prepare') -and ((Get-SynProp $body 'push' $false) -eq $true) -and -not [bool]$src.cloud
     $job = [ordered]@{
       id = (New-SynJobId); phase = $phase; state = 'running'; step = 'start'; startedAt = (Get-SynNowIso)
       host = $set.host; codeRoot = $set.codeRoot; transferDir = $set.transferDir; sourceRoot = [string]$src.source
       source = [int]$src.id; targetRoot = [string]$src.target; cloud = [bool]$src.cloud; files = (-not [bool]$src.cloud)
-      projects = $names; pid = 0; error = ''; detail = ''
+      push = [bool]$push; projects = $names; pid = 0; error = ''; detail = ''
     }
   } else {
     # apply / cancel continue the job that is waiting for the person.

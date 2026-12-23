@@ -653,6 +653,20 @@ class Push(Base):
         self.assertIn('Push: tag transfer/', out)
         self.assertIn('pushed 1, kept 1, failed 0', out)
 
+    def test_a_branch_blocked_by_a_env_file_is_named_in_the_final_report(self):
+        real = mts.run_local
+
+        def fake(argv, env=None, timeout=None):
+            if argv[0] == 'bash':
+                return mts.Result(0, 'tag: t\n=== rook\nENV\trook\tleaky\t.env\nRESULT blocked transfer/x/leaky\n'
+                                     'RESULT skipped stash rook 1\n', '')
+            return real(argv, env=env, timeout=timeout)
+        with mock.patch.object(mts, 'run_local', fake):
+            code, out, err = self.run_main('--push', '--execute', '--only', 'rook')
+        self.assertEqual(code, 0, out)
+        self.assertIn('NOT pushed (a .env file is inside the commits): transfer/x/leaky', out)
+        self.assertIn('stash rook 1', out)
+
 
 class Check(Base):
 

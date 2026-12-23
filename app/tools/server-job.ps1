@@ -99,52 +99,66 @@ function Find-GitBash {
 }
 
 # Work that is only on this computer (commits not pushed, files without commit in the project folder and
-# in its worktrees) goes to GitHub first, to branches transfer/<computer>-<date>-<time>/... (never main,
-# never .env), with scripts\transfer\push-transfer-branches.sh run by Git Bash. A problem here never stops
-# the move of the conversations: the page shows it (job.pushError) next to what was pushed.
-function Invoke-PushStep {
+# in its worktrees) goes to GitHub, to branches transfer/<computer>-<date>-<time>/... (never main), with
+# scripts\transfer\push-transfer-branches.sh run by Git Bash. Only when the person checked the box on the
+# page (job.push); without it the same script runs as a dry run, so the page can say what did NOT go.
+# A branch with a .env file inside its commits is never pushed (RESULT blocked). A problem here never
+# stops the move of the conversations: the page shows it (job.pushError) next to what was pushed.
+# $real: push for real. $outName: the output file in the job folder. $prefix: the job keys
+# ('push' for the real or dry run of prepare, 'pushPlan' for the list of the scan).
+function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
   $bashExe = Find-GitBash
-  if (-not $bashExe) { $job['pushError'] = 'server.push.noBash'; Log 'push: Git Bash not found'; return }
+  if (-not $bashExe) { $job[$prefix + 'Error'] = 'server.push.noBash'; Log 'push: Git Bash not found'; return }
   $pushSh = (Join-Path $RepoDir 'scripts\transfer\push-transfer-branches.sh').Replace('\', '/')
   $comp = (([string]$env:COMPUTERNAME).ToLowerInvariant()) -replace '[^a-z0-9-]', '-'
   if (-not $comp) { $comp = 'pc' }
   $tag = 'transfer/' + $comp + '-' + (Get-Date).ToString('yyyyMMdd-HHmm')
-  $job['pushTag'] = $tag
+  if ($real) { $job['pushTag'] = $tag }
   $srcRoot = ([string]$job['sourceRoot']).Replace('\', '/').TrimEnd('/')
-  $argList = @((Quote $pushSh), '--execute', '--tag', $tag, '--root', (Quote $srcRoot))
-  foreach ($n in @($job['projects'])) { $argList += (Quote ([string]$n)) }
-  $outF = Join-Path $JobDir 'push.out'
-  $errF = Join-Path $JobDir 'push.err'
+  $argList = @((Quote $pushSh))
+  if ($real) { $argList += '--execute' }
+  $argList += @('--tag', $tag, '--root', (Quote $srcRoot))
+  foreach ($n in @($job['projects'])) { if ([string]$n) { $argList += (Quote ([string]$n)) } }
+  $outF = Join-Path $JobDir $outName
+  $errF = Join-Path $JobDir ($outName + '.err')
   # No password window and no question: a push that needs one fails and the page says so.
   $env:GIT_TERMINAL_PROMPT = '0'
   $env:GCM_INTERACTIVE = 'never'
   if (-not $env:GIT_SSH_COMMAND) { $env:GIT_SSH_COMMAND = 'ssh -o BatchMode=yes' }
-  Log ('push: ' + $bashExe + ' ' + ($argList -join ' '))
+  Log ('push (' + $prefix + ', real ' + $real + '): ' + $bashExe + ' ' + ($argList -join ' '))
   $proc = Start-Process -FilePath $bashExe -ArgumentList ($argList -join ' ') -NoNewWindow -PassThru -RedirectStandardOutput $outF -RedirectStandardError $errF
   $null = $proc.Handle   # without this, ExitCode can stay empty in Windows PowerShell 5.1
   if (-not $proc.WaitForExit(900000)) {
     # The whole tree: Git\bin\bash.exe is only a launcher; bash, git and ssh run below it.
     try { & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $proc.Id /T /F 2>$null | Out-Null } catch { }
-    $job['pushError'] = 'server.push.timeout'
+    $job[$prefix + 'Error'] = 'server.push.timeout'
     Log 'push: stopped after 15 minutes'
   }
   $text = ''
   if (Test-Path -LiteralPath $outF) { try { $text = [string](Read-SynSharedText $outF) } catch { $text = '' } }
   if (Test-Path -LiteralPath $errF) { try { Log ('push stderr: ' + [string](Read-SynSharedText $errF)) } catch { } }
   Log $text
-  $pushedN = 0; $keptN = 0; $failedN = 0
+  $pushedN = 0; $keptN = 0; $failedN = 0; $blockedN = 0; $skippedN = 0; $listN = 0
   foreach ($ln in ($text -split "`n")) {
     if ($ln.StartsWith('RESULT pushed ')) { $pushedN++ }
     elseif ($ln.StartsWith('RESULT kept ')) { $keptN++ }
     elseif ($ln.StartsWith('RESULT failed ')) { $failedN++ }
+    elseif ($ln.StartsWith('RESULT blocked ')) { $blockedN++ }
+    elseif ($ln.StartsWith('RESULT skipped ')) { $skippedN++ }
+    elseif ($ln.StartsWith("LIST`t")) { $listN++ }
   }
-  $job['pushed'] = $pushedN
-  $job['pushKept'] = $keptN
-  $job['pushFailed'] = $failedN
-  if (-not $job['pushError']) {
-    if ($failedN -gt 0 -or -not $text.Contains('tag: ' + $tag)) { $job['pushError'] = 'server.push.failed' }
+  if ($real) {
+    $job['pushed'] = $pushedN
+    $job['pushKept'] = $keptN
+    $job['pushFailed'] = $failedN
   }
-  Log ('push: pushed ' + $pushedN + ', kept ' + $keptN + ', failed ' + $failedN)
+  $job[$prefix + 'Blocked'] = $blockedN
+  $job[$prefix + 'Skipped'] = $skippedN
+  $job[$prefix + 'Listed'] = $listN
+  if (-not $job[$prefix + 'Error']) {
+    if ($failedN -gt 0 -or -not $text.Contains('tag: ' + $tag)) { $job[$prefix + 'Error'] = 'server.push.failed' }
+  }
+  Log ('push: pushed ' + $pushedN + ', kept ' + $keptN + ', failed ' + $failedN + ', blocked ' + $blockedN + ', skipped ' + $skippedN + ', files listed ' + $listN)
 }
 
 # Connects and keeps what the server said in server.json. Ends the job when it fails.
@@ -419,6 +433,10 @@ try {
     $a = @('-ManifestPath', (Quote (Join-Path $JobDir 'plan.json')), '-ReportPath', (Quote (Join-Path $JobDir 'export-report.md'))) + (Get-TargetArgs $info)
     $code = Invoke-Exporter $a
     if ($code -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $JobDir 'plan.json'))) { Finish 'failed' 'server.err.export' ('exit ' + $code) }
+    # The list of what WOULD go to GitHub (dry run, nothing is uploaded): the page shows it next to the box.
+    if ($job['files'] -eq $true) {
+      try { Invoke-PushStep $false 'push-plan.out' 'pushPlan' } catch { Log ('push plan: ' + $_.Exception.Message); $job['pushPlanError'] = 'server.push.failed' }
+    }
     Finish 'done' '' ''
   }
 
@@ -432,9 +450,13 @@ try {
     # For the warning of the page: old conversations can be deleted on the server.
     $job['cleanup'] = [string]$info.cleanup
 
-    if ($job['files'] -eq $true) {
+    # GitHub only when the person checked the box (job.push). Without it a dry run tells the page what
+    # stays only on this computer.
+    if ($job['push'] -eq $true) {
       Step 'push'
-      try { Invoke-PushStep } catch { Log ('push: ' + $_.Exception.Message); $job['pushError'] = 'server.push.failed' }
+      try { Invoke-PushStep $true 'push.out' 'push' } catch { Log ('push: ' + $_.Exception.Message); $job['pushError'] = 'server.push.failed' }
+    } elseif ($job['files'] -eq $true) {
+      try { Invoke-PushStep $false 'push-plan.out' 'pushPlan' } catch { Log ('push (dry run): ' + $_.Exception.Message); $job['pushPlanError'] = 'server.push.failed' }
     }
 
     Step 'export'

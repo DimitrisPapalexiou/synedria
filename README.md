@@ -24,7 +24,7 @@ Double-click `Synedria.cmd`. A page opens in your browser at `http://localhost:4
 |---|---|
 | **Status** | Shows what is installed (Claude Code, Claude Desktop, Git). Turns off sleep while plugged in and puts the old settings back. Turns **Remote Control** on or off. |
 | **Sessions** | Shows every project and every session that Claude Code saved on this computer, with the titles of Claude Desktop. **Send to another computer** puts one conversation into one file in a shared folder. On the other computer, **Import this conversation** adds it to Claude Desktop with all its messages. A backup is kept, and you can undo. |
-| **Server** | Moves the conversations of this PC to your server (for example a Mac mini that stays on), over SSH. It takes the whole history of each conversation, the files of each project that are not in git, the `.env` files, and work that exists only on this PC (it pushes it to GitHub first, to separate `transfer/...` branches, never to `main`). First it runs a test import on the server and shows the report. It checks every file with SHA-256. |
+| **Server** | Moves the conversations of this PC to your server (for example a Mac mini that stays on), over SSH. It takes the whole history of each conversation, the files of each project that are not in git, the `.env` files, and, only if you check the box "Also upload to GitHub", the work that exists only on this PC (to separate `transfer/...` branches, never to `main`; a branch with a `.env` file inside its commits is not uploaded). Before you check the box, the page shows the list of files that would go. First it runs a test import on the server and shows the report. It checks every file with SHA-256. |
 | **Presence** | Adds 4 small hooks to Claude Code. When you open a session, Synedria checks if someone else, or you on another computer, already works in the same project. If yes, it writes a warning in the session. |
 | **Move history** | If you moved the code of a project to another folder, it moves the history to the right place. First it shows the plan. Then it moves, with an undo button. It never deletes. |
 | **Guide** | The official ways to work on the same sessions from several devices (cloud sessions, **Open in** > **Cloud**, **Remote Control**), and which one to choose. |
@@ -100,7 +100,7 @@ To let Claude Code install Synedria for you, give it the file [`windows/AI-INSTA
 - Before every change it saves a backup in `%LOCALAPPDATA%\Synedria\backups`. The button that puts the change back is on the same tab.
 - It never deletes conversations. It never reads or copies `.credentials.json` or `~/.claude.json`.
 - The page works only on your computer (`localhost`). It does not accept requests from other computers or other pages.
-- The Server tab connects to your server with your own SSH key. It sends the conversations only to your server. Work that exists only on this PC goes to the GitHub remote of each project, to `transfer/...` branches. It sends nothing to any other place.
+- The Server tab connects to your server with your own SSH key. It sends the conversations only to your server. Work that exists only on this PC goes to the GitHub remote of each project, to `transfer/...` branches, only when you check the box "Also upload to GitHub" (off by default). It sends nothing to any other place.
 
 ## Languages
 

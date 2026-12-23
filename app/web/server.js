@@ -3,7 +3,7 @@
    server side in a separate process; this page reads their state every 2 seconds. */
 'use strict';
 
-var SRV = { info: null, test: null, view: null, timer: null, picked: {}, open: {}, source: 0 };
+var SRV = { info: null, test: null, view: null, timer: null, picked: {}, open: {}, source: 0, push: false };
 
 var SRV_STEPS = {
   scan: ['connect', 'scan'],
@@ -14,9 +14,60 @@ var SRV_STEPS = {
   cancel: ['cleanup']
 };
 
-// The steps of a job: the step "files" only when the job copies the files outside git.
+// The steps of a job: the step "files" only when the job copies the files outside git, the step "push"
+// only when the person checked the box "upload to GitHub".
 function srvSteps(job) {
-  return (SRV_STEPS[job.phase] || []).filter(function (s) { return (s !== 'files' && s !== 'push') || job.files === true; });
+  return (SRV_STEPS[job.phase] || []).filter(function (s) {
+    if (s === 'push') return job.files === true && job.push === true;
+    return s !== 'files' || job.files === true;
+  });
+}
+
+// The lines for programs of scripts/transfer/push-transfer-branches.sh, per project:
+// files (LIST), more (LIST +N), env (ENV: the .env file that blocks a branch), blocked, skipped.
+function srvParsePush(text) {
+  var by = {}, cur = '';
+  function P(n) { return by[n] || (by[n] = { files: [], more: 0, branches: [], env: [], blocked: [], skipped: [] }); }
+  String(text || '').split('\n').forEach(function (ln) {
+    ln = ln.replace(/\r$/, '');
+    if (ln.indexOf('=== ') === 0) { cur = ln.substring(4); P(cur); return; }
+    var f = ln.split('\t');
+    if (f[0] === 'LIST' && f.length >= 4) {
+      var x = P(f[1]);
+      if (x.branches.indexOf(f[2]) < 0) x.branches.push(f[2]);
+      if (/^\+\d+$/.test(f[3])) x.more += Number(f[3].substring(1)); else x.files.push({ branch: f[2], file: f.slice(3).join('\t') });
+      return;
+    }
+    if (f[0] === 'ENV' && f.length >= 4) { P(f[1]).env.push({ branch: f[2], file: f.slice(3).join('\t') }); return; }
+    var m = /^RESULT blocked (.+)$/.exec(ln);
+    if (m && cur) { P(cur).blocked.push(m[1]); return; }
+    m = /^RESULT skipped (nogit|stash|detached|big) (.+)$/.exec(ln);
+    if (m && cur) P(cur).skipped.push({ why: m[1], what: m[2] });
+  });
+  return by;
+}
+
+// The same, only for the given project names (all when the list is empty).
+function srvPushFor(text, names) {
+  var by = srvParsePush(text), out = { files: [], more: 0, branches: 0, env: [], blocked: 0, skipped: [] };
+  Object.keys(by).forEach(function (n) {
+    if (names && names.length && names.indexOf(n) < 0) return;
+    var x = by[n];
+    x.files.forEach(function (f) { out.files.push({ project: n, branch: f.branch, file: f.file }); });
+    out.more += x.more; out.branches += x.branches.length; out.blocked += x.blocked.length;
+    x.env.forEach(function (e) { out.env.push({ project: n, branch: e.branch, file: e.file }); });
+    x.skipped.forEach(function (k) { out.skipped.push({ project: n, why: k.why, what: k.what }); });
+  });
+  return out;
+}
+
+// A list of files that go (or would go) to GitHub, closed: project, branch, file.
+function srvPushList(L, key, more) {
+  if (!L.files.length && !L.env.length) return '';
+  return '<details class="more" data-k="' + key + '"' + (SRV.open[key] ? ' open' : '') + '><summary>' + ic('chevron') + esc(t('server.push.listTitle', { n: L.files.length + L.more })) + '</summary><ul class="steps">' +
+    L.env.map(function (e) { return '<li class="small-t mono">' + pill('p-wn', t('server.push.envPill')) + ' ' + esc(e.project + ' \u00b7 ' + e.branch + ' \u00b7 ' + e.file) + '</li>'; }).join('') +
+    L.files.map(function (f) { return '<li class="small-t mono">' + esc(f.project + ' \u00b7 ' + f.branch + ' \u00b7 ' + f.file) + '</li>'; }).join('') +
+    (L.more ? '<li class="small-t muted">+' + esc(String(L.more)) + '</li>' : '') + '</ul></details>' + (more || '');
 }
 
 function srvPollStop() { if (SRV.timer) { clearTimeout(SRV.timer); SRV.timer = null; } }
@@ -56,6 +107,7 @@ TABS.server = function (el) {
     if (cb) { SRV.picked[cb.getAttribute('data-pick')] = cb.checked; srvUpdatePickButton(); }
     var rb = e.target.closest('input[name="srvSrc"]');
     if (rb && rb.checked) SRV.source = Number(rb.value) || 1;
+    if (e.target && e.target.id === 'srvPush') SRV.push = !!e.target.checked;
   };
   api('GET', '/api/server').then(function (r) {
     if (!r.ok) { $('#srvConnCard').innerHTML = errorBox(serverError(r)); return; }
@@ -302,9 +354,27 @@ function srvScanHtml(v) {
   var W = arr(sc.warnings);
   if (W.length) h += '<details class="more"><summary>' + ic('chevron') + esc(t('server.warnings', { n: W.length })) + '</summary><ul class="steps">' + W.map(function (w) { return '<li class="small-t">' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   h += srvReport('server.report.export', v.exportReport);
+  h += srvPushBox(v);
   h += srvSourcePick() + '<div class="actions">' + srvBtn('srvPrepare', 'arrow-right', t('server.prepare.btn'), true) + srvBtn('srvScan', 'refresh', t('server.scan.again')) + '</div>' +
     '<p class="muted small-t">' + th('server.prepare.note') + '</p>';
   return srvCard('computers', t('server.title.scan'), h);
+}
+
+// The box "upload to GitHub" (closed by default) with the list of files that would go, from a dry run of
+// the same script. Only for the code folder of this computer (a cloud source copies no code).
+function srvPushBox(v) {
+  var job = v.job || {};
+  if (job.cloud === true || job.files === false) return '';
+  var names = Object.keys(SRV.picked).filter(function (k) { return SRV.picked[k]; });
+  var L = srvPushFor(v.pushPlan, names);
+  var h = '<h4 class="srv-h4">' + esc(t('server.push.boxTitle')) + '</h4>' +
+    '<label class="check"><input type="checkbox" id="srvPush"' + (SRV.push === true ? ' checked' : '') + '><span>' + esc(t('server.push.box')) + '</span></label>' +
+    '<p class="muted small-t mt0">' + th('server.push.boxHint') + '</p>';
+  if (job.pushPlanError) h += note('amber', th(job.pushPlanError, { tag: '' }));
+  else if (!names.length) h += '<p class="muted small-t mt0">' + esc(t('server.push.pickFirst')) + '</p>';
+  else if (!L.files.length && !L.env.length) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
+  if (L.env.length) h += note('amber', th('server.push.blocked', { n: L.blocked }));
+  return '<div id="srvPushBox">' + h + srvPushList(L, 'pushPlanList') + '</div>';
 }
 
 function srvUpdatePickButton() {
@@ -313,17 +383,23 @@ function srvUpdatePickButton() {
   var n = Object.keys(SRV.picked).filter(function (k) { return SRV.picked[k]; }).length;
   b.disabled = !n;
   b.querySelector('span').textContent = n ? t('server.prepare.btnN', { n: n }) : t('server.prepare.btn');
+  // The list next to the box follows the projects that are picked.
+  var pb = $('#srvPushBox');
+  if (pb && SRV.view) pb.outerHTML = srvPushBox(SRV.view);
 }
 
 // Work that was only on this computer and went to GitHub (branches transfer/..., never main) in the prepare step.
+// Only when the person checked the box; without it the section "What was NOT transferred" says what stayed here.
 function srvPushHtml(v, job) {
-  if (job.files !== true || (!job.pushTag && !job.pushError)) return '';
+  if (job.files !== true || job.push !== true || (!job.pushTag && !job.pushError)) return '';
   var n = (Number(job.pushed) || 0) + (Number(job.pushKept) || 0);
+  var L = srvPushFor(v.pushReport, arr(job.projects));
   var h = '<h4 class="srv-h4">' + esc(t('server.push.title')) + '</h4>';
   if (job.pushError) h += note('amber', th(job.pushError, { tag: job.pushTag || '' }));
   if (n) h += note('ok', th('server.push.ok', { n: n, tag: job.pushTag || '' }));
-  else if (!job.pushError) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
-  return h + srvReport('server.report.push', v.pushReport);
+  else if (!job.pushError && !L.blocked) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
+  if (L.blocked) h += note('amber', th('server.push.blocked', { n: L.blocked }));
+  return h + srvPushList(L, 'pushList') + srvReport('server.report.push', v.pushReport);
 }
 
 // The files outside git: what the server lacks (ready card) or what was copied (done card).
@@ -443,10 +519,11 @@ function srvClick(e) {
   if (!b || b.disabled) return;
   var job = SRV.view && SRV.view.job;
   if (b.id === 'srvTest') { srvTest(b); return; }
-  if (b.id === 'srvScan') { SRV.picked = {}; srvStart('/api/server/scan', { source: SRV.source || 1 }, b); return; }
+  if (b.id === 'srvScan') { SRV.picked = {}; SRV.push = false; srvStart('/api/server/scan', { source: SRV.source || 1 }, b); return; }
   if (b.id === 'srvPrepare') {
     var names = Object.keys(SRV.picked).filter(function (k) { return SRV.picked[k]; });
-    if (names.length) srvStart('/api/server/prepare', { projects: names, source: (job && job.source) || 1 }, b);
+    // push: only true when the box is checked (closed by default).
+    if (names.length) srvStart('/api/server/prepare', { projects: names, source: (job && job.source) || 1, push: SRV.push === true }, b);
     return;
   }
   if (b.id === 'srvFiles' && job) { srvStart('/api/server/files', { id: job.id }, b); return; }
