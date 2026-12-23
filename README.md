@@ -59,7 +59,7 @@ Words you will see:
   - `--execute` does the real import. It makes a backup first (`~/synedria-backups` on the server), never overwrites a file, never deletes one, checks everything with SHA-256 and removes the package copies.
   - `--desktop all` (or some names) also imports the Claude Desktop records. The Claude app on the server must be closed. The script never closes it, because the Claude app of the server carries Remote Control for all your conversations.
   - `--files` also moves the files outside git (never over an existing file; a different existing file gets a copy in a side folder).
-  - `--push` first pushes work that is not saved to `transfer/...` branches on GitHub, never to `main`.
+  - `--push` first pushes work that is not saved to `transfer/...` branches on GitHub, never to `main`. A branch with a `.env` file inside its commits is not pushed.
   - `--check` only reads and prints the state of the server (sleep, FileVault, login, Python), and changes nothing.
   - `--only name1,name2` limits the move to some projects, and `--report file.md` also writes the report to a new file.
 - To continue a conversation from any computer or phone after the move, use Claude's Remote Control or claude.ai/code. The guide explains how.
