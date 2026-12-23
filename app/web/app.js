@@ -514,21 +514,22 @@ function fmtDay(s) {
 
 // The card "Automatic deletion of old conversations" (GET /api/retention).
 function retentionHtml(r) {
-  var risk = r.ok ? r.over + r.soon : 0, broken = r.state === 'invalid' || r.state === 'unreadable';
+  var risk = r.ok ? r.over + r.soon : 0, broken = ['invalid', 'unreadable', 'locked'].indexOf(r.state) >= 0;
   var h = '<div class="card" id="keepCard"><div class="card-head"><span class="tile ' + (risk ? 't-wn' : (broken || !r.ok ? 't-am' : 't-ok')) + '">' + ic(risk ? 'alert' : 'shield') + '</span><div><h3>' +
     esc(t('retention.title')) + '</h3><p>' + esc(t('retention.why')) + '</p></div></div>';
   if (!r.ok) return h + errorBox(serverError(r)) + '</div>';
-  if (broken) h += note('amber', th(r.state === 'invalid' ? 'retention.invalid' : 'retention.err.unreadable'));
+  if (broken) h += note('amber', th(r.state === 'invalid' ? 'retention.invalid' : 'retention.err.' + r.state));
   else {
     h += stateLine(risk ? 'd-wn' : 'd-ok', risk ? t('retention.stateRisk', { n: risk }) : t('retention.stateOk'));
     if (r.over) h += '<p>' + th('retention.over', { n: r.over }) + '</p>';
     if (r.soon) h += '<p>' + th('retention.soon', { n: r.soon, date: fmtDay(r.firstAt) }) + '</p>';
     if (r.kept) h += '<p class="muted small-t">' + th('retention.kept', { n: r.kept }) + '</p>';
     h += kvRows([
-      [t('retention.limit'), esc(t(r.isSet || r.state === 'managed' ? 'retention.days' : 'retention.daysDefault', { n: r.days }))],
+      [t('retention.limit'), esc(t(r.isSet || r.projectFile || r.state === 'managed' ? 'retention.days' : 'retention.daysDefault', { n: r.limit }))],
       [t('retention.total'), esc(r.total)]
     ]);
     if (r.state === 'managed') h += note('', th('retention.managed'));
+    else h += r.projectFile ? note('amber', th('retention.projectLow', { n: r.limit, path: r.projectFile })) : '<p class="muted small-t">' + th('retention.project') + '</p>';
   }
   if (r.canRaise || r.canUndo) {
     h += '<div class="actions">' +
@@ -677,11 +678,12 @@ TABS.status = function (el) {
     });
     statusActions(s);
     restoreKept();
-    loadRetention();
 
     // The slower parts of the summary.
-    api('GET', '/api/presence').then(function (p) { if (p.ok) setHealth(presenceHealth(p.hooks, p)); });
-    if (!SESS) api('GET', '/api/sessions').then(function (r) { if (r.ok) SESS = r; setHealth(sessionsHealth(r)); });
+    var others = [api('GET', '/api/presence').then(function (p) { if (p.ok) setHealth(presenceHealth(p.hooks, p)); })];
+    if (!SESS) others.push(api('GET', '/api/sessions').then(function (r) { if (r.ok) SESS = r; setHealth(sessionsHealth(r)); }));
+    // Last: the server answers one request at a time, and this one reads many files the first time.
+    Promise.all(others).then(loadRetention);
   });
 };
 

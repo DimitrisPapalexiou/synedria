@@ -9,7 +9,9 @@
 #   - Claude Code 2.1.248 or newer keeps a conversation that started or was last continued in Claude Desktop, unless
 #     desktopSessionCleanupPeriodDays sets a limit (then the longer of the two counts), or managed settings
 #     set cleanupPeriodDays.
-#   - Managed settings win over every other file. A settings file of a project wins over the file of the person.
+#   - Managed settings win over every other file. A settings file of a project wins over the file of the person: when a
+#     session starts in that project, its value counts for the conversations of ALL projects. So the smallest value of the
+#     known projects is the limit here. On Windows both files are read from the folder where the session starts.
 # The documentation does not say which date counts. Claude Code 2.1.337 compares the "last modified" time of the .jsonl
 # file, and it reads "entrypoint" in the first and the last 64 KB to know if Claude Desktop wrote the conversation.
 # Only the one key is read out of a settings file. No other value goes into an answer, a message or a log.
@@ -36,12 +38,13 @@ function Get-SynDaysValue([string]$text, [string]$key, [int]$min) {
   return $r
 }
 
-# settings.json of the person, as text and as the bytes on the disk. error: 'missing' (also an empty file) or 'unreadable'.
+# settings.json of the person, as text and as the bytes on the disk. error: 'missing' (also an empty file), 'locked' (the
+# file does not open: another program, no permission) or 'unreadable' (its contents).
 function Read-SynSettingsText {
   $r = @{ path = (Get-ClaudeSettingsPath); error = ''; text = ''; bytes = $null; bom = $false }
   if (-not (Test-Path -LiteralPath $r.path)) { $r.error = 'missing'; return $r }
+  try { $r.bytes = [System.IO.File]::ReadAllBytes($r.path) } catch { $r.error = 'locked'; return $r }
   try {
-    $r.bytes = [System.IO.File]::ReadAllBytes($r.path)
     $b = $r.bytes
     $r.bom = ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)
     $skip = $(if ($r.bom) { 3 } else { 0 })
@@ -80,40 +83,66 @@ function Get-SynManagedDays {
   return $null
 }
 
-# Did this conversation start in Claude Desktop, or was it last continued there? The rule of Claude Code.
-function Test-SynDesktopTranscript([string]$path) {
-  $fs = Open-SynSharedRead $path
+# What the counting needs from one conversation. desk: it started in Claude Desktop, or was last continued there (the rule
+# of Claude Code). cwd: the folder where it started. Kept in a cache by size and date: the file is read once.
+function Get-SynKeepFacts($f, $cache, $newCache) {
+  $hit = $cache[$f.FullName]
+  if ($hit -and [int64]$hit.len -eq $f.Length -and [int64]$hit.ticks -eq $f.LastWriteTimeUtc.Ticks) { $newCache[$f.FullName] = $hit; return $hit }
+  $x = [pscustomobject][ordered]@{ len = $f.Length; ticks = $f.LastWriteTimeUtc.Ticks; desk = $false; cwd = '' }
   try {
-    $buf = New-Object byte[] 65536
-    foreach ($part in 'head', 'tail') {
-      if ($part -eq 'tail') { [void]$fs.Seek([Math]::Max([int64]0, $fs.Length - $buf.Length), [System.IO.SeekOrigin]::Begin) }
-      $n = 0
-      while ($n -lt $buf.Length) { $k = $fs.Read($buf, $n, $buf.Length - $n); if ($k -le 0) { break }; $n += $k }
-      $found = $script:RxSynEntrypoint.Matches([System.Text.Encoding]::UTF8.GetString($buf, 0, $n))
-      if ($found.Count -eq 0) { continue }
-      $m = $found[0]
-      if ($part -eq 'tail') { $m = $found[$found.Count - 1] }
-      if ($m.Groups[1].Value -match $script:RxSynDesktopEntry) { return $true }
-    }
-  } finally { $fs.Close() }
-  return $false
+    $fs = Open-SynSharedRead $f.FullName
+    try {
+      $buf = New-Object byte[] 65536
+      foreach ($part in 'head', 'tail') {
+        if ($part -eq 'tail') { [void]$fs.Seek([Math]::Max([int64]0, $fs.Length - $buf.Length), [System.IO.SeekOrigin]::Begin) }
+        $n = 0
+        while ($n -lt $buf.Length) { $k = $fs.Read($buf, $n, $buf.Length - $n); if ($k -le 0) { break }; $n += $k }
+        $text = [System.Text.Encoding]::UTF8.GetString($buf, 0, $n)
+        if ($part -eq 'head') { $m = $script:RxCwd.Match($text); if ($m.Success) { $x.cwd = ConvertFrom-SynJsonFragment $m.Groups[1].Value } }
+        $found = $script:RxSynEntrypoint.Matches($text)
+        if ($found.Count -eq 0) { continue }
+        $m = $found[0]
+        if ($part -eq 'tail') { $m = $found[$found.Count - 1] }
+        if ($m.Groups[1].Value -match $script:RxSynDesktopEntry) { $x.desk = $true }
+      }
+    } finally { $fs.Close() }
+  } catch { return $x }
+  $newCache[$f.FullName] = $x
+  return $x
+}
+
+# The value of a project: settings.local.json wins over settings.json. $null when none is there. The folder comes from a
+# conversation, which can come from another person: only a folder of a drive, never a network path (\\server\...).
+function Get-SynProjectDays([string]$cwd) {
+  if ($cwd -notmatch '\A([A-Za-z]:[\\/]|/(?![/\\]))') { return $null }
+  foreach ($name in 'settings.local.json', 'settings.json') {
+    try {
+      $p = [System.IO.Path]::Combine($cwd, '.claude', $name)
+      if (-not [System.IO.File]::Exists($p) -or (Test-SynSamePath $p (Get-ClaudeSettingsPath))) { continue }
+      $v = Get-SynDaysValue (Read-SynText $p) 'cleanupPeriodDays' 1
+      if ($v.valid) { return @{ days = $v.days; path = $p } }
+    } catch { }
+  }
+  return $null
 }
 
 function Test-SynOlderVersion([string]$have, [string]$than) {
   try { return ([version]$have -lt [version]$than) } catch { return $false }
 }
 
-# Read only. state: ok, managed, invalid (the value is not valid), unreadable (settings.json).
+# Read only. state: ok, managed, invalid (the value is not valid), unreadable or locked (settings.json).
+#   days: the value of the person (or of the organization). limit: the one that counts; smaller when a known project has a
+#   smaller value (projectFile).
 #   over: conversations older than the limit. soon: they pass it in the next 14 days, the first one at firstAt.
 #   kept: they pass it too, but Claude Desktop wrote them and Claude Code keeps them.
 function Get-SynRetention($ClaudeVersion) {
   $s = Read-SynSettingsText
   $r = [ordered]@{
     ok = $true; state = 'ok'; days = [double]$script:SynKeepDefault; isSet = $false; target = $script:SynKeepDays; soonDays = $script:SynKeepSoon
-    settingsPath = $s.path; total = 0; over = 0; soon = 0; firstAt = ''; kept = 0; canRaise = $false; canUndo = $false
+    limit = [double]0; projectFile = ''; settingsPath = $s.path; total = 0; over = 0; soon = 0; firstAt = ''; kept = 0; canRaise = $false; canUndo = $false
   }
   $desktopDays = [double]0
-  if ($s.error -eq 'unreadable') { $r.state = 'unreadable' }
+  if ($s.error -eq 'unreadable' -or $s.error -eq 'locked') { $r.state = $s.error }
   elseif (-not $s.error) {
     $v = Get-SynDaysValue $s.text 'cleanupPeriodDays' 1
     $r.isSet = $v.has
@@ -125,40 +154,59 @@ function Get-SynRetention($ClaudeVersion) {
   $managed = Get-SynManagedDays
   if ($null -ne $managed) { $r.state = 'managed'; $r.days = $managed; $r.canUndo = $false }
   $r.canRaise = (($r.state -eq 'ok' -and $r.days -lt $script:SynKeepDays) -or $r.state -eq 'invalid')
-  $limit = [double]$r.days
   $rules = ($r.state -eq 'ok' -or $r.state -eq 'managed')
+
+  # The conversations, and one facts entry per project folder (the newest conversation) for the folder of the project.
+  $cachePath = Join-Path (Get-SynSubDir 'cache') 'retention-v1.json'
+  $cache = @{}
+  try { $c = Read-SynJson $cachePath; if ($c) { foreach ($p in $c.PSObject.Properties) { $cache[$p.Name] = $p.Value } } } catch { $cache = @{} }
+  $newCache = [ordered]@{}
+  $files = New-Object System.Collections.Generic.List[object]
+  $asked = @{}
+  foreach ($dir in @(Get-ChildItem -LiteralPath (Get-ClaudeProjectsRoot) -Directory -ErrorAction SilentlyContinue)) {
+    $newest = $null
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.jsonl' -ErrorAction SilentlyContinue)) {
+      # Not a conversation: agent-..., and a transcript that Claude Code set aside (.orphaned-...).
+      if ($f.Extension -ne '.jsonl' -or $f.BaseName -notmatch $script:RxSynUuid) { continue }
+      $files.Add($f)
+      if (-not $newest -or $f.LastWriteTimeUtc -gt $newest.LastWriteTimeUtc) { $newest = $f }
+    }
+    if (-not $newest -or $r.state -ne 'ok') { continue }
+    $cwd = [string](Get-SynKeepFacts $newest $cache $newCache).cwd
+    if (-not $cwd -or $asked.ContainsKey($cwd)) { continue }
+    $asked[$cwd] = 1
+    $v = Get-SynProjectDays $cwd
+    if ($v -and $v.days -lt $r.days -and (-not $r.projectFile -or $v.days -lt $r.limit)) { $r.limit = $v.days; $r.projectFile = $v.path }
+  }
+  $r.total = $files.Count
+  if (-not $r.projectFile) { $r.limit = [double]$r.days }
+  $limit = [double]$r.limit
 
   # Conversations of Claude Desktop: no limit, their own limit, or (an old Claude Code, managed settings) the same limit.
   $desktopLimit = [double]::PositiveInfinity
   if ($desktopDays -gt 0) { $desktopLimit = [Math]::Max($limit, $desktopDays) }
   if ($r.state -eq 'managed') { $desktopLimit = $limit }
   if ($null -eq $ClaudeVersion) { $ClaudeVersion = [string](Find-SynClaudeCode).version }
-  if ($ClaudeVersion -and (Test-SynOlderVersion $ClaudeVersion $script:SynKeepDesktopFrom)) { $desktopLimit = $limit }
+  # Not known which Claude Code deletes here: count as if it does not keep them.
+  if (-not $ClaudeVersion -or (Test-SynOlderVersion $ClaudeVersion $script:SynKeepDesktopFrom)) { $desktopLimit = $limit }
 
   $now = [DateTime]::UtcNow
   $left = [double]::PositiveInfinity
-  foreach ($dir in @(Get-ChildItem -LiteralPath (Get-ClaudeProjectsRoot) -Directory -ErrorAction SilentlyContinue)) {
-    foreach ($f in @(Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.jsonl' -ErrorAction SilentlyContinue)) {
-      # Not a conversation: agent-..., and a transcript that Claude Code set aside (.orphaned-...).
-      if ($f.Extension -ne '.jsonl' -or $f.BaseName -notmatch $script:RxSynUuid) { continue }
-      $r.total++
-      if (-not $rules) { continue }
-      $rest = $limit - ($now - $f.LastWriteTimeUtc).TotalDays
-      if ($rest -gt $script:SynKeepSoon) { continue }
-      if ($desktopLimit -gt $limit) {
-        $desk = $false
-        # A mark that the conversation was deleted in the list of Claude Desktop: then the normal limit counts.
-        if (-not (Test-Path -LiteralPath (Join-Path $dir.FullName ($f.BaseName + '.desktop-released.json')))) {
-          try { $desk = Test-SynDesktopTranscript $f.FullName } catch { }
-        }
-        if ($desk) {
-          $rest += $desktopLimit - $limit
-          if ($rest -gt $script:SynKeepSoon) { $r.kept++; continue }
-        }
+  foreach ($f in $files) {
+    if (-not $rules) { break }
+    $rest = $limit - ($now - $f.LastWriteTimeUtc).TotalDays
+    if ($rest -gt $script:SynKeepSoon) { continue }
+    if ($desktopLimit -gt $limit) {
+      # A mark that the conversation was deleted in the list of Claude Desktop: then the normal limit counts.
+      $mark = [System.IO.Path]::Combine($f.DirectoryName, $f.BaseName + '.desktop-released.json')
+      if ((Get-SynKeepFacts $f $cache $newCache).desk -and -not [System.IO.File]::Exists($mark)) {
+        $rest += $desktopLimit - $limit
+        if ($rest -gt $script:SynKeepSoon) { $r.kept++; continue }
       }
-      if ($rest -lt 0) { $r.over++ } else { $r.soon++; $left = [Math]::Min($left, $rest) }
     }
+    if ($rest -lt 0) { $r.over++ } else { $r.soon++; $left = [Math]::Min($left, $rest) }
   }
+  try { Write-SynText $cachePath (ConvertTo-SynJson $newCache -Compress) } catch { }
   if ($r.soon) { $r.firstAt = $now.AddDays($left).ToString('o') }
   return $r
 }
@@ -174,8 +222,17 @@ function New-SynKeepAnswer([bool]$ok, [string]$key, [string]$backup) {
   return [ordered]@{ ok = $ok; message = @{ key = $key; vars = @{ days = $script:SynKeepDays } }; backup = $backup }
 }
 
+# A new file with these bytes, on the disk (not only in the memory of Windows) when it returns. -New: never over a file.
+function Write-SynBytesSafe([string]$path, [byte[]]$bytes, [switch]$New) {
+  $mode = $(if ($New) { [System.IO.FileMode]::CreateNew } else { [System.IO.FileMode]::Create })
+  $fs = New-Object System.IO.FileStream($path, $mode, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+  try { $fs.Write($bytes, 0, $bytes.Length); $fs.Flush($true) } finally { $fs.Close() }
+}
+
 # Writes the new text of settings.json: first a copy into the backups folder, then the finished file takes the place of the
 # old one in one step. Returns '' or the key of the message that says why nothing was changed. $done.backup: the copy.
+# Old bytes never go over what another program wrote: they come back only when the file is gone, or when our own
+# writing into a link stopped in the middle.
 function Write-SynSettingsText($s, [string]$text, [string]$tag, $done) {
   $enc = New-Object System.Text.UTF8Encoding($s.bom)
   $new = [byte[]](@($enc.GetPreamble()) + @($enc.GetBytes($text)))
@@ -191,7 +248,7 @@ function Write-SynSettingsText($s, [string]$text, [string]$tag, $done) {
   $tmp = $s.path + '.synedria-tmp'
   try {
     Initialize-SynDir (Split-Path -Parent $s.path) | Out-Null
-    [System.IO.File]::WriteAllBytes($tmp, $new)
+    Write-SynBytesSafe $tmp $new
     # Claude Code writes this file too: look again right before the change.
     $now = $null
     if (Test-Path -LiteralPath $s.path) { $now = Get-SynSha256File $s.path }
@@ -201,24 +258,35 @@ function Write-SynSettingsText($s, [string]$text, [string]$tag, $done) {
     if (-not $exists) { [System.IO.File]::Move($tmp, $s.path) }
     elseif ((Get-Item -LiteralPath $s.path -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
       # A link to a file in another folder stays a link.
-      [System.IO.File]::WriteAllBytes($s.path, $new)
-    } else { Set-SynFileInPlace $tmp $s.path }
-    if ((Get-SynSha256File $s.path) -ne (Get-SynSha256Bytes $new)) { throw 'not the same after writing' }
-    return ''
-  } catch {
-    if ($exists) {
-      try { if ((Get-SynSha256File $s.path) -ne (Get-SynSha256Bytes $s.bytes)) { [System.IO.File]::WriteAllBytes($s.path, $s.bytes) } } catch { }
+      try { Write-SynBytesSafe $s.path $new }
+      catch { try { Write-SynBytesSafe $s.path $s.bytes } catch { }; throw }
+    } else {
+      try { Set-SynFileInPlace $tmp $s.path }
+      catch {
+        # Windows can stop after it took the old file away (error 1176): the old contents come back at once.
+        if (-not (Test-Path -LiteralPath $s.path)) {
+          Write-SynBytesSafe $s.path $s.bytes -New
+          if ((Get-SynSha256File $s.path) -ne (Get-SynSha256Bytes $s.bytes)) { throw 'the old contents are not back' }
+        }
+        throw
+      }
     }
+    if ((Get-SynSha256File $s.path) -eq (Get-SynSha256Bytes $new)) { return '' }
+    # Another program wrote the file right after us: its contents stay. Is our value in them?
+    try { if ((Get-SynDaysValue (Read-SynText $s.path) 'cleanupPeriodDays' 1).raw -ceq (Get-SynDaysValue $text 'cleanupPeriodDays' 1).raw) { return '' } } catch { }
+    return 'retention.err.changedNow'
+  } catch {
     return 'retention.err.write'
   } finally {
-    try { if (Test-Path -LiteralPath $tmp) { [System.IO.File]::Delete($tmp) } } catch { }
+    # Our helper file goes only when settings.json is there.
+    try { if ((Test-Path -LiteralPath $s.path) -or -not $exists) { [System.IO.File]::Delete($tmp) } } catch { }
   }
 }
 
 # The button: cleanupPeriodDays = 3650. Never lowers a value, changes only this key.
 function Set-SynKeepLonger {
   $s = Read-SynSettingsText
-  if ($s.error -eq 'unreadable') { return (New-SynKeepAnswer $false 'retention.err.unreadable' '') }
+  if ($s.error -eq 'unreadable' -or $s.error -eq 'locked') { return (New-SynKeepAnswer $false ('retention.err.' + $s.error) '') }
   $value = [string]$script:SynKeepDays
   $old = @{ has = $false; raw = ''; days = [double]0 }
   if ($s.error) { $text = "{`n  ""cleanupPeriodDays"": $value`n}`n" }
@@ -242,7 +310,7 @@ function Undo-SynKeepLonger {
   $saved = Get-SynKeepSaved
   if (-not $saved) { return (New-SynKeepAnswer $false 'retention.err.nothing' '') }
   $s = Read-SynSettingsText
-  if ($s.error -eq 'unreadable') { return (New-SynKeepAnswer $false 'retention.err.unreadable' '') }
+  if ($s.error -eq 'unreadable' -or $s.error -eq 'locked') { return (New-SynKeepAnswer $false ('retention.err.' + $s.error) '') }
   if ($s.error -or (Get-SynDaysValue $s.text 'cleanupPeriodDays' 1).raw -ne [string]$script:SynKeepDays) { return (New-SynKeepAnswer $false 'retention.err.changed' '') }
   if ($saved.had -eq $true) { $text = Set-SynJsonTop $s.text ([ordered]@{ cleanupPeriodDays = [string]$saved.raw }) }
   else { $text = Remove-SynJsonTop $s.text 'cleanupPeriodDays' }

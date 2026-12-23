@@ -12,7 +12,7 @@ function check(cond, what) {
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 // Every element that is new here: no title= attribute, no key or {placeholder} left on the screen.
 function clean(h) { return !/\stitle=/.test(h) && !/\{\w+\}/.test(h) && !/\b(retention|compat|guide|sessions)\.[a-z]/.test(h); }
-const base = { ok: true, state: 'ok', days: 30, isSet: false, target: 3650, soonDays: 14, settingsPath: 'C:\\Users\\a<b\\.claude\\settings.json', total: 120, over: 0, soon: 0, firstAt: '', kept: 0, canRaise: true, canUndo: false };
+const base = { ok: true, state: 'ok', days: 30, limit: 30, projectFile: '', isSet: false, target: 3650, soonDays: 14, settingsPath: 'C:\\Users\\a<b\\.claude\\settings.json', total: 120, over: 0, soon: 0, firstAt: '', kept: 0, canRaise: true, canUndo: false };
 const ret = (x) => Object.assign({}, base, x);
 
 (async function () {
@@ -30,14 +30,18 @@ const ret = (x) => Object.assign({}, base, x);
     check(h.includes(S['retention.over1'].replace('{n}', '1')) && h.includes(S['retention.soon1'].split('{date}')[0].replace('{n}', '1')), '1 ' + lang + ' one conversation: the singular text');
     h = c.retentionHtml(ret({}));
     check(h.includes(S['retention.stateOk']) && h.includes('d-ok') && h.includes('id="keepRaise"') && clean(h), '1 ' + lang + ' nothing soon: said calmly, the button is there');
-    h = c.retentionHtml(ret({ days: 3650, isSet: true, canRaise: false, canUndo: true }));
-    check(!h.includes('id="keepRaise"') && h.includes('id="keepUndo"') && h.includes(S['retention.days'].replace('{n}', '3650')) && clean(h), '1 ' + lang + ' after the click: only the undo');
-    h = c.retentionHtml(ret({ state: 'managed', days: 20, over: 2, canRaise: false }));
-    check(h.includes(S['retention.managed']) && !h.includes('<button') && clean(h), '1 ' + lang + ' an organization sets the limit: said, no button');
+    h = c.retentionHtml(ret({ days: 3650, limit: 3650, isSet: true, canRaise: false, canUndo: true }));
+    check(h.includes(S['retention.project']) && !h.includes('id="keepRaise"') && h.includes('id="keepUndo"') && h.includes(S['retention.days'].replace('{n}', '3650')) && clean(h), '1 ' + lang + ' after the click: only the undo');
+    h = c.retentionHtml(ret({ state: 'managed', days: 20, limit: 20, over: 2, canRaise: false }));
+    check(h.includes(S['retention.managed']) && !h.includes(S['retention.project']) && !h.includes('<button') && clean(h), '1 ' + lang + ' an organization sets the limit: said, no button');
     h = c.retentionHtml(ret({ state: 'invalid', isSet: true }));
     check(h.includes(S['retention.invalid']) && !h.includes(S['retention.stateOk']) && h.includes('id="keepRaise"') && clean(h), '1 ' + lang + ' a value that is not valid: no promise, the button is there');
     h = c.retentionHtml(ret({ state: 'unreadable', canRaise: false }));
     check(h.includes(S['retention.err.unreadable']) && !h.includes('<button') && clean(h), '1 ' + lang + ' settings.json cannot be read: no button');
+    h = c.retentionHtml(ret({ state: 'locked', canRaise: false }));
+    check(h.includes(S['retention.err.locked']) && !h.includes(S['retention.stateOk']) && !h.includes('<button') && clean(h), '1 ' + lang + ' settings.json is locked: not "wrong format"');
+    h = c.retentionHtml(ret({ days: 3650, limit: 7, isSet: true, canRaise: false, projectFile: 'C:\\dev\\a&b\\.claude\\settings.json', soon: 1, firstAt: '2027-01-06T10:00:00Z' }));
+    check(h.includes('a&amp;b') && h.includes('<code>cleanupPeriodDays</code> ' + (lang === 'el' ? 'ίσο με 7' : 'to 7')) && h.includes(S['retention.days'].replace('{n}', '7')) && clean(h), '1 ' + lang + ' a project with a smaller value: the file and the value, and its limit counts');
     check(c.retentionHtml({ ok: false, error: '<x>' }).includes('lt;x') && !c.retentionHtml({ ok: false, error: '<x>' }).includes('<x>'), '1 ' + lang + ' an error of the server is escaped');
 
     // ---------- 2. the tested versions ----------
@@ -63,13 +67,17 @@ const ret = (x) => Object.assign({}, base, x);
 
   // ---------- 4. the terminal command ----------
   const c = load('en'), id = '11111111-1111-4111-8111-111111111111';
-  check(c.resumeCommand('ps', 'C:\\dev\\my app', '', id) === "cd -LiteralPath 'C:\\dev\\my app'; claude --resume " + id, '4 PowerShell: a folder with a space');
-  check(c.resumeCommand('ps', "C:\\it's $HOME [1] `n", '', id) === "cd -LiteralPath 'C:\\it''s $HOME [1] `n'; claude --resume " + id, '4 PowerShell: a quote is doubled, $ and ` stay as they are');
+  check(c.resumeCommand('ps', 'C:\\dev\\my app', '', id) === "cd -LiteralPath 'C:\\dev\\my app' -ErrorAction Stop; claude --resume " + id, '4 PowerShell: a folder with a space');
+  check(c.resumeCommand('ps', "C:\\it's $HOME [1] `n", '', id) === "cd -LiteralPath 'C:\\it''s $HOME [1] `n' -ErrorAction Stop; claude --resume " + id, '4 PowerShell: a quote is doubled, $ and ` stay as they are');
   check(c.resumeCommand('ps', 'C:\\a\u2019b', '', id).includes('\u2019\u2019'), '4 PowerShell: a curly quote is a quote for PowerShell too');
-  check(c.resumeCommand('ps', 'C:\\x', "C:\\Users\\O'Neil\\claude.exe", id) === "cd -LiteralPath 'C:\\x'; & 'C:\\Users\\O''Neil\\claude.exe' --resume " + id, '4 PowerShell: Claude Code that is not on PATH');
+  check(c.resumeCommand('ps', 'C:\\x', "C:\\Users\\O'Neil\\claude.exe", id) === "cd -LiteralPath 'C:\\x' -ErrorAction Stop; & 'C:\\Users\\O''Neil\\claude.exe' --resume " + id, '4 PowerShell: Claude Code that is not on PATH');
   check(c.resumeCommand('cmd', "D:\\it's & co", '', id) === "cd /d \"D:\\it's & co\" && claude --resume " + id, '4 cmd: another drive, a quote and an &');
   check(c.resumeCommand('cmd', '\\\\nas\\dev\\a', 'C:\\Program Files\\claude.exe', id) === 'pushd "\\\\nas\\dev\\a" && "C:\\Program Files\\claude.exe" --resume ' + id, '4 cmd: a network folder, Claude Code that is not on PATH');
   check(c.resumeCommand('ps', '', '', id) === 'claude --resume ' + id && c.resumeCommand('cmd', '', '', id) === 'claude --resume ' + id, '4 no known folder: only the command');
+  for (const bad of ['C:\\x" & calc & rem "', 'C:\\x\r\ncalc', 'C:\\x\ncalc', 'C:\\x\u0000', 'C:\\x\u2028calc', "C:\\x'; calc \t"]) {
+    check(['ps', 'cmd'].every((sh) => c.resumeCommand(sh, bad, '', id) === 'claude --resume ' + id), '4 a folder that is no folder (' + JSON.stringify(bad) + '): only the command, in both terminals');
+  }
+  check(c.resumeCommand('cmd', '', '', 'x & calc') === 'claude --resume' && c.resumeCommand('ps', '', '', 'x; calc') === 'claude --resume', '4 a file name that is no id does not go into the command');
   check(c.terminalShell() === 'ps', '4 PowerShell when nothing is chosen');
   const d = load('en');
   d.store['synedria.shell'] = 'cmd';

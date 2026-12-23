@@ -124,6 +124,31 @@ $r = Undo-SynKeepLonger
 Check ((-not $r.ok) -and (KeyOf $r) -eq 'retention.err.changed' -and (Now2) -ceq '{"cleanupPeriodDays":100}') 'undo: a value that somebody changed since then stays'
 Check (-not (Get-SynRetention '2.1.355').canUndo) 'the undo is then not offered'
 
+# ---------- the exchange of the file fails, or Claude writes at the same time ----------
+$swap = ${function:Set-SynFileInPlace}
+Put '{"a":1}'
+# Windows stops after it took the old file away (error 1176).
+function Set-SynFileInPlace([string]$new, [string]$target) { [System.IO.File]::Delete($target); throw (New-Object System.IO.IOException('1176')) }
+$r = Set-SynKeepLonger
+Check ((-not $r.ok) -and (KeyOf $r) -eq 'retention.err.write' -and (Now2) -ceq '{"a":1}' -and -not (Test-Path -LiteralPath ($settings + '.synedria-tmp'))) 'the exchange fails and the file is gone: the old contents are back at once'
+# The same, and Claude has made a new file already: it stays.
+function Set-SynFileInPlace([string]$new, [string]$target) { [System.IO.File]::WriteAllText($target, '{"claude":1}'); throw (New-Object System.IO.IOException('x')) }
+$r = Set-SynKeepLonger
+Check ((-not $r.ok) -and (KeyOf $r) -eq 'retention.err.write' -and (Now2) -ceq '{"claude":1}') 'the exchange fails and another program wrote the file: its contents stay'
+# Claude writes right after our exchange: first without our value, then on top of it.
+function Set-SynFileInPlace([string]$new, [string]$target) { [System.IO.File]::WriteAllText($target, '{"claude":2}') }
+$r = Set-SynKeepLonger
+Check ((-not $r.ok) -and (KeyOf $r) -eq 'retention.err.changedNow' -and (Now2) -ceq '{"claude":2}') 'another program writes right after us: its contents stay, and the answer is not "done"'
+function Set-SynFileInPlace([string]$new, [string]$target) { [System.IO.File]::WriteAllText($target, '{"cleanupPeriodDays":3650,"claude":3}') }
+$r = Set-SynKeepLonger
+Check ($r.ok -and (Now2) -ceq '{"cleanupPeriodDays":3650,"claude":3}') 'another program writes right after us and keeps our value: done, its contents stay'
+${function:Set-SynFileInPlace} = $swap
+# Another program holds the file.
+Put '{"a":1}'
+$lock = New-Object System.IO.FileStream($settings, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+try { $r = Set-SynKeepLonger; $st = Get-SynRetention '2.1.355' } finally { $lock.Dispose() }
+Check ((-not $r.ok) -and (KeyOf $r) -eq 'retention.err.locked' -and $st.state -eq 'locked' -and -not $st.canRaise -and (Now2) -ceq '{"a":1}') 'a locked settings.json: said as locked, not as wrong format'
+
 # ---------- no settings.json ----------
 [System.IO.File]::Delete($settings)
 $st = Get-SynRetention '2.1.355'
@@ -170,12 +195,40 @@ Check ($left -gt 2.4 -and $left -lt 2.6) "the first one in 2.5 days ($left)"
 Check ($st.kept -eq 2) "2 are kept, because Claude Desktop wrote them ($($st.kept))"
 $st = Get-SynRetention '2.1.247'
 Check ($st.over -eq 4 -and $st.soon -eq 3 -and $st.kept -eq 0) 'a Claude Code before 2.1.248 deletes the conversations of Claude Desktop too'
+$st = Get-SynRetention ''
+Check ($st.over -eq 4 -and $st.kept -eq 0) 'the version of Claude Code is not known: the normal limit counts for all'
+$cacheFile = [System.IO.Path]::Combine($env:SYNEDRIA_HOME, 'cache', 'retention-v1.json')
+$real = ${function:Open-SynSharedRead}
+$script:opened = 0
+function Open-SynSharedRead([string]$path) { $script:opened++; return (New-Object System.IO.FileStream($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)) }
+$null = Get-SynRetention '2.1.355'
+$first = $script:opened
+$script:opened = 0
+$st = Get-SynRetention '2.1.355'
+Check ($first -gt 0 -and $script:opened -eq 0 -and $st.kept -eq 2 -and (Test-Path -LiteralPath $cacheFile)) "the second look reads no conversation again (first $first, second $($script:opened))"
+${function:Open-SynSharedRead} = $real
 Put '{"desktopSessionCleanupPeriodDays":45}'
 $st = Get-SynRetention '2.1.355'
 Check ($st.over -eq 4 -and $st.soon -eq 2 -and $st.kept -eq 1) 'desktopSessionCleanupPeriodDays 45: the one of 50 days goes, the one of 25 days stays'
 Put '{"cleanupPeriodDays":3650}'
 $st = Get-SynRetention '2.1.355'
 Check ($st.over -eq 0 -and $st.soon -eq 0 -and $st.kept -eq 0 -and -not $st.canRaise) 'with 3650 days nothing is deleted soon'
+# A project with a smaller value: it counts for the conversations of all projects.
+$code = Join-Path $Work 'code one'
+$dot = Join-Path $code '.claude'
+New-Item -ItemType Directory -Force -Path $dot | Out-Null
+$hist2 = Join-Path $projects 'code-one'
+New-Item -ItemType Directory -Force -Path $hist2 | Out-Null
+$one = Join-Path $hist2 '99999999-1111-4111-8111-111111111111.jsonl'
+[System.IO.File]::WriteAllText($one, ('{"type":"user","cwd":' + (ConvertTo-SynJsonString $code $false) + ',"entrypoint":"cli"}' + "`n"), $utf8)
+[System.IO.File]::WriteAllText((Join-Path $dot 'settings.json'), ('{"cleanupPeriodDays":10,"env":{"K":"' + $secret + '"}}'))
+$st = Get-SynRetention '2.1.355'
+Check ($st.limit -eq 10 -and $st.days -eq 3650 -and $st.projectFile -eq (Join-Path $dot 'settings.json') -and $st.over -eq 6 -and -not $st.canRaise -and -not (ConvertTo-SynJson $st).Contains('SECRET')) "a project with 10 days: its limit counts for all projects, and the card names the file ($($st.over))"
+[System.IO.File]::WriteAllText((Join-Path $dot 'settings.local.json'), '{"cleanupPeriodDays":9000}')
+$st = Get-SynRetention '2.1.355'
+Check ($st.limit -eq 3650 -and -not $st.projectFile) 'settings.local.json of the project wins over its settings.json; a larger value changes nothing'
+Check ($null -eq (Get-SynProjectDays '\\server\share') -and $null -eq (Get-SynProjectDays '//server/share') -and $null -eq (Get-SynProjectDays '/\server\share') -and $null -eq (Get-SynProjectDays 'dev')) 'a network path inside a conversation is never opened'
+Remove-Item -LiteralPath $hist2 -Recurse -Force
 Put '{"cleanupPeriodDays":0}'
 $st = Get-SynRetention '2.1.355'
 Check ($st.state -eq 'invalid' -and $st.over -eq 0 -and $st.canRaise -and $st.total -eq 9) 'the value 0: said as not valid, no numbers of a deletion'
