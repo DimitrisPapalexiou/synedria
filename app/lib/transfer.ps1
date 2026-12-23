@@ -502,7 +502,9 @@ function Test-SynRecordMatches($info, $s, $pkg) {
     if (-not $v -or $known -contains $v.TrimEnd('\', '/')) { continue }
     $found = $false
     if ($pkg) {
-      $rx = New-Object System.Text.RegularExpressions.Regex('"cwd"\s*:\s*' + [regex]::Escape((ConvertTo-SynJsonString $v $false)), [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+      # The pattern on its own line: in a list of arguments the comma of PowerShell binds before the plus.
+      $pattern = '"cwd"\s*:\s*' + [regex]::Escape((ConvertTo-SynJsonString $v $false))
+      $rx = New-Object System.Text.RegularExpressions.Regex($pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
       foreach ($f in @(@($pkg.manifest.files) | Where-Object { [string]$_.kind -eq 'transcript' })) {
         if (-not $found) { $found = (Search-SynTranscript $pkg ([string]$f.entry) ([int64]$f.size) @{ hit = $rx }).hit }
       }
