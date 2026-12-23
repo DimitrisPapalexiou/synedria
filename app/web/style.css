@@ -417,6 +417,7 @@ details.more[open] summary .ic { transform: rotate(90deg); }
 .search .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--mu); pointer-events: none; width: 16px; height: 16px; }
 .search input { padding-left: 38px; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; padding: 6px 4px; }
+.toggle select.input { width: auto; padding: 6px 10px; }
 .proj { background: var(--sf); border: 1px solid var(--ln); border-radius: 14px; margin-bottom: 10px; overflow: hidden; box-shadow: var(--shadow-sm); transition: box-shadow 0.2s, border-color 0.2s; }
 .proj:hover { border-color: var(--ln2); }
 .proj.open { box-shadow: var(--shadow); }

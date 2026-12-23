@@ -151,8 +151,9 @@ function Get-SynSessions([switch]$Refresh) {
   $changed = [bool]$Refresh
   $desktop = Get-SynDesktopSessionMap
   $cc = Find-SynClaudeCode
-  $claudeCmd = 'claude'
-  if ($cc.found -and -not $cc.onPath) { $claudeCmd = '& "' + $cc.path + '"' }
+  # The path of Claude Code when the command "claude" does not open in a terminal ('' = it does). The page writes the command.
+  $claudePath = ''
+  if ($cc.found -and -not $cc.onPath) { $claudePath = [string]$cc.path }
 
   $projects = New-Object System.Collections.Generic.List[object]
   foreach ($dir in @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue)) {
@@ -246,7 +247,7 @@ function Get-SynSessions([switch]$Refresh) {
     root      = $root
     rootExists = $true
     codeRoot  = $codeRoot
-    claudeCmd = $claudeCmd
+    claudePath = $claudePath
     generated = (Get-SynNowIso)
     projects  = @($projects | Sort-Object -Property last -Descending)
   }

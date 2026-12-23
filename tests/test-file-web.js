@@ -237,7 +237,7 @@ async function opened(lang, list, more) {
 
   // ---------- 6. save ----------
   pg = makePage('en'); c = pg.ctx;
-  const sess = { ok: true, rootExists: true, codeRoot: 'C:\\dev', claudeCmd: 'claude', projects: [{ folder: 'C--dev-a', name: 'a', cwd: 'C:\\dev\\a', cwdExists: true, underRoot: true, sessions: 2, inDesktop: 1, sizeMB: 1, conflicts: 0, dupOf: [], items: [
+  const sess = { ok: true, rootExists: true, codeRoot: 'C:\\dev', claudePath: '', projects: [{ folder: 'C--dev-a', name: 'a', cwd: 'C:\\dev\\a', cwdExists: true, underRoot: true, sessions: 2, inDesktop: 1, sizeMB: 1, conflicts: 0, dupOf: [], items: [
     { id: 'id1', title: EVIL, first: '', lastPrompt: '', cwd: 'C:\\dev\\a', sizeKB: 5, last: '2026-12-01T00:00:00Z' }, { id: 'id2', title: 'two', first: '', lastPrompt: '', cwd: 'C:\\dev\\a', sizeKB: 5, last: '2026-12-01T00:00:00Z' }] }] };
   c.SESS = sess;
   pg.EL['#sessStats'] = pg.el(); pg.EL['#sessQ'] = { value: '' }; pg.EL['#sessArch'] = { checked: true };

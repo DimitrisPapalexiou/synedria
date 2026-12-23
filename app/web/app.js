@@ -647,6 +647,25 @@ function statusActions(s) {
 
 var SESS = null;
 
+// The command that continues a conversation in a terminal. The two terminals of Windows read quotes in another way:
+// PowerShell takes everything between single quotes as it is (a single quote is written twice; it also accepts the
+// curly ones as quotes). Command Prompt knows only double quotes, and no Windows path can have one inside. There, a name
+// between two % signs is replaced only when a variable with exactly that name exists.
+function resumeCommand(shell, cwd, claudePath, id) {
+  if (shell === 'cmd') {
+    var enter = cwd ? (/^\\\\/.test(cwd) ? 'pushd "' : 'cd /d "') + cwd + '" && ' : '';
+    return enter + (claudePath ? '"' + claudePath + '"' : 'claude') + ' --resume ' + id;
+  }
+  function q(s) { return "'" + String(s).replace(/['\u2018-\u201b]/g, '$&$&') + "'"; }
+  return (cwd ? 'cd -LiteralPath ' + q(cwd) + '; ' : '') + (claudePath ? '& ' + q(claudePath) : 'claude') + ' --resume ' + id;
+}
+// 'ps' or 'cmd', as chosen on the Sessions page (kept in this browser).
+var SHELL = '';
+function terminalShell() {
+  if (!SHELL) { try { SHELL = localStorage.getItem('synedria.shell') || ''; } catch (e) { } }
+  return SHELL === 'cmd' ? 'cmd' : 'ps';
+}
+
 TABS.sessions = function (el, refresh) {
   el.innerHTML = pageHead('sessions', t('tab.sessions'), t('ui.h.sessions'), esc(t('sessions.lead')),
     '<button type="button" class="btn" id="sessRefresh">' + ic('refresh') + '<span>' + esc(t('app.refresh')) + '</span></button>') +
@@ -654,12 +673,21 @@ TABS.sessions = function (el, refresh) {
     '<div class="stats" id="sessStats">' + [1, 2, 3, 4, 5].map(function () { return '<div class="stat"><span class="sk sk-tile" style="width:34px;height:34px"></span><div style="flex:1">' + skLines(2, [50, 80]) + '</div></div>'; }).join('') + '</div>' +
     '<div class="toolbar"><label class="search"><span class="sr">' + esc(t('sessions.search')) + '</span>' + ic('search') +
     '<input type="search" id="sessQ" placeholder="' + esc(t('sessions.search')) + '"></label>' +
-    '<label class="toggle"><input type="checkbox" id="sessArch" checked>' + esc(t('sessions.showArchived')) + '</label></div>' +
+    '<label class="toggle"><input type="checkbox" id="sessArch" checked>' + esc(t('sessions.showArchived')) + '</label>' +
+    '<label class="toggle">' + esc(t('sessions.shell')) + ' <select class="input" id="sessShell"><option value="ps">PowerShell</option><option value="cmd"' + (terminalShell() === 'cmd' ? ' selected' : '') + '>' +
+    esc(t('sessions.shellCmd')) + '</option></select></label></div>' +
     '<div id="sessList">' + [1, 2, 3, 4].map(function () { return '<div class="proj"><div class="ph"><span class="sk" style="width:38px;height:38px;border-radius:11px"></span><div class="ph-main">' + skLines(2, [40, 70]) + '</div></div></div>'; }).join('') + '</div><div id="pickBar" class="pick-bar" role="status" hidden></div>';
   var list = $('#sessList');
   $('#sessRefresh').addEventListener('click', function () { var b = this; busy(b, true); SESS = null; TABS.sessions(el, true); });
   $('#sessQ').addEventListener('input', renderSessions);
   $('#sessArch').addEventListener('change', renderSessions);
+  $('#sessShell').addEventListener('change', function () {
+    SHELL = this.value;
+    try { localStorage.setItem('synedria.shell', SHELL); } catch (e) { }
+    // Only the commands change: the open projects and the chosen conversations stay as they are.
+    $all('#sessList button[data-id]').forEach(function (b) { b.setAttribute('data-cmd', resumeCommand(terminalShell(), b.getAttribute('data-cwd'), (SESS || {}).claudePath, b.getAttribute('data-id'))); });
+    $all('#sessList .resume-help').forEach(function (x) { x.textContent = tt(terminalShell() === 'cmd' ? 'sessions.resumeHelpCmd' : 'sessions.resumeHelp'); });
+  });
   function toggle(head) {
     var p = head.parentNode;
     var open = !p.classList.contains('open');
@@ -754,10 +782,10 @@ function renderSessions() {
       '<div class="ph-side"><div class="ph-badges">' + b + '</div><div class="meta"><span>' + ic('sessions') + esc(t('sessions.nSessions', { n: p.sessions })) + '</span><span>' + ic('disk') + p.sizeMB + ' MB</span>' +
       (p.last ? '<span>' + ic('history') + esc(fmtDate(p.last)) + '</span>' : '') + '</div></div>' + ic('chevron', 'chev') +
       hints.map(function (x) { return '<div class="ph-hint">' + ic('info', 'ic-sm') + '<span>' + esc(x) + '</span></div>'; }).join('') +
-      '</div><div class="list">' + (its.length ? '<div class="list-hint">' + ic('terminal', 'ic-sm') + '<span>' + esc(t('sessions.resumeHelp')) + '</span></div>' + (window.SynFile ? SynFile.pickAll(p.folder, its) : '') : '');
+      '</div><div class="list">' + (its.length ? '<div class="list-hint">' + ic('terminal', 'ic-sm') + '<span class="resume-help">' + esc(t(terminalShell() === 'cmd' ? 'sessions.resumeHelpCmd' : 'sessions.resumeHelp')) + '</span></div>' + (window.SynFile ? SynFile.pickAll(p.folder, its) : '') : '');
     its.forEach(function (s) {
       var cwd = s.cwd || p.cwd;
-      var cmd = 'cd "' + cwd + '"; ' + r.claudeCmd + ' --resume ' + s.id;
+      var cmd = resumeCommand(terminalShell(), cwd, r.claudePath, s.id);
       var tags = s.inDesktop ? pill('p-bl', t('sessions.inDesktop')) : pill('p-mu', t('sessions.terminalOnly'));
       if (s.archived) tags += pill('p-mu', t('sessions.archived'));
       var size = s.sizeKB >= 1024 ? (s.sizeKB / 1024).toFixed(1) + ' MB' : s.sizeKB + ' KB';
@@ -765,7 +793,7 @@ function renderSessions() {
       var extra = s.lastPrompt && s.lastPrompt !== s.first ? '<div class="x lp">' + esc(t('sessions.lastPrompt')) + ' ' + esc(s.lastPrompt) + '</div>' : '';
       h += '<div class="s"><div class="d">' + (window.SynFile ? SynFile.pickBox(p.folder, s) : '') + esc(fmtDate(s.last)) + '</div><div class="t"><div>' + tags + '</div><div class="tt">' + esc(s.title || t('sessions.noTitle')) + '</div>' +
         '<div class="x">' + sub + '</div>' + extra + '</div>' +
-        '<div class="s-btns"><button type="button" class="btn btn-sm" data-cmd="' + esc(cmd) + '" title="' + esc(cmd) + '">' + ic('copy') + '<span>' + esc(t('sessions.copyResume')) + '</span></button>' +
+        '<div class="s-btns"><button type="button" class="btn btn-sm" data-cmd="' + esc(cmd) + '" data-cwd="' + esc(cwd) + '" data-id="' + esc(s.id) + '">' + ic('copy') + '<span>' + esc(t('sessions.copyResume')) + '</span></button>' +
         '<button type="button" class="btn btn-sm" data-save="' + esc(p.folder) + '|' + esc(s.id) + '" data-title="' + esc(s.title || '') + '">' + ic('archive') + '<span>' + esc(t('file.btnSave')) + '</span></button>' +
         '<button type="button" class="btn btn-sm" data-send="' + esc(p.folder) + '|' + esc(s.id) + '" data-title="' + esc(s.title || '') + '">' + ic('computers') + '<span>' + esc(t('transfer.btnSend')) + '</span></button></div></div>';
     });
