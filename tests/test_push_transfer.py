@@ -424,24 +424,116 @@ class PushTransferBranches(unittest.TestCase):
         git(self.proj, 'remote', 'set-url', '--push', 'origin', self.other_origin())
         self.assertIn('RESULT blocked transfer/test-1/leak', self.run_script())
 
-    def test_github_ahead_of_this_computer_is_said(self):
-        # Another computer pushed to main; this one did not fetch. The commits below the unknown tip cannot be
-        # told from new ones: they are listed (never left out), and the output names the project.
-        clone = os.path.join(self.tmp, 'clone')
-        subprocess.run(['git', 'clone', '-q', self.origin, clone], check=True, capture_output=True)
-        with open(os.path.join(clone, 'z.txt'), 'w') as f:
-            f.write('z\n')
-        git(clone, 'add', 'z.txt')
-        git(clone, 'commit', '-q', '-m', 'from another computer')
-        git(clone, 'push', '-q', 'origin', 'main')
+    def other_computer(self, name, branch, files):
+        """Another computer: a clone that commits and pushes to the branch (main or a new one)."""
+        c = os.path.join(self.tmp, name)
+        if not os.path.isdir(c):
+            subprocess.run(['git', 'clone', '-q', self.origin, c], check=True, capture_output=True)
+        if branch != 'main':
+            git(c, 'checkout', '-q', '-B', branch)
+        else:
+            git(c, 'pull', '-q', '--no-rebase', 'origin', 'main')
+        for n in files:
+            with open(os.path.join(c, n), 'w') as f:
+                f.write(name + '\n')
+            git(c, 'add', '-f', n)
+        git(c, 'commit', '-q', '-m', 'from ' + name)
+        git(c, 'push', '-q', 'origin', branch)
+        return c
+
+    def state(self, folder=None):
+        """Everything of this computer that must not change: refs, config, FETCH_HEAD, shallow, status, HEAD, stash."""
+        r = folder or self.proj
+        out = {'refs': git(r, 'for-each-ref'), 'status': git(r, 'status', '--porcelain=v2', '--branch', '-uall'),
+               'head': git(r, 'rev-parse', 'HEAD'), 'reflog': git(r, 'reflog', '--all')}
+        for n in ('config', 'FETCH_HEAD', 'shallow', 'packed-refs', 'ORIG_HEAD'):
+            p = os.path.join(r, '.git', n)
+            out[n] = None
+            if os.path.exists(p):
+                with open(p, 'rb') as f:
+                    out[n] = f.read()
+        return out
+
+    def test_three_computers(self):
+        # B pushed to main, C made a branch and has a transfer branch; this computer (A) did not fetch. main has an
+        # old .env in its history. A sees only its own work, and nothing of A changes.
+        self.write('old/.env', 'X=1\n')
+        git(self.proj, 'add', '-f', 'old/.env')
+        git(self.proj, 'commit', '-q', '-m', 'old env')
+        git(self.proj, 'push', '-q', 'origin', 'main')
+        git(self.proj, 'tag', 'only-here')
+        # settings that make an ordinary fetch write, prune tags or run maintenance
+        for k, v in (('fetch.prune', 'true'), ('fetch.pruneTags', 'true'), ('fetch.writeCommitGraph', 'true'), ('gc.auto', '1'),
+                     ('submodule.recurse', 'true')):
+            git(self.proj, 'config', k, v)
+        self.other_computer('pc-b', 'main', ['b.txt'])
+        self.other_computer('pc-c', 'c-work', ['c.txt'])
+        self.other_computer('pc-c', 'transfer/pc-c-1/main', ['c2.txt'])
+        before = self.state()
         dry = self.run_script()
-        self.assertIn('RESULT behind proj', dry)
-        self.assertNotIn('COUNT\t', dry)
-        self.assertIn(('proj', 'main', '.gitignore'), self.listed(dry))
-        git(self.proj, 'fetch', '-q', 'origin')
-        dry = self.run_script()
+        self.assertEqual(self.state(), before)
+        self.assertIsNone(before['FETCH_HEAD'])
+        self.assertNotIn('RESULT blocked', dry)
         self.assertNotIn('RESULT behind', dry)
+        self.assertEqual({(b, f) for _p, b, f in self.listed(dry)},
+                         {('feature', 'b.txt'), ('wip/main', 'a.txt'), ('wip/main', 'new.txt'), ('wip/wt-one', 'a.txt')})
         self.assertIn('COUNT\tproj\t1\n', dry)
+        # B pushes again between the list and the upload.
+        self.other_computer('pc-b', 'main', ['b2.txt'])
+        main = git(self.origin, 'rev-parse', 'refs/heads/main')
+        out = self.run_script('--execute', '--approved', self.approve(dry))
+        self.assertNotIn('RESULT changed', out)
+        self.assertEqual(out.count('RESULT pushed'), 3, out)
+        self.assertEqual(git(self.origin, 'rev-parse', 'refs/heads/main'), main)
+        # A real upload: git itself notes the uploaded branches (refs/remotes/origin/transfer/...), nothing else.
+        after = self.state()
+        for k in ('refs', 'reflog'):
+            after[k] = ''.join(x + '\n' for x in after[k].splitlines() if 'refs/remotes/origin/transfer/test-1/' not in x)
+        self.assertEqual(after, before)
+
+    def test_newer_commits_cannot_be_downloaded(self):
+        # ls-remote works, the fetch does not: nothing is listed and nothing goes up.
+        a = self.approve(self.run_script())
+        self.other_computer('pc-b', 'main', ['b.txt'])
+        bindir = os.path.join(self.tmp, 'bin-git')
+        os.makedirs(bindir)
+        with open(os.path.join(bindir, 'git'), 'w') as f:
+            f.write('#!/bin/sh\nfor x in "$@"; do [ "$x" = fetch ] && exit 128; done\nexec "%s" "$@"\n' % shutil.which('git'))
+        os.chmod(os.path.join(bindir, 'git'), 0o755)
+        env = dict(os.environ, TMP=self.tmp, PATH=bindir + os.pathsep + os.environ['PATH'])
+        before = self.state()
+        for extra in ([], ['--execute', '--approved', a]):
+            r = subprocess.run(['bash', SCRIPT, '--tag', 'transfer/test-1', '--root', self.root] + extra + ['proj'],
+                               capture_output=True, text=True, env=env)
+            self.assertIn('RESULT behind proj', r.stdout)
+            self.assertEqual(self.listed(r.stdout), set())
+            self.assertNotIn('RESULT pushed', r.stdout)
+            self.assertNotIn('COUNT', r.stdout)
+        self.assertEqual(self.state(), before)
+
+    def test_shallow_and_partial_clones_are_left_alone(self):
+        subprocess.run(['git', '-C', self.origin, 'config', 'uploadpack.allowFilter', 'true'], check=True)
+        for n, opt in (('shallow', '--depth=1'), ('partial', '--filter=blob:none')):
+            subprocess.run(['git', 'clone', '-q', opt, 'file://' + self.origin, os.path.join(self.root, n)], check=True, capture_output=True)
+            with open(os.path.join(self.root, n, 'mine.txt'), 'w') as f:
+                f.write('m\n')
+        # Not behind: they work like the others.
+        out = self.run_script('shallow', 'partial')
+        self.assertIn(('shallow', 'wip/main', 'mine.txt'), self.listed(out))
+        self.assertIn(('partial', 'wip/main', 'mine.txt'), self.listed(out))
+        self.other_computer('pc-b', 'main', ['b.txt'])
+        for n in ('shallow', 'partial'):
+            before = self.state(os.path.join(self.root, n))
+            out = self.run_script(n)
+            self.assertIn('RESULT behind ' + n, out)
+            self.assertFalse([r for r in self.listed(out) if r[0] == n])
+            self.assertEqual(self.state(os.path.join(self.root, n)), before)
+
+    def test_uploading_turned_off_with_a_push_address_that_is_none(self):
+        git(self.proj, 'remote', 'set-url', '--push', 'origin', 'no_push')
+        out = self.run_script('--execute')
+        self.assertIn('RESULT skipped pushoff proj', out)
+        self.assertNotIn('unreachable', out)
 
     def test_github_cannot_be_reached(self):
         a = self.approve(self.run_script())
@@ -458,12 +550,18 @@ class PushTransferBranches(unittest.TestCase):
 
     def test_a_server_that_does_not_answer_has_a_time_limit(self):
         git(self.proj, 'remote', 'set-url', 'origin', 'ssh://git@never.invalid/x.git')
-        env = dict(os.environ, TMP=self.tmp, GIT_SSH_COMMAND='sleep 20 #', SYN_ASK_SECONDS='1')
+        pidfile = os.path.join(self.tmp, 'ssh.pid')
+        env = dict(os.environ, TMP=self.tmp, GIT_SSH_COMMAND='sh -c "echo \\$\\$ > %s; exec sleep 20" #' % pidfile, SYN_ASK_SECONDS='2')
         t0 = time.time()
         r = subprocess.run(['bash', SCRIPT, '--root', self.root, 'proj'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                            text=True, env=env, timeout=30)
         self.assertLess(time.time() - t0, 12)
         self.assertIn('RESULT unreachable proj', r.stdout)
+        with open(pidfile) as f:
+            pid = int(f.read())
+        time.sleep(0.3)
+        with self.assertRaises(ProcessLookupError):       # the ssh below git ended too
+            os.kill(pid, 0)
 
     def test_no_origin(self):
         git(self.proj, 'remote', 'remove', 'origin')

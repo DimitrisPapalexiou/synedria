@@ -155,7 +155,7 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
     elseif ($ln.StartsWith('RESULT blocked ')) { $blockedN++ }
     elseif ($ln.StartsWith('RESULT skipped ')) { $skippedN++ }
     elseif ($ln.StartsWith('RESULT changed ')) { $changedN++ }
-    elseif ($ln.StartsWith('RESULT unreachable ')) { $unreachN++ }
+    elseif ($ln.StartsWith('RESULT unreachable ') -or $ln.StartsWith('RESULT behind ')) { $unreachN++ }
   }
   Log ($short.ToArray() -join "`n")
   if ($real) {
@@ -168,7 +168,8 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
   $job[$prefix + 'Listed'] = $listN
   $job[$prefix + 'Changed'] = $changedN
   $job[$prefix + 'Unreachable'] = $unreachN
-  # In the list of the scan a project whose server did not answer is only named (it has no list, so
+  # In the list of the scan a project whose server did not answer (or whose newer commits could not be
+  # downloaded) is only named (it has no list, so
   # nothing of it can go up); in the real upload it is a failure.
   if ($real) { $failedN += $unreachN }
   if (-not $job[$prefix + 'Error']) {

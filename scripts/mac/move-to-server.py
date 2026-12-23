@@ -902,6 +902,7 @@ class Run(object):
                 failed += 1
             elif line.startswith('RESULT behind '):
                 behind.append(line[len('RESULT behind '):])
+                failed += 1
             elif line.startswith('RESULT skipped '):
                 skipped.append(line[len('RESULT skipped '):])
         self.push = {'tag': tag, 'pushed': pushed, 'kept': kept, 'failed': failed, 'code': res.code,
@@ -912,8 +913,8 @@ class Run(object):
         if unreachable:
             warn('GitHub did not answer for: %s. Nothing of these projects was listed or pushed.' % ', '.join(unreachable))
         if behind:
-            warn('GitHub has newer commits than this Mac for: %s. The list also has files that are on GitHub '
-                 'already. Run git fetch there for a short list.' % ', '.join(behind))
+            warn('GitHub has newer commits than this Mac for: %s, and they could not be downloaded. Nothing of these '
+                 'projects was listed or pushed. Run git fetch there (git 2.29 or newer).' % ', '.join(behind))
         if blocked:
             warn('NOT pushed, a .env file is inside commits that GitHub does not have: %s' % ', '.join(blocked))
         if res.code != 0 or failed:

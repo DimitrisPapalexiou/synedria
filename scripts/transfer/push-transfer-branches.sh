@@ -4,8 +4,12 @@
 # Uncommitted files of each working folder go as ONE snapshot commit made through a temporary index.
 # "GitHub has it" means what the server answers NOW (git ls-remote to the address that git pushes to), never
 # refs/remotes/origin/...: these stay on this computer after a branch is deleted on GitHub, or when origin
-# points to another repository. Nothing is fetched and no ref of this computer changes. When the server does
-# not answer within SYN_ASK_SECONDS (30), nothing of that project is listed or uploaded.
+# points to another repository. When the server has commits that this computer does not know (another
+# computer pushed), their objects are downloaded (git fetch by address), so that the list has only the work
+# of this computer. That changes no branch, tag, remote ref, FETCH_HEAD, setting or file: only .git/objects
+# gets commits that git removes by itself later. A shallow or partial clone is not touched (RESULT behind).
+# When the server does not answer within SYN_ASK_SECONDS (30), or the commits do not arrive within
+# SYN_FETCH_SECONDS (120), nothing of that project is listed or uploaded. Needs git 2.29 or newer.
 # RULE: nothing goes up that the list (the LIST lines) does not show. The list holds every file of every
 # commit that GitHub does not have (also files that a merge commit adds, and the commits below the
 # snapshot of a worktree without a branch) and every file of a snapshot.
@@ -26,10 +30,10 @@
 #   RESULT blocked <branch>                 a .env file is inside commits that GitHub does not have
 #   RESULT changed <branch>                 it has files that the approved list does not have
 #   RESULT unreachable <project>            the server did not answer: nothing listed, nothing uploaded
-#   RESULT behind <project>                 the server has commits that this computer does not know (git fetch
-#                                           is needed), so the list also has files that are there already
-#   RESULT skipped nogit|noorigin|nocommit|stash|detached|big <what>   work that this script does NOT upload
-#   COUNT<TAB><project><TAB><commits>       commits that the server does not have (not when it is "behind")
+#   RESULT behind <project>                 the server has newer commits and they could not be downloaded:
+#                                           nothing listed, nothing uploaded
+#   RESULT skipped nogit|noorigin|pushoff|nocommit|stash|detached|big <what>   work that this script does NOT upload
+#   COUNT<TAB><project><TAB><commits>       commits that the server does not have
 #   LIST<TAB><project><TAB><branch><TAB><file>       a file that goes (or would go) to GitHub
 #   ENV<TAB><project><TAB><branch><TAB><file>        the .env file that blocks the branch
 #   NEW<TAB><project><TAB><branch><TAB><file>        a file that the approved list does not have
@@ -77,6 +81,7 @@ export GIT_NO_REPLACE_OBJECTS=1
 # No question and no window: a server that needs a password fails at once.
 export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=true SSH_ASKPASS=true
 ASK=${SYN_ASK_SECONDS:-30}
+LOAD=${SYN_FETCH_SECONDS:-120}
 SLOW=" "
 EMPTY='(commits without files)'
 # .env, .env.<anything>, and everything in a folder with such a name; not the templates.
@@ -96,33 +101,57 @@ only_env() {
   printf '%s\n' "$a" | LC_ALL=C grep -Eiv "$TPLRX"; [ $? -le 1 ]
 }
 
-# ask_server <folder> <address>: what the server has now -> $SCR/refs (<commit><TAB><ref>). Fails when it does
-# not answer in time; the next project with the same server is then not asked again.
-ask_server() {
-  local host pid end
-  host=${2#*://}; host=${host#*@}; host=${host%%[/:]*}
-  if [ -n "$host" ]; then case "$SLOW" in *" $host "*) echo "$host did not answer before" >&2; return 1 ;; esac; fi
-  git -C "$1" ls-remote --heads --tags -- "$2" > "$SCR/refs" < /dev/null &
+# limited <seconds> <file for stdin> <command ...>: fails with 124 when the command does not end in time. The
+# command gets its own process group (set -m), so that the ssh or https program below git ends with it.
+limited() {
+  local pid end in="$2"
+  end=$((SECONDS + $1)); shift 2
+  set -m
+  "$@" < "$in" &
   pid=$!
-  end=$((SECONDS + ASK))
+  set +m
   while kill -0 "$pid" 2>/dev/null; do
     if [ $SECONDS -ge $end ]; then
-      kill "$pid" 2>/dev/null
+      kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null
       wait "$pid" 2>/dev/null
-      [ -n "$host" ] && SLOW="$SLOW$host "
-      echo "no answer in $ASK seconds" >&2
-      return 1
+      echo "no answer in time: $*" >&2
+      return 124
     fi
     sleep 0.2
   done
   wait "$pid"
 }
 
+# ask_server <folder> <address>: what the server has now -> $SCR/refs (<commit><TAB><ref>). Fails when it does
+# not answer in time; the next project with the same server is then not asked again.
+ask_server() {
+  local host rc
+  host=${2#*://}; host=${host#*@}; host=${host%%[/:]*}
+  if [ -n "$host" ]; then case "$SLOW" in *" $host "*) echo "$host did not answer before" >&2; return 1 ;; esac; fi
+  limited "$ASK" /dev/null git -C "$1" ls-remote --heads --tags -- "$2" > "$SCR/refs"
+  rc=$?
+  [ $rc != 124 ] || [ -z "$host" ] || SLOW="$SLOW$host "
+  return $rc
+}
+
+# load_newer <folder> <address>: downloads the commits of the branches in $SCR/newer, only into .git/objects.
+# Every option that could write a ref, prune, run maintenance or go into submodules is turned off, also when
+# the settings of the person turn it on. Fails for a shallow or partial clone: a fetch could change these.
+load_newer() {
+  [ "$(git -C "$1" rev-parse --is-shallow-repository)" = false ] || { echo "shallow clone: not fetched" >&2; return 1; }
+  if git -C "$1" config --get-regexp '^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$' >/dev/null; then
+    echo "partial clone: not fetched" >&2
+    return 1
+  fi
+  limited "$LOAD" "$SCR/newer" git -C "$1" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false \
+    fetch -q --no-tags --no-prune --no-prune-tags --no-write-fetch-head --recurse-submodules=no --refmap= --stdin "$2"
+}
+
 # known_commits <folder>: $SCR/known = "^<commit>" for everything the server has and this computer knows too.
-# NEWER=1 when the server has a branch whose last commit this computer does not know. Fails when git fails.
+# $SCR/newer = the branches of the server whose last commit this computer does not know (not transfer/...:
+# these are uploads of this script from other computers). Fails when git fails.
 known_commits() {
   local a b c
-  NEWER=0
   while read -r a b; do [ -z "$a" ] || printf '%s\n' "$a"; done < "$SCR/refs" > "$SCR/ids"
   GIT_NO_LAZY_FETCH=1 git -C "$1" cat-file --batch-check='%(objectname) %(objecttype)' < "$SCR/ids" > "$SCR/have" || return 1
   : > "$SCR/known"
@@ -133,8 +162,13 @@ known_commits() {
       missing) printf '%s\n' "$a" >> "$SCR/away" ;;
     esac
   done < "$SCR/have"
+  : > "$SCR/newer"
+  [ -s "$SCR/away" ] || return 0
   while read -r a b; do
-    case "$b" in refs/heads/*) while read -r c; do [ "$a" != "$c" ] || NEWER=1; done < "$SCR/away" ;; esac
+    case "$b" in
+      refs/heads/transfer/*) ;;
+      refs/heads/*) while read -r c; do [ "$a" != "$c" ] || { printf '%s\n' "$b" >> "$SCR/newer"; break; }; done < "$SCR/away" ;;
+    esac
   done < "$SCR/refs"
   return 0
 }
@@ -209,12 +243,21 @@ for p in "${PROJECTS[@]}"; do
     continue
   fi
   url=$(printf '%s\n' "$url" | sed -n 1p)
+  # "no_push" and the like: not an address and not a folder, the usual way to turn pushing off.
+  case "$url" in *[/:\\]*) ;; *) [ -e "$R/$url" ] || { echo "  uploading is turned off (pushurl): NOT uploaded"; echo "RESULT skipped pushoff $p"; continue; } ;; esac
   if ! ask_server "$R" "$url" || ! known_commits "$R"; then
     echo "  the server of origin did not answer: nothing listed, NOT uploaded"
     echo "RESULT unreachable $p"
     continue
   fi
-  behind=0
+  if [ -s "$SCR/newer" ]; then
+    echo "  the server has newer commits: downloading their objects (no branch and no file here changes)"
+    if ! load_newer "$R" "$url" || ! known_commits "$R" || [ -s "$SCR/newer" ]; then
+      echo "  the newer commits could not be downloaded: nothing listed, NOT uploaded"
+      echo "RESULT behind $p"
+      continue
+    fi
+  fi
   # 1. local branches with commits that the server does not have
   # lstrip and not :short, which writes "heads/x" for a branch x when a tag x exists
   for b in $(git -C "$R" for-each-ref --format='%(refname:lstrip=2)' refs/heads); do
@@ -225,7 +268,6 @@ for p in "${PROJECTS[@]}"; do
       continue
     fi
     [ "$c" -gt 0 ] || continue
-    if [ $NEWER = 1 ] && [ "$(git -C "$R" rev-list --count "$h" --not --remotes=origin)" != "$c" ]; then behind=1; fi
     if ! names=$(commit_files "$R" "$h"); then
       echo "  branch $b: git could not list the files of its commits; not uploaded"
       echo "RESULT failed $TAG/$b"
@@ -330,7 +372,6 @@ for p in "${PROJECTS[@]}"; do
       echo "RESULT failed $TAG/wip/$name"
       continue
     fi
-    if [ $NEWER = 1 ] && [ -n "$below" ] && [ "$(git -C "$w" rev-list --count "$base" --not --remotes=origin)" != "$(count_new "$w" "$base")" ]; then behind=1; fi
     if ! envs=$(printf '%s\n' "$below" | only_env); then
       echo "  snapshot $name: the search for .env files failed; not uploaded"
       echo "RESULT failed $TAG/wip/$name"
@@ -395,10 +436,7 @@ for p in "${PROJECTS[@]}"; do
       echo "RESULT failed $TAG/$to"
     fi
   done
-  if [ $behind = 1 ]; then
-    echo "  the server has newer commits that this computer does not know: the list is longer than needed (git fetch)"
-    echo "RESULT behind $p"
-  elif [ $EXEC = 0 ]; then
+  if [ $EXEC = 0 ]; then
     # The number for the page, by the same rule as the list: every branch and every worktree without a branch.
     git -C "$R" for-each-ref --format='%(objectname)' refs/heads > "$SCR/tips"
     i=0

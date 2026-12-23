@@ -45,7 +45,7 @@ Words you will see:
 
 - Windows 10 or 11. Windows PowerShell 5.1 is already part of Windows.
 - Claude Desktop with Claude Code, or Claude Code in a terminal.
-- Git for Windows. Presence and the Server tab use it.
+- Git for Windows, version 2.29 or newer (`git --version`). Presence and the Server tab use it.
 - For the Server tab: a Mac that you reach with `ssh` from this PC, with Python 3. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md).
 - For presence and send/take between computers: a folder that all computers see, for example a cloud drive or a network drive.
 - Before you move conversations: set `"cleanupPeriodDays": 3650` in `~/.claude/settings.json` on the receiving computer. Claude Code deletes conversations older than 30 days by default, and a moved conversation keeps its old date.
