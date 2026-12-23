@@ -2,6 +2,26 @@
 
 All notable changes to Synedria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The versions are preview versions until 1.0.
 
+## 0.9.2 preview, not released yet
+
+Fixes of an independent review of 0.9.1 (23 December 2026). The PowerShell part is not yet tested on a real Windows PC.
+
+### Fixed
+
+- Server: **Prepare the transfer no longer uploads to GitHub by itself.** A new box "Also upload to GitHub the work that exists only on this computer" is off by default, and the page shows the list of files that would go before you check it. A branch whose commits hold a `.env` file is never uploaded, and the same for a snapshot on top of such commits. The texts that said "never .env" and "everything on this computer is already on GitHub" are corrected.
+- Server: a second transfer of a conversation that went on after the first one does not update it on the server (the server never writes over a file). The check now compares with the package: such a conversation is orange, named, and left out of "Safe to archive". `scripts/mac/move-to-server.py` ends with exit code 10 then.
+- PC to PC: a conversation that continued on both computers is no longer replaced without a question. Synedria replaces a copy only when the other computer just added to it; otherwise it asks, and the plan says "continued on both computers". The Claude Desktop record follows the conversation.
+- PC to PC: sending a conversation stops and asks for a folder when Synedria is set up for a team and no own transfer folder is set (the ZIP is not encrypted), or when no shared folder is set at all (the package stayed on the same computer).
+- Server: one section "What was NOT transferred" on the ready card and at the end: conversations opened in the projects folder itself or outside it (counted as conversations, not folders), `.env` files that were not placed because the project folder is missing on the server, conversations not updated, and work that did not go to GitHub (box not checked, stash, commits without a branch, folders without git, files over 50 MB). The same in the reports of the Mac scripts.
+- Install by an AI agent (`windows/AI-INSTALL.md`): the user starts Synedria with a double-click. Started by Claude Desktop, its files could go to a private folder of the Claude app that Windows deletes with the app. `tools/check-install.ps1` warns when such a folder exists.
+- Server: the job folder on the server is 700 and files outside git placed there are 600.
+- Settings: a `config.json` that cannot be read (for example `"D:\Projects"` with one backslash) is never written over. The page says so, and a copy goes to the backups folder.
+
+### Added
+
+- Status: a field to change the folder with your projects.
+- `scripts/mac/import-from-windows.py --summary FILE` and `scripts/mac/verify-transfer.py --package DIR`.
+
 ## 0.9.1 preview, 2026-12-22
 
 ### Added
