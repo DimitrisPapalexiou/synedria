@@ -82,7 +82,7 @@ foreach ($shell in $shells) {
   Check (-not [System.IO.File]::Exists($here)) ($shell + ': the folder is gone, claude does not start in another one')
   # A conversation that was made to do harm: its folder text runs nothing.
   $bad = [System.IO.Path]::Combine($Work, 'bad.txt')
-  foreach ($evil in @(('C:\x" & echo 1 > "' + $bad + '" & rem "'), ("C:\x`r`necho 1 > ""$bad"""), ("C:\x'`necho 1 > '" + $bad + "' #"), ("C:\x'; echo 1 > '" + $bad + "'; '"))) {
+  foreach ($evil in @(('C:\x" & echo 1 > "' + $bad + '" & rem "'), ("C:\x`r`necho 1 > ""$bad"""), ("C:\x'`necho 1 > '" + $bad + "' #"), ("C:\x'; echo 1 > '" + $bad + "'; '"), ('C:\x%CMDCMDLINE:~0,1% & echo 1 > "' + $bad + '" & rem '), ('C:\x%COMSPEC:~0,1% & echo 1 > ' + $bad + ' & rem '))) {
     if ([System.IO.File]::Exists($here)) { [System.IO.File]::Delete($here) }
     Invoke-Typed $shell (Get-Command2 $shell $evil '')
     Check (-not [System.IO.File]::Exists($bad)) ($shell + ': a folder text with a command inside runs nothing (' + ($evil.Substring(0, 6) -replace '\s', ' ') + ')')

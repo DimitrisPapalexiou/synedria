@@ -74,7 +74,7 @@ const ret = (x) => Object.assign({}, base, x);
   check(c.resumeCommand('cmd', "D:\\it's & co", '', id) === "cd /d \"D:\\it's & co\" && claude --resume " + id, '4 cmd: another drive, a quote and an &');
   check(c.resumeCommand('cmd', '\\\\nas\\dev\\a', 'C:\\Program Files\\claude.exe', id) === 'pushd "\\\\nas\\dev\\a" && "C:\\Program Files\\claude.exe" --resume ' + id, '4 cmd: a network folder, Claude Code that is not on PATH');
   check(c.resumeCommand('ps', '', '', id) === 'claude --resume ' + id && c.resumeCommand('cmd', '', '', id) === 'claude --resume ' + id, '4 no known folder: only the command');
-  for (const bad of ['C:\\x" & calc & rem "', 'C:\\x\r\ncalc', 'C:\\x\ncalc', 'C:\\x\u0000', 'C:\\x\u2028calc', "C:\\x'; calc \t"]) {
+  for (const bad of ['C:\\x" & calc & rem "', 'C:\\x\r\ncalc', 'C:\\x\ncalc', 'C:\\x\u0000', 'C:\\x\u2028calc', "C:\\x'; calc \t", 'C:\\x%CMDCMDLINE:~0,1% & calc & rem ', 'C:\\x|calc', 'C:\\x>calc']) {
     check(['ps', 'cmd'].every((sh) => c.resumeCommand(sh, bad, '', id) === 'claude --resume ' + id), '4 a folder that is no folder (' + JSON.stringify(bad) + '): only the command, in both terminals');
   }
   check(c.resumeCommand('cmd', '', '', 'x & calc') === 'claude --resume' && c.resumeCommand('ps', '', '', 'x; calc') === 'claude --resume', '4 a file name that is no id does not go into the command');

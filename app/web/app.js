@@ -741,7 +741,9 @@ var SESS = null;
 // The folder is a text inside the conversation, and a conversation can come from another person. With a double quote or a
 // line break it is no Windows folder: then the command has no folder at all, so nothing in it can run as a command.
 function resumeCommand(shell, cwd, claudePath, id) {
-  if (/["\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(cwd || '')) cwd = '';
+  // Only what a Windows folder can hold. A colon later in the text: cmd reads %NAME:~0,1% as one character of a
+  // variable, also inside quotes, and that character can be a quote.
+  if (/["<>|?*\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(cwd || '') || String(cwd || '').indexOf(':', 2) >= 0) cwd = '';
   var what = ' --resume' + (/^[A-Za-z0-9_-]+$/.test(id) ? ' ' + id : '');
   if (shell === 'cmd') {
     var enter = cwd ? (/^\\\\/.test(cwd) ? 'pushd "' : 'cd /d "') + cwd + '" && ' : '';
