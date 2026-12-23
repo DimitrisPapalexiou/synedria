@@ -484,6 +484,84 @@ function sessionsHealth(r) {
   return o;
 }
 
+// Two version numbers, part by part (19.56994.1.0 is the same as 19.56994.1). > 0: a is newer.
+function versionCompare(a, b) {
+  var x = String(a || '').split('.'), y = String(b || '').split('.');
+  for (var i = 0; i < Math.max(x.length, y.length); i++) {
+    var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+// "Tested with version ..." under the version that was found, and one calm sentence below the list (app/compatibility.json).
+function compatLine(tested) { return esc(tested ? t('compat.tested', { v: tested }, true) : t('compat.notRecorded')); }
+function compatNote(s) {
+  var c = s.compatibility || {}, cc = s.claudeCode || {}, dk = s.desktop || {};
+  var pairs = [];
+  if (cc.found && cc.version) pairs.push([cc.version, c.claudeCode]);
+  if (dk.installed && dk.version) pairs.push([dk.version, c.claudeDesktop]);
+  if (pairs.some(function (p) { return p[1] && versionCompare(p[0], p[1]) > 0; })) return note('', th('compat.newer', { v: c.synedria || '' }));
+  if (pairs.some(function (p) { return !p[1]; })) return note('', th('compat.unknown', { v: c.synedria || '' }));
+  return '';
+}
+
+function fmtDay(s) {
+  var d = new Date(s);
+  if (!s || isNaN(d)) return '';
+  var loc = { el: 'el-GR', en: 'en-GB', fr: 'fr-FR', es: 'es-ES' }[LANG] || LANG || 'en-GB';
+  return d.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// The card "Automatic deletion of old conversations" (GET /api/retention).
+function retentionHtml(r) {
+  var risk = r.ok ? r.over + r.soon : 0, broken = r.state === 'invalid' || r.state === 'unreadable';
+  var h = '<div class="card" id="keepCard"><div class="card-head"><span class="tile ' + (risk ? 't-wn' : (broken || !r.ok ? 't-am' : 't-ok')) + '">' + ic(risk ? 'alert' : 'shield') + '</span><div><h3>' +
+    esc(t('retention.title')) + '</h3><p>' + esc(t('retention.why')) + '</p></div></div>';
+  if (!r.ok) return h + errorBox(serverError(r)) + '</div>';
+  if (broken) h += note('amber', th(r.state === 'invalid' ? 'retention.invalid' : 'retention.err.unreadable'));
+  else {
+    h += stateLine(risk ? 'd-wn' : 'd-ok', risk ? t('retention.stateRisk', { n: risk }) : t('retention.stateOk'));
+    if (r.over) h += '<p>' + th('retention.over', { n: r.over }) + '</p>';
+    if (r.soon) h += '<p>' + th('retention.soon', { n: r.soon, date: fmtDay(r.firstAt) }) + '</p>';
+    if (r.kept) h += '<p class="muted small-t">' + th('retention.kept', { n: r.kept }) + '</p>';
+    h += kvRows([
+      [t('retention.limit'), esc(t(r.isSet || r.state === 'managed' ? 'retention.days' : 'retention.daysDefault', { n: r.days }))],
+      [t('retention.total'), esc(r.total)]
+    ]);
+    if (r.state === 'managed') h += note('', th('retention.managed'));
+  }
+  if (r.canRaise || r.canUndo) {
+    h += '<div class="actions">' +
+      (r.canRaise ? '<button type="button" class="btn btn-primary" id="keepRaise">' + ic('shield') + '<span>' + esc(t('retention.btn', { n: r.target })) + '</span></button>' : '') +
+      (r.canUndo ? '<button type="button" class="btn" id="keepUndo">' + ic('history') + '<span>' + esc(t('retention.btnUndo')) + '</span></button>' : '') + '</div>';
+  }
+  h += '<div id="keepMsg"></div>';
+  if (r.canRaise) h += '<p class="muted small-t">' + th('retention.note', { path: r.settingsPath }) + '</p>';
+  return h + '<p class="muted small-t">' + th('retention.source') + '</p></div>';
+}
+
+function loadRetention() {
+  return api('GET', '/api/retention').then(function (r) {
+    var box = $('#keep');
+    if (!box) return;
+    box.innerHTML = retentionHtml(r);
+    restoreKept();
+    function run(btn, action) {
+      busy(btn, true);
+      api('POST', '/api/retention', { action: action }).then(function (x) {
+        busy(btn, false);
+        showActionResult('#keepMsg', x);
+        if (x.ok) loadRetention();
+      });
+    }
+    var up = $('#keepRaise'), back = $('#keepUndo');
+    if (up) up.addEventListener('click', function () { run(up, 'raise'); });
+    if (back) back.addEventListener('click', function () {
+      confirmDialog(tt('retention.undoConfirm'), tt('retention.btnUndo'), true).then(function (yes) { if (yes) run(back, 'undo'); });
+    });
+  });
+}
+
 function statusSkeleton() {
   return '<header class="page-head"><div style="width:min(520px,100%)"><span class="sk sk-line" style="width:30%"></span><span class="sk" style="height:32px;width:70%;margin:10px 0 14px"></span>' +
     skLines(1, [85]) + '</div></header><div class="health">' + skCard(2) + skCard(2) + skCard(2) + skCard(2) + '</div>' +
@@ -510,6 +588,9 @@ TABS.status = function (el) {
       healthCard(remoteHealth(s)) +
       healthCard(SESS ? sessionsHealth(SESS) : { id: 'sess', icon: 'sessions', label: t('tab.sessions'), state: 'load' }) +
       '</div>';
+
+    // Automatic deletion of old conversations: read after the page is drawn.
+    h += '<section class="section" id="keep">' + skCard(3) + '</section>';
 
     // Remote access: sleep + Remote Control
     var sl = s.sleep || {}, rc = s.remoteControl || {};
@@ -543,6 +624,9 @@ TABS.status = function (el) {
     }
     var ccSub = cc.found ? esc(t('status.cc.' + cc.source)) + (cc.onPath ? '' : '<br>' + esc(t('status.cc.notOnPath'))) : '';
     var dkSub = dk.sessionRecords ? esc(t('status.desktopRecords', { n: dk.sessionRecords })) : '';
+    var cp = s.compatibility || {};
+    if (cc.found) ccSub += '<br>' + compatLine(cp.claudeCode);
+    if (dk.installed) dkSub += (dkSub ? '<br>' : '') + compatLine(cp.claudeDesktop);
     var gSub = g.installed ? (g.userName ? esc(t('status.gitName', { name: g.userName }, true)) : esc(t('status.gitNoName'))) : '';
     var rows =
       prog('terminal', 'Claude Code', ccSub, cc.found ? pill('p-ok', 'v' + (cc.version || '?')) : pill('p-wn', t('status.notFound')), cc.found) +
@@ -558,7 +642,7 @@ TABS.status = function (el) {
       '<small class="hint">' + th('status.codeRootHelp') + '</small></label>' +
       '<div class="actions" style="margin-top:0"><button type="button" class="btn btn-sm" id="codeRootSave">' + ic('check') + '<span>' + esc(t('transfer.saveFolder')) + '</span></button></div><div id="codeRootMsg"></div></div></details>';
     h += '<section class="section"><div class="grid-2">' +
-      '<div class="card" id="programs"><div class="card-head"><span class="tile">' + ic('code') + '</span><div><h3>' + esc(t('status.tools')) + '</h3></div></div><div class="rows">' + rows + '</div>' + crForm + '</div>' +
+      '<div class="card" id="programs"><div class="card-head"><span class="tile">' + ic('code') + '</span><div><h3>' + esc(t('status.tools')) + '</h3></div></div><div class="rows">' + rows + '</div>' + compatNote(s) + crForm + '</div>' +
       '<div class="card"><div class="card-head"><span class="tile">' + ic('monitor') + '</span><div><h3>' + esc(t('status.computer')) + '</h3></div></div>' + kvRows([
         [t('status.computerName'), '<b>' + esc(s.computer) + '</b>'],
         [t('status.user'), esc(s.user)],
@@ -593,6 +677,7 @@ TABS.status = function (el) {
     });
     statusActions(s);
     restoreKept();
+    loadRetention();
 
     // The slower parts of the summary.
     api('GET', '/api/presence').then(function (p) { if (p.ok) setHealth(presenceHealth(p.hooks, p)); });
@@ -1510,6 +1595,12 @@ TABS.guide = function (el) {
     '<div class="grid-2 section">' + way('cloud') + way('openin') + way('remote') + way('sync') + way('transfer') + '</div>' +
     '<section class="section card"><div class="card-head"><span class="tile t-ok">' + ic('shield') + '</span><div><h3>' + esc(t('guide.rules.title')) + '</h3></div></div><ul class="rules">' +
     rules.map(function (s) { return '<li>' + ic('check-circle') + '<span>' + s + '</span></li>'; }).join('') + '</ul></section>' +
+    '<section class="section card" id="missing"><div class="card-head"><span class="tile">' + ic('search') + '</span><div><h3>' + esc(t('guide.missing.title')) + '</h3></div></div><p class="mt0">' + th('guide.missing.lead') + '</p>' +
+    '<ol class="nsteps" style="margin:16px 0">' + tl('guide.missing.steps').map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' + note('', th('guide.missing.note')) +
+    '<p class="muted small-t">' + th('guide.missing.source') + '</p></section>' +
+    '<section class="section card" id="leaves"><div class="card-head"><span class="tile">' + ic('external') + '</span><div><h3>' + esc(t('guide.leaves.title')) + '</h3></div></div><p class="mt0">' + th('guide.leaves.lead') + '</p>' +
+    '<ul class="rules">' + tl('guide.leaves.list').map(function (s) { return '<li>' + ic('arrow-right') + '<span>' + s + '</span></li>'; }).join('') + '</ul>' +
+    '<h4>' + esc(t('guide.leaves.neverTitle')) + '</h4><ul class="rules">' + tl('guide.leaves.never').map(function (s) { return '<li>' + ic('lock') + '<span>' + s + '</span></li>'; }).join('') + '</ul></section>' +
     '<p class="muted small-t section">' + th('guide.sources') + '</p>';
 };
 

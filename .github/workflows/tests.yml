@@ -37,3 +37,4 @@ jobs:
           node tests/test-web.js
           node tests/test-file-web.js
           node tests/test-server-web.js
+          node tests/test-status-web.js
