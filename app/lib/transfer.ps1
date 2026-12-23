@@ -983,27 +983,33 @@ function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]
       $n++
       try {
         $backup = ''
+        $backupSha = ''
+        $placing = $false
         Initialize-SynDir (Split-Path -Parent $w.target) | Out-Null
         if (Test-Path -LiteralPath $w.target -PathType Leaf) {
           Initialize-SynDir $backupDir | Out-Null
-          $backup = Join-Path $backupDir ('{0:d6}-{1}' -f $n, (Split-Path -Leaf $w.target))
-          [System.IO.File]::Copy($w.target, $backup, $false)
-          if ((New-Object System.IO.FileInfo($backup)).Length -ne (New-Object System.IO.FileInfo($w.target)).Length) { throw 'the backup copy is not complete' }
+          $copy = Join-Path $backupDir ('{0:d6}-{1}' -f $n, (Split-Path -Leaf $w.target))
+          [System.IO.File]::Copy($w.target, $copy, $false)
+          $backupSha = Get-SynSha256File $copy
+          if ($backupSha -ne (Get-SynSha256File $w.target)) { throw 'the backup copy is not complete' }
+          # Only now: until here the file of this computer is untouched and must not be in the record.
+          $backup = $copy
           # The backup exists: now the old file may be replaced.
           [System.IO.File]::Copy($w.staged, $w.target, $true)
           [System.IO.File]::Delete($w.staged)
         } else {
+          $placing = $true
           [System.IO.File]::Move($w.staged, $w.target)
         }
         if ((Get-SynSha256File $w.target) -ne $w.expectedSha) { throw 'checksum after the copy' }
         $act = 'add'
         if ($backup) { $act = 'replace' }
-        $done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = $act; backup = $backup; sha256 = $w.expectedSha })
+        $done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = $act; backup = $backup; backupSha256 = $backupSha; sha256 = $w.expectedSha })
       } catch {
         $errors.Add($w.name + ': ' + $_.Exception.Message)
-        if ($backup -or (Test-Path -LiteralPath $w.target)) {
+        if ($backup -or ($placing -and (Test-Path -LiteralPath $w.target))) {
           # Keep it in the record, so "Undo" also handles a half-done file.
-          $done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = 'error'; backup = $backup; sha256 = $w.expectedSha })
+          $done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = 'error'; backup = $backup; backupSha256 = $backupSha; sha256 = $w.expectedSha })
         }
         break
       }
@@ -1066,14 +1072,23 @@ function Undo-SynTransferImport([string]$manifest) {
     try {
       if (-not @($roots | Where-Object { Test-SynUnderRoot $target $_ }).Count) { throw 'the path is outside the Claude folders' }
       if ($backup -and -not (Test-SynUnderRoot $backup $backups)) { throw 'the backup path is outside the backups folder' }
+      # First a complete copy of the backup next to the file. Only then the file of now moves away: when the
+      # backup is missing or damaged, nothing changes.
+      $fresh = ''
+      if ($backup) {
+        if (-not (Test-Path -LiteralPath $backup -PathType Leaf)) { throw 'the backup copy was not found' }
+        $want = [string](Get-SynProp $it 'backupSha256' '')
+        if (-not $want) { $want = Get-SynSha256File $backup }
+        Initialize-SynDir (Split-Path -Parent $target) | Out-Null
+        $fresh = $target + '.synedria-undo'
+        [System.IO.File]::Copy($backup, $fresh, $true)
+        if ((Get-SynSha256File $fresh) -ne $want) { [System.IO.File]::Delete($fresh); throw 'the backup copy is damaged' }
+      }
       if (Test-Path -LiteralPath $target -PathType Leaf) {
         Initialize-SynDir $undoDir | Out-Null
         [System.IO.File]::Move($target, (Join-Path $undoDir ('{0:d6}-{1}' -f ($i + 1), $leaf)))
       }
-      if ($backup) {
-        if (-not (Test-Path -LiteralPath $backup -PathType Leaf)) { throw 'the backup copy was not found' }
-        [System.IO.File]::Copy($backup, $target, $false)
-      }
+      if ($fresh) { [System.IO.File]::Move($fresh, $target) }
       $back++
     } catch { $errors.Add($leaf + ': ' + $_.Exception.Message) }
   }
