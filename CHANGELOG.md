@@ -2,9 +2,9 @@
 
 All notable changes to Synedria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The versions are preview versions until 1.0.
 
-## 0.9.2 preview, not released yet
+## 0.9.2 preview, DATE
 
-Fixes of an independent review of 0.9.1 (23 December 2026). The PowerShell part is not yet tested on a real Windows PC.
+Fixes of an independent review of 0.9.1 (23 December 2026). TO CHECK AFTER THE TEST: the PowerShell part was tested on a real Windows PC (write here what was tested and the result; if it was not, write "not yet tested on a real Windows PC").
 
 ### Fixed
 
@@ -23,6 +23,11 @@ Fixes of an independent review of 0.9.1 (23 December 2026). The PowerShell part 
 
 - Status: a field to change the folder with your projects.
 - `scripts/mac/import-from-windows.py --summary FILE` and `scripts/mac/verify-transfer.py --package DIR`.
+
+### Changed
+
+- Mac server guide: the login of the Claude Code CLI ends about 4 weeks after the sign-in (measured on 23 December 2026), and using Claude does not extend it. The guide shows how to see the date, a daily check with a phone alert 7 days before, and the keychain step over SSH.
+- Website: the texts about GitHub say that nothing goes to GitHub unless you check the box. The card "Two Windows PCs" lists what you need. The page no longer scrolls sideways on a phone in French and Chinese. The roadmap lists the field for the projects folder as done.
 
 ## 0.9.1 preview, 2026-12-22
 

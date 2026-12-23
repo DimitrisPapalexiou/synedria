@@ -4,15 +4,13 @@
 
 **One place for all your Claude Code conversations.**
 
-> **Warning for version 0.9.1: wait for 0.9.2 before you use the Server tab.** **Prepare the transfer** uploads to GitHub the work that exists only on your PC (commits and files that are not committed) to `transfer/...` branches, and does not ask you first. In a public repository everyone can see them. A `.env` file that is inside a commit goes up too.
-
 Claude Code in Claude Desktop keeps each conversation on the computer where it started. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Then you continue from any computer or from your phone.
 
 I am a civil engineer, not a programmer. I built Synedria with Claude because I needed it. It moved all 104 conversations of my office PC to a Mac mini, together with the files that are not in git.
 
 Free and open source (MIT). The app runs on Windows. It is in 15 languages. It comes with a [guide to run a Mac mini as a 24/7 server](docs/MAC-SERVER-GUIDE.md): UPS, automatic restart, nightly backup, phone alerts, remote access with Tailscale.
 
-> **Version 0.9.1, preview.** Synedria reads files of Claude Desktop and Claude Code whose format is not published. A Claude update can change them, and then Synedria needs a fix. Feedback and translation corrections are welcome.
+> **Version 0.9.2, preview.** Synedria reads files of Claude Desktop and Claude Code whose format is not published. A Claude update can change them, and then Synedria needs a fix. Feedback and translation corrections are welcome.
 >
 > Synedria is an independent program. It is not made by Anthropic and is not affiliated with Anthropic.
 
@@ -38,7 +36,7 @@ Words you will see:
 
 - Synedria reads the conversation files of Claude Code and the session records of Claude Desktop. Anthropic does not publish their format. After a Claude update, check the release notes of Synedria before you move conversations.
 - After a move, the list on the left in Claude Desktop does not always show every moved conversation at once. The conversations are on the disk and open with `claude --resume`.
-- Tested in real use: the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Not tested yet: a clean PC that never had Synedria, and other people's setups.
+- Tested in real use (with version 0.9.1): the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Version 0.9.2 changed the Server tab and the transfer between PCs. The Python and JavaScript parts have automatic tests. The test of the PowerShell part on a real Windows PC is written in the [changelog](CHANGELOG.md). Not tested yet: a clean PC that never had Synedria, and other people's setups.
 - Synedria reads your projects from `C:\dev`. If your projects are in another folder, open the **Status** tab and click **Change the folder with your projects**.
 
 ## What you need
@@ -78,8 +76,8 @@ Each time Synedria starts, it takes the new version from GitHub (only when you d
 
 **Way 2, the ZIP of a release.**
 
-1. Open the [latest release](https://github.com/DimitrisPapalexiou/synedria/releases/latest). Download `synedria-0.9.1.zip` and `SHA256SUMS.txt`.
-2. Check the file. In PowerShell: `Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.1.zip`. The result must be the same as the line of the ZIP in `SHA256SUMS.txt` (capital or small letters do not matter).
+1. Open the [latest release](https://github.com/DimitrisPapalexiou/synedria/releases/latest). Download `synedria-0.9.2.zip` and `SHA256SUMS.txt`.
+2. Check the file. In PowerShell: `Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.2.zip`. The result must be the same as the line of the ZIP in `SHA256SUMS.txt` (capital or small letters do not matter).
 3. Unblock the ZIP. Synedria has no paid code signing certificate, so Windows does not know the publisher. Right-click the ZIP > **Properties**. On the **General** tab, tick **Unblock** and click **OK**.
 4. Right-click the ZIP > **Extract All...** and choose `C:\dev`. You get the folder `C:\dev\synedria`.
 

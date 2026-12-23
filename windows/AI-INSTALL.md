@@ -57,7 +57,7 @@ git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria
 Without git: download `synedria-<version>.zip` and `SHA256SUMS.txt` from the latest release (https://github.com/DimitrisPapalexiou/synedria/releases/latest). Check the hash, unblock the ZIP, then extract it (the ZIP holds one folder, `synedria`):
 
 ```powershell
-$zip = "$env:USERPROFILE\Downloads\synedria-0.9.1.zip"
+$zip = "$env:USERPROFILE\Downloads\synedria-0.9.2.zip"
 (Get-FileHash -Algorithm SHA256 $zip).Hash   # must match the line of the ZIP in SHA256SUMS.txt
 Unblock-File -Path $zip
 Expand-Archive -Path $zip -DestinationPath C:\dev
@@ -87,7 +87,7 @@ Check that it answers:
 (Invoke-WebRequest http://localhost:4747/api/ping -UseBasicParsing).Content
 ```
 
-Expected: `{"app":"synedria","ok":true,"version":"0.9.1"}` (key order and version number can differ).
+Expected: `{"app":"synedria","ok":true,"version":"0.9.2"}` (key order and version number can differ).
 
 ## Step 5. Optional settings (ask before each one)
 
