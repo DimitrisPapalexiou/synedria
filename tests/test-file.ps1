@@ -135,6 +135,7 @@ function Get-RecText([string]$ds, [string]$cli, [string]$prior, [string]$title, 
 New-File (Join-Path $deskA "$ds1.json") (Get-RecText $ds1 $id1 ('"' + $idPrior + '"') $title1 1796119500000)
 New-File (Join-Path $deskA "$ds2.json") (Get-RecText $ds2 $id2 '' 'two' 1796202000000)
 $snapA = Get-Snap
+$script:shaT2 = Sha $t2
 $downA = $env:SYNEDRIA_DOWNLOADS_DIR
 $day = (Get-Date).ToString('yyyy-MM-dd')
 
@@ -261,6 +262,91 @@ $bk = @($rec.items | Where-Object { $_.target -eq $tB1 })[0].backup
 Check ($bk -and [System.IO.File]::ReadAllText($bk) -eq $textB) 'import: the replaced copy is in the backups'
 $u = Undo-SynTransferImport $x.manifest
 Check ([bool]$u.ok -and (Test-SameSnap $snapB (Get-Snap))) 'ONE undo: both conversations are as before the import'
+
+Check ((Get-SynUndoInfo $x.manifest).ok) 'undo: what happened since the import can be asked first'
+
+# ---------- something changes DURING the import ----------
+Use-Pc 'G'
+$projG = Join-Path $env:SYNEDRIA_PROJECTS_ROOT $folder1
+$tG1 = Join-Path $projG "$id1.jsonl"
+$tG2 = Join-Path $projG "$id2.jsonl"
+New-File $tG1 ((Line $id1 $cwd1 '2026-12-01T10:00:00.000Z' "first $greek"))
+$both12 = @((Item 1 '' $true), (Item 2 '' $false))
+$realRun = ${function:New-SynImportRun}
+$realInstall = ${function:Install-SynImportWork}
+$snapG = Get-Snap
+
+# Claude is opened after the plan, before the first file.
+$script:blocked = $false
+function Test-SynMoveBlocked { return [bool]$script:blocked }
+function New-SynImportRun { $script:blocked = $true; return (& $realRun) }
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id $both12
+Check ((-not $x.applied) -and $x.message.key -eq 'file.err.claudeRunning' -and (Test-SameSnap $snapG (Get-Snap)) -and (Test-SynFileOpen $p.id)) 'Claude opens before the first file: nothing changes, the file stays open'
+Check (@(Get-ChildItem -LiteralPath (Join-Path $env:SYNEDRIA_HOME 'backups') -ErrorAction SilentlyContinue).Count -eq 0) 'nothing was done: no record either'
+Set-Item -LiteralPath function:New-SynImportRun -Value $realRun
+
+# Claude is opened after the first conversation.
+$script:blocked = $false
+function Install-SynImportWork($sorted, $run) { & $realInstall $sorted $run; $script:blocked = $true }
+$x = Invoke-SynFileImport $p.id $both12
+Check ($x.applied -and $x.ok -and $x.conversations -eq 1 -and @($x.stopped).Count -eq 1 -and $x.stopped[0].key -eq 'file.stop.claude' -and (Test-Path -LiteralPath $tG1) -and -not (Test-Path -LiteralPath $tG2)) "Claude opens in the middle: the first conversation is complete, the second stays out ($($x.conversations) $(@($x.stopped).Count))"
+$script:blocked = $false
+Set-Item -LiteralPath function:Install-SynImportWork -Value $realInstall
+$u = Undo-SynTransferImport $x.manifest
+Check ([bool]$u.ok -and (Test-SameSnap $snapG (Get-Snap))) 'and the Undo takes back exactly that'
+
+# A conversation goes on here after the plan: only that one stays out. A new file appears where one had to go.
+function New-SynImportRun { Add-Text $tG1 'more'; return (& $realRun) }
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id $both12
+Set-Item -LiteralPath function:New-SynImportRun -Value $realRun
+Check ($x.applied -and $x.conversations -eq 1 -and @($x.stopped).Count -eq 1 -and $x.stopped[0].key -eq 'file.stop.changed' -and ([System.IO.File]::ReadAllText($tG1)).EndsWith('more') -and (Sha $tG2) -eq $script:shaT2) 'a file changed after the plan: that conversation stays as it is, the other one comes'
+$null = Undo-SynTransferImport $x.manifest
+function New-SynImportRun { New-File $tG2 'somebody else'; return (& $realRun) }
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 2 '' $false)
+Set-Item -LiteralPath function:New-SynImportRun -Value $realRun
+Check ((-not $x.applied) -and $x.message.key -eq 'transfer.err.changedNow' -and [System.IO.File]::ReadAllText($tG2) -eq 'somebody else') 'a file appeared where a new one had to go: it is not touched'
+Close-SynFile
+[System.IO.File]::Delete($tG2)
+
+# The power goes away in the second conversation: no end of the record, only the journal.
+$snapG = Get-Snap
+$script:round = 0
+$realEnd = ${function:Complete-SynImportRecord}
+function Install-SynImportWork($sorted, $run) { $script:round++; if ($script:round -eq 1) { & $realInstall $sorted $run } else { throw 'power' } }
+function Complete-SynImportRecord($run, $fields) { return ($run.stamp + '-transfer-import.json') }
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id $both12
+Set-Item -LiteralPath function:Install-SynImportWork -Value $realInstall
+Set-Item -LiteralPath function:Complete-SynImportRecord -Value $realEnd
+$row = @((Get-SynTransferList).imports)[0]
+Check ($row.manifest -eq $x.manifest -and $row.interrupted -and $row.files -eq 4 -and (Test-Path -LiteralPath $tG1) -and -not (Test-Path -LiteralPath $tG2)) "power cut: the import is in the list as not finished ($($row.files) files)"
+Check ((Get-SynUndoInfo $x.manifest).changed -eq 0) 'power cut: nothing continued since'
+Add-Text $tG1 (Line $id1 $cwd1 '2026-12-08T09:00:00.000Z' 'went on after the import')
+Check ((Get-SynUndoInfo $x.manifest).changed -eq 1) 'before the undo: one conversation continued here'
+# A line that was cut in the middle, and a file of somebody else at a place that was never written.
+Add-Text (Join-Path $env:SYNEDRIA_HOME ('backups\' + $x.manifest.Replace('.json', '.journal'))) '{"kind":"transc'
+New-File $tG2 'somebody else'
+$u = Undo-SynTransferImport $x.manifest
+Check ([bool]$u.ok -and (Test-Path -LiteralPath $tG2) -and [System.IO.File]::ReadAllText($tG2) -eq 'somebody else') "power cut: Undo works from the journal and leaves a file alone that the import never wrote ($(@($u.errors) -join '; '))"
+[System.IO.File]::Delete($tG2)
+Check (Test-SameSnap $snapG (Get-Snap)) 'power cut: after the Undo everything is as before the import'
+Check ((Undo-SynTransferImport $x.manifest).message.key -eq 'transfer.err.alreadyUndone' -and @(Tree (Join-Path $env:SYNEDRIA_HOME 'backups') | Where-Object { $_ -like '*.journal' -or $_ -like '*.tmp' }).Count -eq 0) 'power cut: a second Undo is refused, no journal left'
+
+# An Undo that could not do one file: the button stays, the second try finishes it.
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $true)
+$rec = Read-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $x.manifest))
+$bk = @($rec.items | Where-Object { $_.backup })[0].backup
+$keep = [System.IO.File]::ReadAllBytes($bk)
+[System.IO.File]::WriteAllText($bk, 'half')
+$u1 = Undo-SynTransferImport $x.manifest
+[System.IO.File]::WriteAllBytes($bk, $keep)
+$u2 = Undo-SynTransferImport $x.manifest
+Check ((-not $u1.ok) -and [bool]$u2.ok -and $u2.back -eq 1 -and (Test-SameSnap $snapG (Get-Snap))) "Undo with one error: the second try does only the rest ($($u1.back) $($u2.back))"
+. (Join-Path $repo 'app\lib\move.ps1')
 
 # ---------- old packages, newer files ----------
 Use-Pc 'A'

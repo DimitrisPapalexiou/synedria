@@ -227,7 +227,13 @@ $Routes['POST /api/transfer/import'] = {
     -Apply:((Get-SynProp $body 'apply' $false) -eq $true) -Force:((Get-SynProp $body 'force' $false) -eq $true)
 }
 
-$Routes['POST /api/transfer/undo'] = { param($ctx, $body, $q) Undo-SynTransferImport ([string](Get-SynProp $body 'manifest' '')) }
+$Routes['POST /api/transfer/undo'] = {
+  param($ctx, $body, $q)
+  $mf = [string](Get-SynProp $body 'manifest' '')
+  # check: what the person must know before the Undo. Nothing changes.
+  if ((Get-SynProp $body 'check' $false) -eq $true) { return (Get-SynUndoInfo $mf) }
+  Undo-SynTransferImport $mf
+}
 
 # Save conversations to one file, open such a file (app\lib\sessionfile.ps1). No shared folder.
 $Routes['POST /api/file/save'] = { param($ctx, $body, $q) Save-SynSessionsFile (Get-SynProp $body 'sessions' @()) }

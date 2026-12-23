@@ -449,28 +449,47 @@ function Invoke-SynFileImportRun($Items) {
       return $r
     }
 
-    # Step 2, one conversation after the other. One record for all, written again after each conversation.
+    # Step 2, one conversation after the other. One record and one Undo for all.
+    $titles = New-Object System.Collections.Generic.List[string]
+    $sids = New-Object System.Collections.Generic.List[string]
+    $stopped = New-Object System.Collections.Generic.List[object]
+    foreach ($job in $jobs) {
+      if (@($job.todo).Count -eq 0) { continue }
+      $titles.Add([string]$job.plan.title)
+      foreach ($x in @($job.pkg.manifest.session.cliSessionIds)) { $sids.Add([string]$x) }
+    }
+    # Written before the first file: what the import is going to do.
     $fields = [ordered]@{
-      package = ''; fromComputer = [string]$jobs[0].plan.fromComputer; title = [string]$jobs[0].plan.title
-      conversations = 0; titles = @(); cliSessionIds = @()
+      package = ''; fromComputer = [string]$jobs[0].plan.fromComputer; title = $titles[0]
+      conversations = $titles.Count; titles = $titles.ToArray(); cliSessionIds = $sids.ToArray()
     }
     $titles = New-Object System.Collections.Generic.List[string]
     $sids = New-Object System.Collections.Generic.List[string]
-    $inDesktop = 0
+    $inDesktop = 0; $archived = 0
+    $step = ''
     foreach ($job in $jobs) {
       if (@($job.todo).Count -eq 0) { continue }
-      $before = $run.errors.Count
+      if ($step -ne 'claude') { $step = Invoke-SynImportStep $run $fields $job.todo }
+      # Claude was opened: this conversation and the rest stay out. Another file here than in the plan: only
+      # this one stays out.
+      if ($step -eq 'claude' -or $step -eq 'changed') { $stopped.Add([ordered]@{ title = [string]$job.plan.title; key = 'file.stop.' + $step }); continue }
       $r.applied = $true
-      Install-SynImportWork $job.todo $run
       $titles.Add([string]$job.plan.title)
       foreach ($x in @($job.pkg.manifest.session.cliSessionIds)) { $sids.Add([string]$x) }
-      $fields.conversations = $titles.Count
-      $fields.titles = $titles.ToArray()
-      $fields.cliSessionIds = $sids.ToArray()
-      $r.manifest = Save-SynImportRecord $run $fields
-      if ($run.errors.Count -gt $before) { break }
-      if ($job.plan.desktop.mode -eq 'record') { $inDesktop++ }
+      if ($step -eq 'error') { break }
+      if ($job.plan.desktop.mode -eq 'record') { if ($job.plan.archived) { $archived++ } else { $inDesktop++ } }
     }
+    $r.stopped = $stopped.ToArray()
+    if (-not $r.applied) {
+      if ($step -eq 'claude') { $r.claudeRunning = $true; $r.message = @{ key = 'file.err.claudeRunning' } }
+      else { $r.message = @{ key = 'transfer.err.changedNow' } }
+      return $r
+    }
+    $fields.conversations = $titles.Count
+    if ($titles.Count) { $fields.title = $titles[0] }
+    $fields.titles = $titles.ToArray()
+    $fields.cliSessionIds = $sids.ToArray()
+    $r.manifest = Complete-SynImportRecord $run $fields
     $r.conversations = $titles.Count
     $r.copied = $run.done.Count
     $r.errors = $run.errors.ToArray()
@@ -478,7 +497,9 @@ function Invoke-SynFileImportRun($Items) {
       $r.message = @{ key = 'file.importedErrors'; vars = @{ n = @($run.done | Where-Object { $_.action -ne 'error' }).Count } }
     } else {
       $r.ok = $true
-      $r.terminalOnly = $titles.Count - $inDesktop
+      $r.inDesktop = $inDesktop
+      $r.archived = $archived
+      $r.terminalOnly = $titles.Count - $inDesktop - $archived
       $r.message = @{ key = 'file.imported'; vars = @{ n = $titles.Count } }
     }
     Write-SynLog 'actions.log' ("file import: {0} conversations, {1} files, errors {2}, record {3}" -f $titles.Count, $run.done.Count, $run.errors.Count, $r.manifest)

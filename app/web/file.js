@@ -385,12 +385,20 @@ function fileImport(btn) {
   });
 }
 
+// Conversations that the server left out because something changed during the import.
+function fileStoppedHtml(x) {
+  var L = arr(x.stopped);
+  if (!L.length) return '';
+  return note('warn', '<b>' + esc(t('file.stopped')) + '</b><ul class="steps">' + L.map(function (s) { return '<li>' + esc(s.title || t('sessions.noTitle')) + ': ' + esc(t(s.key)) + '</li>'; }).join('') + '</ul>');
+}
+
 function fileImported(x) {
   OFILE = null;
   fileRemember('');
   var h = note(x.ok ? 'ok' : 'warn', msgHtml(x.message) +
     (x.manifest ? '<br><button type="button" class="btn btn-sm file-in-note" data-fundo="' + esc(x.manifest) + '">' + ic('history') + '<span>' + esc(t('move.btnUndo')) + '</span></button>' : ''));
   if (x.terminalOnly) h += note('amber', esc(t('file.terminalOnly', { n: x.terminalOnly })));
+  h += fileStoppedHtml(x);
   arr(x.errors).forEach(function (e) { h += errorBox(e); });
   fileMsg(h);
   renderFilePlan();
@@ -399,7 +407,7 @@ function fileImported(x) {
 }
 
 function fileUndo(btn) {
-  confirmDialog(tt('transfer.undoConfirm'), tt('move.btnUndo'), false).then(function (yes) {
+  xferUndoAsk(btn.getAttribute('data-fundo')).then(function (yes) {
     if (!yes) return;
     busy(btn, true);
     api('POST', '/api/transfer/undo', { manifest: btn.getAttribute('data-fundo') }).then(function (x) {

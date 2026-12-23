@@ -971,7 +971,8 @@ function Get-SynTransferList {
     foreach ($f in @(Get-ChildItem -LiteralPath $bdir -Filter '*-transfer-import.json' -File | Sort-Object Name -Descending | Select-Object -First 30)) {
       try {
         $m = Read-SynJson $f.FullName
-        $hist.Add([ordered]@{ manifest = $f.Name; at = [string]$m.at; title = [string]$m.title; fromComputer = [string]$m.fromComputer; files = @($m.items).Count; conversations = [int](Get-SynProp $m 'conversations' 1); undoneAt = [string]$m.undoneAt })
+        $items = @(Get-SynImportItems $m $f.FullName)
+        $hist.Add([ordered]@{ manifest = $f.Name; at = [string]$m.at; title = [string]$m.title; fromComputer = [string]$m.fromComputer; files = $items.Count; interrupted = ([string](Get-SynProp $m 'state' '') -eq 'open'); conversations = [int](Get-SynProp $m 'conversations' 1); undoneAt = [string]$m.undoneAt })
       } catch { }
     }
   }
@@ -1251,7 +1252,7 @@ function New-SynImportRun {
   $stage = Join-Path (Get-SynSubDir 'tmp') ('import-' + $stamp)
   Initialize-SynDir $stage | Out-Null
   return @{
-    stamp = $stamp; stage = $stage; backupDir = (Join-Path (Get-SynSubDir 'backups') ($stamp + '-transfer')); staged = 0; placed = 0
+    stamp = $stamp; stage = $stage; backupDir = (Join-Path (Get-SynSubDir 'backups') ($stamp + '-transfer')); staged = 0; placed = 0; started = $false
     done = (New-Object System.Collections.Generic.List[object]); errors = (New-Object System.Collections.Generic.List[string])
   }
 }
@@ -1270,58 +1271,115 @@ function Expand-SynImportWork($pkg, $todo, $run) {
   }
 }
 
-# Step 2: put the files in place. An existing file is first copied to backups.
-# Order: files of the sibling folder, then transcripts, the Desktop record last. Stops at the first error.
-function Install-SynImportWork($todo, $run) {
+# True when the Claude folders are still as the plan saw them: a new file is still not here, a file that is
+# replaced has the same SHA-256.
+function Test-SynWorkUnchanged($todo) {
+  foreach ($w in $todo) {
+    if ($w.action -eq 'add') { if (Test-Path -LiteralPath $w.target) { return $false } }
+    elseif (-not (Test-Path -LiteralPath $w.target -PathType Leaf) -or (Get-SynSha256File $w.target) -ne $w.here) { return $false }
+  }
+  return $true
+}
+
+# The record that "Undo" reads is <time>-transfer-import.json. While the import runs, its files are in
+# <time>-transfer-import.journal: one line per file, written BEFORE the files of a conversation are put in
+# place. Only new lines are added, so 200 conversations do not write the whole list 200 times. After a power
+# cut "Undo" reads the journal and looks which files were really placed (Test-SynItemPlaced).
+function Get-SynImportRecordPath($run, [string]$ending) { return (Join-Path (Get-SynSubDir 'backups') ($run.stamp + '-transfer-import.' + $ending)) }
+
+function Start-SynImportRecord($run, $fields) {
+  Write-SynImportRecord $run $fields 'open' @()
+  $run.started = $true
+}
+
+function Write-SynImportRecord($run, $fields, [string]$state, $items) {
+  $record = [ordered]@{ at = (Get-SynNowIso); computer = [string]$env:COMPUTERNAME; state = $state }
+  foreach ($k in @($fields.Keys)) { $record[$k] = $fields[$k] }
+  $record.backupDir = $run.backupDir
+  $record.items = @($items)
+  $record.errors = $run.errors.ToArray()
+  $record.undoneAt = ''
+  Write-SynJsonSafe (Get-SynImportRecordPath $run 'json') $record
+}
+
+# The end of an import: the complete record, then the journal goes away. Returns the name of the record.
+function Complete-SynImportRecord($run, $fields) {
+  Write-SynImportRecord $run $fields 'done' $run.done.ToArray()
+  try { [System.IO.File]::Delete((Get-SynImportRecordPath $run 'journal')) } catch { }
+  return ($run.stamp + '-transfer-import.json')
+}
+
+function New-SynImportItem($w, [string]$action, [string]$backup, [bool]$placed) {
+  return [ordered]@{ kind = $w.kind; target = $w.target; action = $action; backup = $backup; backupSha256 = $w.here; sha256 = $w.expectedSha; size = [int64]$w.size; placed = $placed }
+}
+
+# Order: files of the sibling folder, then transcripts, the Desktop record last. Every file gets its place in
+# the backups now, and a line in the journal.
+function Add-SynImportPlan($run, $todo) {
   $order = @{ sidecar = 0; transcript = 1; desktop = 2 }
-  foreach ($w in @($todo | Sort-Object -Property { $order[$_.kind] })) {
+  $sorted = @($todo | Sort-Object -Property { $order[$_.kind] })
+  $sb = New-Object System.Text.StringBuilder
+  foreach ($w in $sorted) {
     $run.placed++
+    $w.backupPath = ''
+    if ($w.action -ne 'add') { $w.backupPath = Join-Path $run.backupDir ('{0:d6}-{1}' -f $run.placed, (Split-Path -Leaf $w.target)) }
+    [void]$sb.Append((ConvertTo-SynJson (New-SynImportItem $w $(if ($w.backupPath) { 'replace' } else { 'add' }) $w.backupPath $false) -Compress)).Append("`n")
+  }
+  $b = $script:Utf8NoBom.GetBytes($sb.ToString())
+  $fs = New-Object System.IO.FileStream((Get-SynImportRecordPath $run 'journal'), [System.IO.FileMode]::Append, [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
+  try { $fs.Write($b, 0, $b.Length); $fs.Flush($true) } finally { $fs.Close() }
+  return , $sorted
+}
+
+# Step 2: put the files of one conversation in place. A file that is here is first copied to backups, and the
+# copy must be the file that the plan saw. Stops at the first error.
+function Install-SynImportWork($sorted, $run) {
+  foreach ($w in $sorted) {
     $backup = ''
-    $backupSha = ''
     $placing = $false
     try {
       Initialize-SynDir (Split-Path -Parent $w.target) | Out-Null
-      if (Test-Path -LiteralPath $w.target -PathType Leaf) {
+      if ($w.backupPath) {
         Initialize-SynDir $run.backupDir | Out-Null
-        $copy = Join-Path $run.backupDir ('{0:d6}-{1}' -f $run.placed, (Split-Path -Leaf $w.target))
-        [System.IO.File]::Copy($w.target, $copy, $false)
-        $backupSha = Get-SynSha256File $copy
-        if ($backupSha -ne (Get-SynSha256File $w.target)) { throw 'the backup copy is not complete' }
+        [System.IO.File]::Copy($w.target, $w.backupPath, $false)
+        if ((Get-SynSha256File $w.backupPath) -ne $w.here) { throw 'the backup copy is not complete, or the file changed now' }
         # Only now: until here the file of this computer is untouched and must not be in the record.
-        $backup = $copy
-        # The backup exists: now the old file may be replaced.
+        $backup = $w.backupPath
         [System.IO.File]::Copy($w.staged, $w.target, $true)
         [System.IO.File]::Delete($w.staged)
       } else {
+        # Move does not replace: when a file appeared here in the meantime, it stops.
+        if (Test-Path -LiteralPath $w.target) { throw 'a file with this name appeared now' }
         $placing = $true
         [System.IO.File]::Move($w.staged, $w.target)
       }
       if ((Get-SynSha256File $w.target) -ne $w.expectedSha) { throw 'checksum after the copy' }
-      $act = 'add'
-      if ($backup) { $act = 'replace' }
-      $run.done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = $act; backup = $backup; backupSha256 = $backupSha; sha256 = $w.expectedSha })
+      $run.done.Add((New-SynImportItem $w $(if ($backup) { 'replace' } else { 'add' }) $backup $true))
     } catch {
       $run.errors.Add($w.name + ': ' + $_.Exception.Message)
       if ($backup -or ($placing -and (Test-Path -LiteralPath $w.target))) {
         # Keep it in the record, so "Undo" also handles a half-done file.
-        $run.done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = 'error'; backup = $backup; backupSha256 = $backupSha; sha256 = $w.expectedSha })
+        $run.done.Add((New-SynImportItem $w 'error' $backup ([bool]$backup)))
       }
       break
     }
   }
 }
 
-# Writes the record that "Undo" reads. $fields: what this import was. Returns the name of the record.
-function Save-SynImportRecord($run, $fields) {
-  $record = [ordered]@{ at = (Get-SynNowIso); computer = [string]$env:COMPUTERNAME }
-  foreach ($k in @($fields.Keys)) { $record[$k] = $fields[$k] }
-  $record.backupDir = $run.backupDir
-  $record.items = $run.done.ToArray()
-  $record.errors = $run.errors.ToArray()
-  $record.undoneAt = ''
-  $name = $run.stamp + '-transfer-import.json'
-  Write-SynJson (Join-Path (Get-SynSubDir 'backups') $name) $record
-  return $name
+# One conversation, all its files checked before (Expand-SynImportWork). Returns
+# 'ok', 'claude' (Claude was opened, nothing done), 'changed' (the files here are not the ones of the plan,
+# nothing done) or 'error' (see $run.errors).
+function Invoke-SynImportStep($run, $fields, $todo) {
+  if (Test-SynMoveBlocked) { return 'claude' }
+  if (-not (Test-SynWorkUnchanged $todo)) { return 'changed' }
+  $before = $run.errors.Count
+  try {
+    if (-not $run.started) { Start-SynImportRecord $run $fields }
+    $sorted = Add-SynImportPlan $run $todo
+    Install-SynImportWork $sorted $run
+  } catch { $run.errors.Add($_.Exception.Message) }
+  if ($run.errors.Count -gt $before) { return 'error' }
+  return 'ok'
 }
 
 function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]$Apply, [switch]$Force) {
@@ -1351,17 +1409,23 @@ function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]
       Write-SynLog 'actions.log' ("transfer import FAILED before any change {0}: {1}" -f $Package, $_.Exception.Message)
       return $plan
     }
-    Install-SynImportWork $todo $run
+    $fields = [ordered]@{
+      package = $plan.package; fromComputer = $plan.fromComputer; title = $plan.title
+      cwd = $plan.cwd; targetCwd = $plan.targetCwd; pathMode = $plan.pathMode
+      desktopSessionId = [string]$pkg.manifest.session.desktopSessionId
+      cliSessionIds = @($pkg.manifest.session.cliSessionIds)
+      desktopDir = [string]$plan.desktop.dir
+    }
+    $step = Invoke-SynImportStep $run $fields $todo
     Remove-SynStaging $run.stage
+    if ($step -eq 'claude' -or $step -eq 'changed') {
+      $plan.ok = $false
+      $plan.message = @{ key = $(if ($step -eq 'claude') { 'transfer.err.claudeRunning' } else { 'transfer.err.changedNow' }) }
+      return $plan
+    }
     $done = $run.done
     $errors = $run.errors
-    $mname = Save-SynImportRecord $run ([ordered]@{
-        package = $plan.package; fromComputer = $plan.fromComputer; title = $plan.title
-        cwd = $plan.cwd; targetCwd = $plan.targetCwd; pathMode = $plan.pathMode
-        desktopSessionId = [string]$pkg.manifest.session.desktopSessionId
-        cliSessionIds = @($pkg.manifest.session.cliSessionIds)
-        desktopDir = [string]$plan.desktop.dir
-      })
+    $mname = Complete-SynImportRecord $run $fields
     Write-SynLog 'actions.log' ("transfer import {0}: {1} files, errors {2}, record {3}" -f $Package, $done.Count, $errors.Count, $mname)
 
     $plan.applied = $true
@@ -1378,6 +1442,57 @@ function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]
     }
     return $plan
   } finally { Close-SynPackage $pkg }
+}
+
+# The files of an import: from its record, or from its journal when the import never came to its end.
+function Get-SynImportItems($m, [string]$path) {
+  if ([string](Get-SynProp $m 'state' '') -ne 'open') { return @(@($m.items) | Where-Object { $_ }) }
+  $journal = $path -replace '\.json$', '.journal'
+  if (-not (Test-Path -LiteralPath $journal -PathType Leaf)) { return @() }
+  $out = New-Object System.Collections.Generic.List[object]
+  foreach ($ln in [System.IO.File]::ReadAllLines($journal, [System.Text.Encoding]::UTF8)) {
+    # A line that was not finished: nothing of its conversation was placed.
+    try { if ($ln) { $out.Add((ConvertFrom-Json -InputObject $ln)) } } catch { }
+  }
+  return $out.ToArray()
+}
+
+# Was this file really put in place, and is it still from this import? A record from before 0.9.3 does not say
+# more than "yes".
+function Test-SynItemPlaced($it) {
+  if ($null -eq $it.PSObject.Properties['placed']) { return $true }
+  $target = [string]$it.target
+  $here = Test-Path -LiteralPath $target -PathType Leaf
+  if ([string]$it.backup) {
+    # The file from before is still (or again) here: there is nothing to put back.
+    if ($here -and (Get-SynSha256File $target) -eq [string]$it.backupSha256) { return $false }
+    if ($it.placed) { return $true }
+    # From the journal: a file is replaced only after its backup is complete.
+    return ((Test-Path -LiteralPath ([string]$it.backup) -PathType Leaf) -and (Get-SynSha256File ([string]$it.backup)) -eq [string]$it.backupSha256)
+  }
+  if (-not $here) { return $false }
+  if ($it.placed) { return $true }
+  # From the journal: the file of the import, or the file of the import with new messages after it.
+  # Claude Desktop writes its record new each time: the plan saw no record there, so this one is from the import.
+  if ([string]$it.kind -eq 'desktop') { return $true }
+  $size = [int64]$it.size
+  if ((New-Object System.IO.FileInfo($target)).Length -lt $size) { return $false }
+  return ((Get-SynFilePrefixSha $target $size) -eq [string]$it.sha256)
+}
+
+# Before the Undo: how many conversations went on here after the import. Read only.
+function Get-SynUndoInfo([string]$manifest) {
+  if ($manifest -notmatch $script:RxSynImportManifest) { return [ordered]@{ ok = $false; message = @{ key = 'transfer.err.noManifest' } } }
+  $path = Join-Path (Join-Path (Get-SynHome) 'backups') $manifest
+  if (-not (Test-Path -LiteralPath $path)) { return [ordered]@{ ok = $false; message = @{ key = 'transfer.err.noManifest' } } }
+  $m = Read-SynJson $path
+  $changed = 0
+  foreach ($it in @(Get-SynImportItems $m $path)) {
+    if ([string]$it.kind -ne 'transcript' -or (Get-SynProp $it 'undone' $false)) { continue }
+    if (-not (Test-Path -LiteralPath ([string]$it.target) -PathType Leaf) -or -not (Test-SynItemPlaced $it)) { continue }
+    if ((Get-SynSha256File ([string]$it.target)) -ne [string]$it.sha256) { $changed++ }
+  }
+  return [ordered]@{ ok = $true; changed = $changed }
 }
 
 # Undo of an import: the copied files move into a subfolder of backups, the files that were
@@ -1397,16 +1512,17 @@ function Undo-SynTransferImport([string]$manifest) {
   $undoDir = Join-Path $backups ($manifest.Substring(0, 19) + '-transfer-undo')
   $back = 0
   $errors = New-Object System.Collections.Generic.List[string]
-  $items = @($m.items)
+  $items = @(Get-SynImportItems $m $path)
   for ($i = $items.Count - 1; $i -ge 0; $i--) {
     $it = $items[$i]
-    if (-not $it) { continue }
+    if (-not $it -or (Get-SynProp $it 'undone' $false)) { continue }
     $target = [string]$it.target
     $backup = [string]$it.backup
     $leaf = Split-Path -Leaf $target
     try {
       if (-not @($roots | Where-Object { Test-SynUnderRoot $target $_ }).Count) { throw 'the path is outside the Claude folders' }
       if ($backup -and -not (Test-SynUnderRoot $backup $backups)) { throw 'the backup path is outside the backups folder' }
+      if (-not (Test-SynItemPlaced $it)) { Set-SynProp $it 'undone' $true; continue }
       # First a complete copy of the backup next to the file. Only then the file of now moves away: when the
       # backup is missing or damaged, nothing changes.
       $fresh = ''
@@ -1424,13 +1540,18 @@ function Undo-SynTransferImport([string]$manifest) {
         [System.IO.File]::Move($target, (Join-Path $undoDir ('{0:d6}-{1}' -f ($i + 1), $leaf)))
       }
       if ($fresh) { [System.IO.File]::Move($fresh, $target) }
+      Set-SynProp $it 'undone' $true
       $back++
     } catch { $errors.Add($leaf + ': ' + $_.Exception.Message) }
   }
-  Set-SynProp $m 'undoneAt' (Get-SynNowIso)
+  # With an error the button stays: the files that are back are marked, a second try does the others.
+  if ($errors.Count -eq 0) { Set-SynProp $m 'undoneAt' (Get-SynNowIso) }
+  Set-SynProp $m 'state' 'done'
+  Set-SynProp $m 'items' $items
   Set-SynProp $m 'undoDir' $undoDir
   Set-SynProp $m 'undoErrors' $errors.ToArray()
-  Write-SynJson $path $m
+  Write-SynJsonSafe $path $m
+  try { [System.IO.File]::Delete(($path -replace '\.json$', '.journal')) } catch { }
   Write-SynLog 'actions.log' ("undo transfer import {0}: {1} files, errors {2}" -f $manifest, $back, $errors.Count)
   $ok = ($errors.Count -eq 0)
   return [ordered]@{ ok = $ok; back = $back; errors = $errors.ToArray(); message = @{ key = $(if ($ok) { 'transfer.undone' } else { 'transfer.undoneErrors' }); vars = @{ n = $back; e = $errors.Count } } }

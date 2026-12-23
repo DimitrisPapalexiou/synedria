@@ -871,7 +871,7 @@ function renderTransfer() {
   if (H.length) {
     h += '<details class="more"><summary>' + ic('chevron') + esc(t('transfer.history')) + '</summary><div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><tbody>';
     H.forEach(function (m) {
-      h += '<tr><td>' + esc(fmtDate(m.at)) + '</td><td>' + esc(m.conversations > 1 ? t('file.history', { n: m.conversations }) + ' ' : '') + esc(m.title || '') + (m.conversations > 1 ? ', ...' : '') + '<div class="muted small-t">' + th('transfer.from', { computer: m.fromComputer }) + ' \u00b7 ' + esc(t('transfer.files', { n: m.files })) + '</div></td><td>' +
+      h += '<tr><td>' + esc(fmtDate(m.at)) + '</td><td>' + esc(m.conversations > 1 ? t('file.history', { n: m.conversations }) + ' ' : '') + esc(m.title || '') + (m.conversations > 1 ? ', ...' : '') + '<div class="muted small-t">' + th('transfer.from', { computer: m.fromComputer }) + ' \u00b7 ' + esc(t('transfer.files', { n: m.files })) + '</div>' + (m.interrupted && !m.undoneAt ? '<div class="small-t">' + esc(t('transfer.interrupted')) + '</div>' : '') + '</td><td>' +
         (m.undoneAt ? pill('p-mu', t('move.undoneAt', { date: fmtDate(m.undoneAt) })) : '<button type="button" class="btn btn-sm" data-xundo="' + esc(m.manifest) + '">' + ic('history') + '<span>' + esc(t('move.btnUndo')) + '</span></button>') + '</td></tr>';
     });
     h += '</tbody></table></div><div id="xferUndoMsg"></div></details>';
@@ -1032,8 +1032,16 @@ function xferPlanHtml(r) {
   return h;
 }
 
+// The question before an Undo. First the server counts the conversations that continued here after the import.
+function xferUndoAsk(manifest) {
+  return api('POST', '/api/transfer/undo', { manifest: manifest, check: true }).then(function (x) {
+    var more = x.ok && x.changed ? ' ' + tt('transfer.undoChanged', { n: x.changed }) : '';
+    return confirmDialog(tt('transfer.undoConfirm') + more, tt('move.btnUndo'), !!more);
+  });
+}
+
 function xferUndo(b) {
-  confirmDialog(tt('transfer.undoConfirm'), tt('move.btnUndo'), false).then(function (yes) {
+  xferUndoAsk(b.getAttribute('data-xundo')).then(function (yes) {
     if (!yes) return;
     busy(b, true);
     api('POST', '/api/transfer/undo', { manifest: b.getAttribute('data-xundo') }).then(function (x) {

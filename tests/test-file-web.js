@@ -152,8 +152,16 @@ async function opened(lang, list, more) {
   check(pg.plan() === '' && c.OFILE === null && !pg.session['synedria.file'] && pg.msg().indexOf('data-fundo="20261223-101010-123-transfer-import.json"') > 0 && pg.msg().indexOf(c.t('file.terminalOnly', { n: 1 }).substring(0, 30)) > 0, '3 after the import: the result, one undo button, the plan is gone');
   check(pg.of('/api/transfer').length === 1 && pg.of('/api/sessions?refresh=1').length === 1, '3 after the import: the lists are read again');
   await pg.click({ 'data-fundo': 'x-transfer-import.json' });
+  check(pg.of('/api/transfer/undo')[0].body.check === true && pg.asked.length === 0, '3 undo: first the server counts what changed since');
+  await pg.answer('/api/transfer/undo', { ok: true, changed: 2 });
+  check(pg.asked[0].text.indexOf(c.tt('transfer.undoChanged', { n: 2 })) > 0, '3 undo: the question says that 2 conversations continued here');
   await pg.answer('/api/transfer/undo', { ok: true, message: { key: 'transfer.undone', vars: { n: 6 } } });
-  check(pg.asked.length === 1 && pg.of('/api/transfer/undo')[0].body.manifest === 'x-transfer-import.json' && pg.msg().indexOf('data-fundo') < 0, '3 undo: one question, one call, the button goes away');
+  check(pg.asked.length === 1 && pg.of('/api/transfer/undo')[1].body.manifest === 'x-transfer-import.json' && !pg.of('/api/transfer/undo')[1].body.check && pg.msg().indexOf('data-fundo') < 0, '3 undo: one question, then the undo, the button goes away');
+
+  pg = await opened('el', ALL()); c = pg.ctx;
+  await pg.click({}, { id: 'fileImport' });
+  await pg.answer('/api/file/import', { ok: true, applied: true, manifest: 'm', inDesktop: 1, stopped: [{ title: EVIL, key: 'file.stop.claude' }, { title: 'x', key: 'file.stop.changed' }], message: { key: 'file.imported', vars: { n: 1 } } });
+  check(pg.msg().indexOf(TEXT.el['file.stopped']) > 0 && pg.msg().indexOf(TEXT.el['file.stop.claude']) > 0 && pg.msg().indexOf(TEXT.el['file.stop.changed']) > 0 && pg.msg().indexOf('<img') < 0, '3 what stayed out during the import is named, with the reason');
 
   pg = await opened('el', ALL()); c = pg.ctx;
   await pg.change({ 'data-fsel': '5' }, { checked: true });
@@ -273,8 +281,9 @@ async function opened(lang, list, more) {
     pg = makePage(lang); c = pg.ctx;
     const row = c.xferRow({ name: 'many.zip', valid: false, error: 'transfer.err.severalInFile', modified: '2026-12-23T10:00:00Z', sizeBytes: 5 }, 0, {});
     check(row.indexOf(TEXT[lang]['file.btnOpen']) > 0 && row.indexOf(c.t('transfer.notReady')) < 0, '9 ' + lang + ' a file with several conversations in the transfer folder: the card says how to open it');
-    c.XFER = { ok: true, dir: 'P:\\x', dirExists: true, dirProblem: '', packages: [], imports: [{ manifest: 'm', at: '2026-12-23T10:00:00Z', title: 'first', fromComputer: 'L', files: 9, conversations: 4 }] };
+    c.XFER = { ok: true, dir: 'P:\\x', dirExists: true, dirProblem: '', packages: [], imports: [{ interrupted: true, manifest: 'm', at: '2026-12-23T10:00:00Z', title: 'first', fromComputer: 'L', files: 9, conversations: 4 }] };
     c.renderTransfer();
+    check(pg.EL['#xferCard'].innerHTML.indexOf(c.esc(TEXT[lang]['transfer.interrupted'])) > 0, '9 ' + lang + ' an import that stopped before its end says so');
     check(pg.EL['#xferCard'].innerHTML.indexOf(c.t('file.history', { n: 4 })) > 0, '9 ' + lang + ' the import of a file is one line in the history, with one undo');
   }
 

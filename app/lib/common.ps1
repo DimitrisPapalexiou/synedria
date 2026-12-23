@@ -68,6 +68,17 @@ function Write-SynJson([string]$path, $obj) {
   Write-SynText $path ((ConvertTo-SynJson $obj) + "`n")
 }
 
+# Writes JSON so that the file is always complete: a new file next to it, on the disk, then an exchange.
+# For a file that must survive a power cut (the record that "Undo" reads).
+function Write-SynJsonSafe([string]$path, $obj) {
+  $tmp = $path + '.tmp'
+  $b = $script:Utf8NoBom.GetBytes((ConvertTo-SynJson $obj) + "`n")
+  $fs = New-Object System.IO.FileStream($tmp, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+  try { $fs.Write($b, 0, $b.Length); $fs.Flush($true) } finally { $fs.Close() }
+  if (Test-Path -LiteralPath $path -PathType Leaf) { [System.IO.File]::Replace($tmp, $path, [System.Management.Automation.Language.NullString]::Value) }
+  else { [System.IO.File]::Move($tmp, $path) }
+}
+
 # Copy a file into the backups folder. Returns the backup path, or '' if the file does not exist.
 function Backup-SynFile([string]$path, [string]$tag) {
   if (-not (Test-Path -LiteralPath $path)) { return '' }
