@@ -4,6 +4,8 @@
 
 **One place for all your Claude Code conversations.**
 
+> **Warning for version 0.9.1: wait for 0.9.2 before you use the Server tab.** **Prepare the transfer** uploads to GitHub the work that exists only on your PC (commits and files that are not committed) to `transfer/...` branches, and does not ask you first. In a public repository everyone can see them. A `.env` file that is inside a commit goes up too.
+
 Claude Code in Claude Desktop keeps each conversation on the computer where it started. Synedria moves them, with their whole history, to another PC or to a Mac that stays on. Then you continue from any computer or from your phone.
 
 I am a civil engineer, not a programmer. I built Synedria with Claude because I needed it. It moved all 104 conversations of my office PC to a Mac mini, together with the files that are not in git.
