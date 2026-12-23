@@ -671,6 +671,7 @@
   "server.left.sk.detached": "{what}: commits χωρίς κλάδο (detached): {n}",
   "server.left.sk.nogit": "{what}: φάκελος χωρίς git",
   "server.left.sk.big": "{what}: αρχείο πάνω από 50 MB",
+  "server.left.notChecked": "<b>Το Synedria δεν μπόρεσε να ελέγξει τη δουλειά που υπάρχει μόνο σε αυτόν τον υπολογιστή</b> (commits και αλλαγές που δεν είναι στο GitHub), γιατί ο έλεγχος δεν έτρεξε. Το ημερολόγιο λέει γιατί. Έλεγξέ τη εσύ πριν σβήσεις οτιδήποτε σε αυτόν τον υπολογιστή.",
   "server.col.project": "Project",
   "server.col.sessions": "Συνομιλίες",
   "server.col.git": "Κώδικας (git)",

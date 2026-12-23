@@ -671,6 +671,7 @@
   "server.left.sk.detached": "{what}: commits without a branch (detached): {n}",
   "server.left.sk.nogit": "{what}: folder without git",
   "server.left.sk.big": "{what}: file over 50 MB",
+  "server.left.notChecked": "<b>Synedria could not check the work that exists only on this computer</b> (commits and changes that are not on GitHub), because the check did not run. The log says why. Check it yourself before you delete anything on this computer.",
   "server.col.project": "Project",
   "server.col.sessions": "Conversations",
   "server.col.git": "Code (git)",

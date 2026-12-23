@@ -39,7 +39,7 @@ Words you will see:
 - Synedria reads the conversation files of Claude Code and the session records of Claude Desktop. Anthropic does not publish their format. After a Claude update, check the release notes of Synedria before you move conversations.
 - After a move, the list on the left in Claude Desktop does not always show every moved conversation at once. The conversations are on the disk and open with `claude --resume`.
 - Tested in real use: the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Not tested yet: a clean PC that never had Synedria, and other people's setups.
-- Synedria reads your projects from `C:\dev`. If your projects are in another folder, close Synedria, open `%LOCALAPPDATA%\Synedria\config.json` and change `"codeRoot"`, for example to `"D:\\Projects"`.
+- Synedria reads your projects from `C:\dev`. If your projects are in another folder, open the **Status** tab and click **Change the folder with your projects**.
 
 ## What you need
 

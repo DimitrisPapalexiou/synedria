@@ -329,6 +329,8 @@ function srvNotMovedHtml(v, job, done) {
       items.push(th('server.left.notPushed', { n: L.files.length + L.more, b: L.branches }) + srvPushList(L, 'leftPushList'));
     }
     if (job.push === true && L.blocked) items.push(th('server.push.blocked', { n: L.blocked }));
+    // The box was not checked and the check itself could not run (no Git Bash, an error): say so.
+    if (job.push !== true && job.pushPlanError) items.push(th('server.left.notChecked'));
     if (L.skipped.length) {
       items.push(th('server.left.skipped', { n: L.skipped.length }) + '<ul class="steps">' + L.skipped.map(function (k) {
         return '<li class="small-t">' + esc(srvSkippedText(k)) + '</li>';
@@ -364,7 +366,7 @@ function srvSkippedText(k) {
   var w = String(k.what || ''), num = '';
   var m = /^(.*) (\d+)$/.exec(w);
   if (m && (k.why === 'stash' || k.why === 'detached')) { w = m[1]; num = m[2]; }
-  return t('server.left.sk.' + k.why, { what: w, n: Number(num) || 0, project: k.project });
+  return t('server.left.sk.' + k.why, { what: w, n: Number(num) || 0, project: k.project }, true);
 }
 
 // cleanupPeriodDays of the server below 365 (or not set): Claude Code there can delete the moved

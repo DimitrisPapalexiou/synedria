@@ -112,6 +112,7 @@ const states = [
     sessions: sessions, pushReport: PUSHPLAN, notMoved: { root: 'C:\\dev', rootSessions: 0, rootFolders: 0, otherSessions: 1, otherFolders: 1 },
     importSummary: { execute: true, differentConversations: [], envNotPlaced: [{ project: 'Rook', why: 'no project folder', n: 1, folder: '/Users/d/dev/rook' }] },
     verify: { ok: true, compared: true, notUpdated: [], list: [{ id: '1111', found: true, ok: true, lines: 9, bad: 0 }] } }],
+  ['prepare ready, the check of the work only here could not run', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'check', host: 'tango', files: true, push: false, projects: ['Rook'], remoteDir: '/r/i', pushPlanError: 'server.push.noBash' }, sessions: sessions }],
   ['scan done, conversations only outside the projects', Object.assign({}, scanView, { scan: Object.assign({}, scanView.scan, { projects: [] }), notMoved: { root: 'C:\\dev', rootSessions: 191, rootFolders: 1, otherSessions: 0, otherFolders: 0 } })],
   ['files failed', { ok: true, job: { id: 'i', phase: 'files', state: 'failed', step: 'files', host: 'tango', files: true, error: 'server.err.localLeft', remoteDir: '/r/i' }, needsCleanup: true }]
 ];
@@ -199,6 +200,8 @@ for (const lang of ['en', 'el']) {
       check(h.substring(left, arch).indexOf('/Users/d/dev/rook') > 0, lang + ' done: the .env that did not arrive is named');
       check(h.indexOf(ctx.t('server.push.blocked', { n: 1 }).substring(3, 20)) > left && h.indexOf(ctx.t('server.push.blocked', { n: 1 }).substring(3, 20)) < arch, lang + ' done: the branch blocked by a .env file is in the section');
     }
+    if (name === 'prepare ready, the check of the work only here could not run') check(b.innerHTML.indexOf(ctx.t('server.left.title')) > 0 && b.innerHTML.indexOf(ctx.t('server.left.notChecked').substring(3, 30)) > 0, lang + ' ready: the check of the work only here could not run, and the page says so');
+    if (name === 'prepare ready, things not transferred') check(ctx.srvSkippedText({ why: 'big', what: 'Rook/main/a&b.bin', project: 'Rook' }).indexOf('&amp;') < 0, lang + ' a skipped file name is escaped once, not twice');
     if (name === 'scan done, conversations only outside the projects') check(b.innerHTML.indexOf(ctx.t('server.scan.noneInProjects')) > 0 && b.innerHTML.indexOf('191') > 0, lang + ' scan: not the bare "no conversations": the 191 outside the projects are named');
     if (name === 'files failed') check(b.innerHTML.indexOf('srvCancel') > 0, lang + ' files failed with a copy left: the page offers the cleanup');
   }

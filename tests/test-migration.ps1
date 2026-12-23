@@ -367,7 +367,9 @@ if ($null -ne $m) {
   Check ($m.format -eq 'synedria-migration' -and $m.version -eq 1 -and $m.tool -eq 'export-for-mac.ps1') 'manifest: format, version, tool'
   Check ([string]$m.createdAt -match '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') 'manifest: createdAt is UTC ISO 8601'
   $topNames = @($m.PSObject.Properties | ForEach-Object { $_.Name })
-  Check (($topNames -join ',') -eq 'format,version,createdAt,tool,source,target,projects,pathMap,files,totals,warnings') 'manifest: the top-level keys of the contract, in order'
+  Check (($topNames -join ',') -eq 'format,version,createdAt,tool,source,target,projects,pathMap,files,totals,warnings,notMoved') 'manifest: the top-level keys of the contract, in order'
+  # Not in the package: one conversation opened in the source root itself, one outside it (counted as conversations).
+  Check ($m.notMoved.root -eq $src -and $m.notMoved.rootSessions -eq 1 -and $m.notMoved.rootFolders -eq 1 -and $m.notMoved.otherSessions -eq 1 -and $m.notMoved.otherFolders -eq 1) 'manifest: notMoved counts the conversations of the root itself and outside it'
   Check ($m.source.os -eq 'windows' -and $m.source.pathStyle -eq 'windows' -and $m.source.computer -eq 'FAKE-PC' -and $m.source.user -eq 'tester' -and $m.source.home -eq $winHome -and $m.source.projectsRoot -eq $projRoot -and $m.source.root -eq $src) 'manifest: source (os, pathStyle, computer, user, home, projectsRoot, root)'
   Check ($m.target.os -eq 'macos' -and $m.target.pathStyle -eq 'posix' -and $m.target.user -eq 'macuser' -and $m.target.home -eq '/Users/macuser' -and $m.target.root -eq '/Users/macuser/dev') 'manifest: target (os, pathStyle, user, home, root)'
 
