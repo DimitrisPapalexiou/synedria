@@ -1,0 +1,35 @@
+# The Python tests on a Mac: also the ones that Linux skips (the case-insensitive file system, the form of letters in APFS,
+# the exporter of the Mac). A workflow of its own, and not a required check: macOS runners were often not available. When none
+# comes, this run waits or is cancelled, and the workflow "Tests" (Windows and Linux) ends without it.
+name: Tests on macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Python tests
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.invalid"
+          python3 -m unittest discover -s tests -p "test_*.py" -v 2>&1 | tee result.txt
+          exit "${PIPESTATUS[0]}"
+      - name: The tests for the Mac really ran
+        run: |
+          if grep -E "skipped '(the exporter runs on a Mac|needs the case-insensitive|needs APFS)" result.txt; then
+            echo "A test that is only for the Mac was skipped here."
+            exit 1
+          fi
