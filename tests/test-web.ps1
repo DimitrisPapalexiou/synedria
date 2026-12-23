@@ -13,8 +13,8 @@ if (-not $node) {
 }
 $ErrorActionPreference = 'Continue'
 $code = 0
-# test-web.js: the transfer card of app.js. test-server-web.js: the page "Server" (server.js).
-foreach ($name in @('test-web.js', 'test-server-web.js')) {
+# test-web.js: the transfer card of app.js. test-file-web.js: save to a file, open a file (file.js). test-server-web.js: the page "Server" (server.js).
+foreach ($name in @('test-web.js', 'test-file-web.js', 'test-server-web.js')) {
   & $node.Source (Join-Path $PSScriptRoot $name)
   if ($LASTEXITCODE -ne 0) { $code = 1 }
 }

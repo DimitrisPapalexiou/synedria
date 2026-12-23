@@ -29,6 +29,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-all.ps1
 ```bash
 python3 -m unittest discover -s tests -p "test_*.py"
 node tests/test-web.js
+node tests/test-file-web.js
 node tests/test-server-web.js
 ```
 

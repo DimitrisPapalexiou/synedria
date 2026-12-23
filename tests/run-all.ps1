@@ -6,7 +6,7 @@
 param([switch]$WithSleep)
 
 $repo = Split-Path -Parent $PSScriptRoot
-$tests = @('test-locales.ps1', 'test-presence.ps1', 'test-folders.ps1', 'test-settings.ps1', 'test-move.ps1', 'test-transfer.ps1', 'test-web.ps1', 'test-migration.ps1', 'test-extrafiles.ps1')
+$tests = @('test-locales.ps1', 'test-presence.ps1', 'test-folders.ps1', 'test-settings.ps1', 'test-move.ps1', 'test-transfer.ps1', 'test-file.ps1', 'test-file-http.ps1', 'test-web.ps1', 'test-migration.ps1', 'test-extrafiles.ps1')
 if ($WithSleep) { $tests += 'test-sleep.ps1' }
 $failed = @()
 
