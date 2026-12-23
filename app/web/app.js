@@ -736,13 +736,18 @@ var SESS = null;
 // PowerShell takes everything between single quotes as it is (a single quote is written twice; it also accepts the
 // curly ones as quotes). Command Prompt knows only double quotes, and no Windows path can have one inside. There, a name
 // between two % signs is replaced only when a variable with exactly that name exists.
+// The folder is a text inside the conversation, and a conversation can come from another person. With a double quote or a
+// line break it is no Windows folder: then the command has no folder at all, so nothing in it can run as a command.
 function resumeCommand(shell, cwd, claudePath, id) {
+  if (/["\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(cwd || '')) cwd = '';
+  var what = ' --resume' + (/^[A-Za-z0-9_-]+$/.test(id) ? ' ' + id : '');
   if (shell === 'cmd') {
     var enter = cwd ? (/^\\\\/.test(cwd) ? 'pushd "' : 'cd /d "') + cwd + '" && ' : '';
-    return enter + (claudePath ? '"' + claudePath + '"' : 'claude') + ' --resume ' + id;
+    return enter + (claudePath ? '"' + claudePath + '"' : 'claude') + what;
   }
   function q(s) { return "'" + String(s).replace(/['\u2018-\u201b]/g, '$&$&') + "'"; }
-  return (cwd ? 'cd -LiteralPath ' + q(cwd) + '; ' : '') + (claudePath ? '& ' + q(claudePath) : 'claude') + ' --resume ' + id;
+  // Stop: without the folder, claude does not start in another one.
+  return (cwd ? 'cd -LiteralPath ' + q(cwd) + ' -ErrorAction Stop; ' : '') + (claudePath ? '& ' + q(claudePath) : 'claude') + what;
 }
 // 'ps' or 'cmd', as chosen on the Sessions page (kept in this browser).
 var SHELL = '';

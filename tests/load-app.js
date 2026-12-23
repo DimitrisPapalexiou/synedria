@@ -1,6 +1,6 @@
 // load-app.js - app/web/app.js in an empty page made of plain objects, for the tests that need one function of it.
 // As a program (tests\test-resume.ps1): prints the command of the button "Copy the terminal command" as ASCII JSON.
-//   node tests/load-app.js <ps|cmd> <folder> <path of claude, or - when it is on PATH> <id>
+//   node tests/load-app.js <ps|cmd> <folder, as base64 of UTF-16> <path of claude, or - when it is on PATH> <id>
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -31,6 +31,6 @@ exports.load = function (lang) {
 
 if (require.main === module) {
   const a = process.argv.slice(2);
-  const s = exports.load('en').resumeCommand(a[0], a[1], a[2] === "-" ? "" : a[2], a[3]);
+  const s = exports.load('en').resumeCommand(a[0], Buffer.from(a[1], 'base64').toString('utf16le'), a[2] === "-" ? "" : a[2], a[3]);
   console.log(JSON.stringify(s).replace(/[\u007f-\uffff]/g, (c) => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4)));
 }

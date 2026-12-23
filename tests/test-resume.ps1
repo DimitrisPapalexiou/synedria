@@ -34,6 +34,30 @@ $env:PATH = $bin + [System.IO.Path]::PathSeparator + $env:PATH
 
 $curly = [string][char]0x2019
 $names = @('plain', 'two words', "it's here", 'a $HOME b', 'x `n y', 'R&D (new)', '100% of %NO_SUCH_NAME%', 'v[1] ^ !', ('o' + $curly + 'clock'), ([string][char]0x0394 + [char]0x03bf + ' x'))
+function Get-Command2([string]$shell, [string]$dir, [string]$claude) {
+  # The folder goes as base64: Windows PowerShell 5.1 does not give a double quote or an empty argument to a program.
+  $b64 = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($dir))
+  $json = & $node.Source (Join-Path $PSScriptRoot 'load-app.js') $shell $b64 $(if ($claude) { $claude } else { '-' }) $id
+  return [string](ConvertFrom-Json ('{"c":' + $json + '}')).c
+}
+function Invoke-Typed([string]$shell, [string]$command) {
+  Push-Location $Work
+  try {
+    if ($shell -eq 'ps') { Invoke-Expression $command }
+    else {
+      # As typed: /s takes away only the outer quotes.
+      $psi = New-Object System.Diagnostics.ProcessStartInfo
+      $psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
+      $psi.Arguments = '/d /s /c "' + $command + '"'
+      $psi.UseShellExecute = $false
+      $psi.CreateNoWindow = $true
+      $p = [System.Diagnostics.Process]::Start($psi)
+      [void]$p.WaitForExit(20000)
+    }
+  } catch { $script:said = $_.Exception.Message } finally { Pop-Location }
+}
+$shells = $(if ($windows) { 'ps', 'cmd' } else { , 'ps' })
+$here = [System.IO.Path]::Combine($Work, 'resumed.txt')
 foreach ($n in $names) {
   $dir = [System.IO.Path]::Combine($Work, 'p', $n)
   [void][System.IO.Directory]::CreateDirectory($dir)
@@ -41,30 +65,27 @@ foreach ($n in $names) {
   $label = $n -replace '[^\x20-\x7e]', '?'
   foreach ($claude in '', [System.IO.Path]::Combine($other, $stub)) {
     $how = $(if ($claude) { 'claude by its path' } else { 'claude on PATH' })
-    foreach ($shell in 'ps', 'cmd') {
-      if ($shell -eq 'cmd' -and -not $windows) { continue }
-      # An empty argument does not reach a program from Windows PowerShell 5.1: "-" stands for it.
-      $json = & $node.Source (Join-Path $PSScriptRoot 'load-app.js') $shell $dir $(if ($claude) { $claude } else { '-' }) $id
-      $command = [string](ConvertFrom-Json ('{"c":' + $json + '}')).c
+    foreach ($shell in $shells) {
       if ([System.IO.File]::Exists($out)) { [System.IO.File]::Delete($out) }
-      Push-Location $Work
-      try {
-        if ($shell -eq 'ps') { Invoke-Expression $command }
-        else {
-          # As typed: /s takes away only the outer quotes.
-          $psi = New-Object System.Diagnostics.ProcessStartInfo
-          $psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
-          $psi.Arguments = '/d /s /c "' + $command + '"'
-          $psi.UseShellExecute = $false
-          $psi.CreateNoWindow = $true
-          $p = [System.Diagnostics.Process]::Start($psi)
-          [void]$p.WaitForExit(20000)
-        }
-      } catch { Write-Host ('    ' + $_.Exception.Message) } finally { Pop-Location }
+      Invoke-Typed $shell (Get-Command2 $shell $dir $claude)
       $got = ''
       if ([System.IO.File]::Exists($out)) { $got = [System.IO.File]::ReadAllText($out).Trim() }
       Check ($got -eq ('--resume ' + $id)) ("{0}, {1}: '{2}'" -f $shell, $how, $label)
     }
+  }
+}
+
+foreach ($shell in $shells) {
+  # A folder that is not there: claude does not start in the folder where the terminal is.
+  if ([System.IO.File]::Exists($here)) { [System.IO.File]::Delete($here) }
+  Invoke-Typed $shell (Get-Command2 $shell ([System.IO.Path]::Combine($Work, 'p', 'not there')) '')
+  Check (-not [System.IO.File]::Exists($here)) ($shell + ': the folder is gone, claude does not start in another one')
+  # A conversation that was made to do harm: its folder text runs nothing.
+  $bad = [System.IO.Path]::Combine($Work, 'bad.txt')
+  foreach ($evil in @(('C:\x" & echo 1 > "' + $bad + '" & rem "'), ("C:\x`r`necho 1 > ""$bad"""), ("C:\x'`necho 1 > '" + $bad + "' #"), ("C:\x'; echo 1 > '" + $bad + "'; '"))) {
+    if ([System.IO.File]::Exists($here)) { [System.IO.File]::Delete($here) }
+    Invoke-Typed $shell (Get-Command2 $shell $evil '')
+    Check (-not [System.IO.File]::Exists($bad)) ($shell + ': a folder text with a command inside runs nothing (' + ($evil.Substring(0, 6) -replace '\s', ' ') + ')')
   }
 }
 
