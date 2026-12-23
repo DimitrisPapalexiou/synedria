@@ -187,6 +187,21 @@ h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: 
 .blk.alt .split > .art { grid-column: 1; }
 .blk.alt .split > .hook { grid-column: 1 / -1; }
 .blk.alt .split > .buy { grid-column: 1 / -1; }
+.ways { list-style: none; margin: 1.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+.ways li { display: flex; flex-direction: column; padding: 1.3rem 1.35rem 1.25rem; border: 1px solid var(--line); border-top: 3px solid var(--green); border-radius: 12px; background: rgba(7, 10, 14, .55); }
+.ways li.try { border-top-color: #fbbf24; }
+.ways svg.pair { display: block; width: 100%; max-width: 15rem; height: auto; margin: 0 auto 1.1rem; overflow: visible; }
+.ways h3 { margin: 0 0 .5rem; font-size: 1.12rem; font-weight: 600; color: var(--text); }
+.blk .ways p { font-size: .95rem; line-height: 1.5; margin: 0 0 .7rem; }
+.blk .ways p.need { color: var(--text); }
+.blk .ways p.st { display: flex; align-items: center; gap: .5rem; font: .82rem/1.45 var(--mono); color: var(--green-t); margin: auto 0 0; padding-top: .5rem; }
+.blk .ways .try p.st { color: #fbbf24; }
+.ways .st .ic { flex: none; width: 1rem; height: 1rem; stroke-width: 3; }
+.ways .try .st .ic { stroke-width: 2; width: 1.2rem; height: 1.2rem; }
+.ways a { font-size: .95rem; margin-top: .55rem; }
+.blk p.itl { display: flex; gap: .7rem; align-items: flex-start; max-width: none; margin: 1.5rem 0 0; color: var(--text); }
+.itl .ic { flex: none; width: 1.35rem; height: 1.35rem; margin-top: .12rem; color: var(--blue-t); }
+@media (max-width: 960px) { .ways { grid-template-columns: minmax(0, 1fr); } }
 .buy { margin-top: 2.2rem; padding: 1.5rem 1.6rem 1.3rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(7, 10, 14, .55); }
 .buy h3 { margin: 0 0 1.1rem; font-size: 1.15rem; font-weight: 600; color: var(--text); }
 .buy ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.1rem 1.6rem; }
@@ -831,6 +846,31 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
   </figure>
   <!-- mv-fig:end -->
+  <p class="hook"><a href="#start"><span>Heb ik een Mac mini nodig?</span></a></p>
+</div></section>
+
+<section class="blk" id="start" aria-labelledby="h-start"><div class="wrap">
+  <div class="kick"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg><span>Waar u begint</span></div>
+  <h2 id="h-start">U kunt beginnen zonder Mac mini.</h2>
+  <p class="t">Kies op basis van de computers die u al hebt.</p>
+  <ul class="ways">
+    <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-home" x="190" y="0" width="100" height="84"/><use href="#s-local" x="210" y="15" width="60" height="34"/></svg>
+      <h3>Twee Windows-pc&#x27;s</h3>
+      <p>U stuurt een gesprek van de ene pc naar de andere, met alle berichten.</p>
+      <p class="need">U hebt een map nodig die beide pc&#x27;s kunnen zien, bijvoorbeeld in de cloud. Geen Mac en geen SSH-sleutel.</p>
+      <p class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Getest op 2 pc&#x27;s</span></p></li>
+    <li><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-office" x="0" y="0" width="120" height="84"/><use href="#s-local" x="13" y="11" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="m166 36 7 6-7 6" fill="none" stroke="#41d98b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-mini" x="186" y="4" width="110" height="76"/><circle cx="277" cy="47" r="3" fill="#41d98b"/></svg>
+      <h3>Een pc en een Mac die aan blijft</h3>
+      <p>U verplaatst hele projecten met al hun gesprekken en werkt vanaf elk apparaat.</p>
+      <p class="need">U hebt een Mac en een SSH-sleutel nodig. De sleutel stelt u één keer in.</p>
+      <p class="st"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Getest met 104 gesprekken</span></p><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/docs/MAC-SERVER-GUIDE.md#0-prepare-the-mac-for-synedria">De stappen in de handleiding (Engels)</a></li>
+    <li class="try"><svg class="pair" viewBox="0 0 300 84" aria-hidden="true"><use href="#d-book" x="5" y="6" width="110" height="72"/><use href="#s-local" x="30" y="19" width="60" height="34"/><path d="M130 42H172" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/><path d="m166 36 7 6-7 6" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><use href="#d-mini" x="186" y="4" width="110" height="76"/><circle cx="277" cy="47" r="3" fill="#41d98b"/></svg>
+      <h3>Twee Macs</h3>
+      <p>Van een MacBook naar een Mac die aan blijft, in de Terminal.</p>
+      <p class="need">Alleen automatische tests zijn geslaagd. Het is nog niet getest op twee echte Macs.</p>
+      <p class="st"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Wij zoeken testers</span></p><a href="https://github.com/DimitrisPapalexiou/synedria/discussions">Ik wil helpen met testen</a></li>
+  </ul>
+  <p class="itl"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><span>In een bedrijf stelt de IT-afdeling de server in, één keer. De gesprekken gaan alleen naar uw eigen server.</span></p>
   <p class="hook"><a href="#safe"><span>Zo&#x27;n verhuizing vraagt zorg. Dit doet Synedria eerst.</span></a></p>
 </div></section>
 
