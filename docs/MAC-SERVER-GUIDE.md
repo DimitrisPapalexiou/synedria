@@ -232,7 +232,13 @@ Run it as a LaunchAgent with `RunAtLoad`, `KeepAlive` and a `ThrottleInterval` o
 What the author's setup does, in words (the scripts are not part of this repository):
 
 - **Picks the newest program.** Claude Desktop keeps its own CLI under `~/Library/Application Support/Claude/claude-code/<version>/<hash>/`. The version folder changes on every update. A small wrapper script picks the newest one (`sort -V | tail -1`).
-- **Logs in once.** The CLI has its own login. Run `claude auth login` once as the person. The Desktop login is not shared. The first run asks "Enable Remote Control? (y/n)" once.
+- **Logs in, again about every 4 weeks.** The CLI has its own login. Run `claude auth login` as the person. The Desktop login is not shared. The first run asks "Enable Remote Control? (y/n)" once.
+  - The login ends about 4 weeks after you sign in (measured on 23 Dec 2026: 28 days, counted from the day of the sign-in). Using Claude does not extend it. When it ends, Remote Control disconnects until you run `claude auth login` again.
+  - See the date with `claude auth status --text`. The line is "Sign-in ends: between A and B" (Claude Code 2.1.318 or newer). Sign in again before the first date.
+  - Run this check every day from a script and send an alert to your phone 7 days before the first date (section 9).
+  - A token of `claude setup-token` does not work with Remote Control.
+  - Over SSH, run `security unlock-keychain` first. The keychain of the Mac is locked in an SSH session, and the login is stored there.
+  - Source: [Authentication](https://code.claude.com/docs/en/authentication) and [Remote Control](https://code.claude.com/docs/en/remote-control) in the Claude Code documentation.
 - **Runs under a terminal.** The CLI needs a terminal. The wrapper runs it under `script -q /dev/null`, with standard input from `< <(tail -f /dev/null)`. End of input ends the CLI. A fifo gives "tcgetattr: Operation not supported". A pipe `tail |` makes the shell wait forever after an exit.
 - **Keeps the log small.** The CLI redraws its screen all the time and filled the log with 59 MB a day. The wrapper filters the output with perl, keeps only the lines with a time stamp `[hh:mm:ss]` and errors, and caps the log at 5 MB.
 - **Starts through the Claude app helper.** A job started by launchd gets "Operation not permitted" on cloud drive folders (section 11). The wrapper starts the CLI through `/Applications/Claude.app/Contents/Helpers/disclaimer -- <claude> remote-control ...`. Then the conversations get the permissions you gave to `claude`. Do not use `--pgroup` from launchd: it fails with "Failed to create process group".
@@ -558,6 +564,7 @@ Tools: Ollama or LM Studio (to run models), Apple MLX (to run models and to trai
 | 8 Dec 2026 | The UPS timers did not seem to count | The UPS counts in minutes, the standard says seconds | Read the units from the ReportDescriptor |
 | 9 Dec 2026 | A false swap alarm in the night | Swap threshold 2 GB, too low for a 24 GB Mac | Threshold 8 GB, and name the cause in the alert |
 | 18 Dec 2026 | Decision about local models | Four Mac minis do not form a useful cluster | One Mac with 64 GB or more first |
+| 23 Dec 2026 | Remote Control disconnects about 4 weeks after the sign-in | The CLI login has an end date, and using Claude does not extend it | A daily check of `claude auth status --text` with a phone alert 7 days before; then `claude auth login` |
 
 ---
 
