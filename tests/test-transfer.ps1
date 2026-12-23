@@ -295,6 +295,40 @@ Write-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $evil)) ([ordered]@{ a
 $u4 = Undo-SynTransferImport $evil
 Check ((-not $u4.ok) -and (Test-Path -LiteralPath $victim)) 'undo: a path outside the Claude folders is not touched'
 
+# ---------- a backup that fails, a backup that is gone or damaged ----------
+# The copy into the backups folder fails: a file with that name is there already (half a copy).
+$keepT = Sha $tB
+$keepR = Sha $recB
+$realInit = ${function:Initialize-SynDir}
+function Initialize-SynDir([string]$path) {
+  if (-not (Test-Path -LiteralPath $path)) { New-Item -ItemType Directory -Force -Path $path | Out-Null }
+  if ($path -match '-transfer$') { foreach ($i in 1..9) { foreach ($leaf in "$id1.jsonl", "$ds1.json") { [System.IO.File]::WriteAllText((Join-Path $path ('{0:d6}-{1}' -f $i, $leaf)), 'half') } } }
+  return $path
+}
+$ab = Invoke-SynTransferImport -Package $e1.package -Apply -Force
+Set-Item -LiteralPath function:Initialize-SynDir -Value $realInit
+$iab = Read-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $ab.manifest))
+Check ((-not $ab.ok) -and $ab.message.key -eq 'transfer.importedErrors' -and (Sha $tB) -eq $keepT) 'backup fails: the import stops, the file of this computer is untouched'
+Check (@($iab.items | Where-Object { $_ }).Count -eq 0) 'backup fails: the untouched file is not in the record'
+$uab = Undo-SynTransferImport $ab.manifest
+Check ((Sha $tB) -eq $keepT -and (Sha $recB) -eq $keepR) 'backup fails: Undo leaves the untouched files where they are'
+# A backup that is damaged or gone before the Undo: nothing moves.
+foreach ($how in 'damaged', 'gone') {
+  $ad = Invoke-SynTransferImport -Package $e1.package -Apply -Force
+  $iad = Read-SynJson (Join-Path $env:SYNEDRIA_HOME ('backups\' + $ad.manifest))
+  $good = @{}
+  foreach ($it in $iad.items) {
+    $good[$it.backup] = [System.IO.File]::ReadAllBytes($it.backup)
+    if ($how -eq 'gone') { [System.IO.File]::Delete($it.backup) } else { [System.IO.File]::WriteAllText($it.backup, 'half') }
+  }
+  $now = Sha $tB
+  $ud = Undo-SynTransferImport $ad.manifest
+  Check ((-not $ud.ok) -and @($ud.errors).Count -eq 2 -and (Sha $tB) -eq $now -and $now -ne $keepT -and -not (Test-Path -LiteralPath ($tB + '.synedria-undo'))) "Undo with a backup that is ${how}: says so, no file moves"
+  # Put the computer back as it was for the next checks.
+  foreach ($it in $iad.items) { [System.IO.File]::WriteAllBytes($it.target, $good[$it.backup]) }
+}
+Check ((Sha $tB) -eq $keepT -and (Sha $recB) -eq $keepR) 'the fake computer is as before these checks'
+
 # ---------- continued on both computers ----------
 # B continued (above, its copy is back after the undo). A continues too, LATER than B, and sends again.
 # The incoming copy has the later time, but the copy of B is not its start: a conflict that asks first,
@@ -458,6 +492,14 @@ foreach ($k in $cases.Keys) {
   $x = Invoke-SynTransferImport -Package $k -Apply
   Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage') "hostile manifest ${k}: refused"
 }
+# The word "memory" (or any other name that is not a UUID) as an id: the files would land in the memory
+# folder of the project, which Claude reads in every new conversation.
+foreach ($fake in 'memory', 'MEMORY', "$id1`n", ('x' + $id1), 'agent-a1') {
+  New-ManifestZip 'x-memory.zip' { param($m) $m.session.cliSessionIds = @($m.session.cliSessionIds) + @($fake); $m.files += [pscustomobject]@{ entry = "projects/$($fake.Trim())/MEMORY.md"; kind = 'sidecar'; size = 1; sha256 = (Get-SynSha256Bytes $one) } } ([ordered]@{ "projects/$($fake.Trim())/MEMORY.md" = $one })
+  $x = Invoke-SynTransferImport -Package 'x-memory.zip' -Apply
+  Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage' -and $x.message.vars.error -eq 'bad session id') "hostile manifest: '$($fake.Trim())' as a session id is refused ($($x.message.vars.error))"
+}
+[System.IO.File]::Delete((Join-Path $xfer 'x-memory.zip'))
 New-ManifestZip 'm-newer.zip' { param($m) $m.formatVersion = 99 } $null
 $x = Invoke-SynTransferImport -Package 'm-newer.zip' -Apply
 Check ((-not $x.ok) -and $x.message.key -eq 'transfer.err.newerFormat') 'package of a newer Synedria: refused with its own message'

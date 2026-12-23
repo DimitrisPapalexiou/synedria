@@ -410,18 +410,18 @@ function Assert-ImportStops([string]$path, [int]$n, [string[]]$keys, [string]$wh
   $x = Invoke-SynFileImport ([string]$r.id) $items
   Check ($r.ok -and -not $x.applied -and $keys -contains $x.message.key -and (Get-TmpCount) -eq 0 -and (Test-SameSnap $snapF (Get-Snap))) "import stops before any change: $what ($($r.message.key) $($x.message.key) $($x.message.vars.error))"
 }
-$good = New-PackageBytes 'good' @('good') ([ordered]@{ 'projects/good.jsonl' = $utf8.GetBytes((Line 'good' $cwd1 '2026-12-01T10:00:00.000Z' 'ok')) }) $null
-$wrong = New-PackageBytes 'wrong' @('wrong') ([ordered]@{ 'projects/wrong.jsonl' = $text }) { param($f) $f.sha256 = '0' * 64 }
+$good = New-PackageBytes 'dddddddd-0000-4000-8000-0000000000a1' @('dddddddd-0000-4000-8000-0000000000a1') ([ordered]@{ 'projects/dddddddd-0000-4000-8000-0000000000a1.jsonl' = $utf8.GetBytes((Line 'dddddddd-0000-4000-8000-0000000000a1' $cwd1 '2026-12-01T10:00:00.000Z' 'ok')) }) $null
+$wrong = New-PackageBytes 'dddddddd-0000-4000-8000-0000000000a2' @('dddddddd-0000-4000-8000-0000000000a2') ([ordered]@{ 'projects/dddddddd-0000-4000-8000-0000000000a2.jsonl' = $text }) { param($f) $f.sha256 = '0' * 64 }
 New-Several (Join-Path $hostile 'content.zip') @($good, $wrong) $null
 Assert-ImportStops (Join-Path $hostile 'content.zip') 2 @('file.err.hash') 'one damaged conversation stops the good one too'
-$s1 = New-PackageBytes 'one' @('one', 'shared') ([ordered]@{ 'projects/one.jsonl' = $text; 'projects/shared.jsonl' = $utf8.GetBytes('a') }) $null
-$s2 = New-PackageBytes 'two' @('two', 'shared') ([ordered]@{ 'projects/two.jsonl' = $text; 'projects/shared.jsonl' = $utf8.GetBytes('b') }) $null
+$s1 = New-PackageBytes 'dddddddd-0000-4000-8000-0000000000a3' @('dddddddd-0000-4000-8000-0000000000a3', 'dddddddd-0000-4000-8000-0000000000a5') ([ordered]@{ 'projects/dddddddd-0000-4000-8000-0000000000a3.jsonl' = $text; 'projects/dddddddd-0000-4000-8000-0000000000a5.jsonl' = $utf8.GetBytes('a') }) $null
+$s2 = New-PackageBytes 'dddddddd-0000-4000-8000-0000000000a4' @('dddddddd-0000-4000-8000-0000000000a4', 'dddddddd-0000-4000-8000-0000000000a5') ([ordered]@{ 'projects/dddddddd-0000-4000-8000-0000000000a4.jsonl' = $text; 'projects/dddddddd-0000-4000-8000-0000000000a5.jsonl' = $utf8.GetBytes('b') }) $null
 New-Several (Join-Path $hostile 'shared.zip') @($s1, $s2) $null
 Assert-ImportStops (Join-Path $hostile 'shared.zip') 2 @('file.err.bad') 'two conversations that write the same file'
 
 # A zip bomb that lies about its size: 3 MB of zeros, the zip and the manifest say 1000 bytes.
 $zeros = New-Object byte[] 3000000
-$lie = New-PackageBytes 'lie' @('lie') ([ordered]@{ 'projects/lie.jsonl' = $zeros }) { param($f) $f.size = 1000 }
+$lie = New-PackageBytes 'dddddddd-0000-4000-8000-0000000000a6' @('dddddddd-0000-4000-8000-0000000000a6') ([ordered]@{ 'projects/dddddddd-0000-4000-8000-0000000000a6.jsonl' = $zeros }) { param($f) $f.size = 1000 }
 $patched = 0
 for ($i = 0; $i -lt $lie.Length - 46; $i++) {
   # The entry in the list of names (PK 1 2): the size when unpacked is at +24.
@@ -433,7 +433,7 @@ for ($i = 0; $i -lt $lie.Length - 46; $i++) {
 [System.IO.File]::WriteAllBytes((Join-Path $hostile 'lie.zip'), $lie)
 Check ($patched -eq 1) 'the test file lies about its size'
 Assert-ImportStops (Join-Path $hostile 'lie.zip') 1 @('file.err.hash', 'file.err.bad') 'a zip that unpacks to more than it says'
-$bomb = New-PackageBytes 'bomb' @('bomb') ([ordered]@{ 'projects/bomb.jsonl' = $zeros }) $null
+$bomb = New-PackageBytes 'dddddddd-0000-4000-8000-0000000000a7' @('dddddddd-0000-4000-8000-0000000000a7') ([ordered]@{ 'projects/dddddddd-0000-4000-8000-0000000000a7.jsonl' = $zeros }) $null
 [System.IO.File]::WriteAllBytes((Join-Path $hostile 'bomb.zip'), $bomb)
 $lim.ratioFrom = 1MB
 Assert-Refused (Join-Path $hostile 'bomb.zip') 'file.err.bad' 'a zip bomb (compression over the limit)'
