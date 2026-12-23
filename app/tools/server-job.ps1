@@ -196,15 +196,17 @@ function Invoke-RemoteImport([string]$mode) {
   if ($job['cloud'] -eq $true) { $flag += ' --no-env' }
   $script = @(
     ("cd '" + $rd + "' || exit 90"),
-    ("rm -f 'import-" + $mode + ".md'"),
-    ("python3 import-from-windows.py pkg --backup projects --report 'import-" + $mode + ".md'" + $flag + " < /dev/null > 'import-" + $mode + ".out' 2>&1"),
+    ("rm -f 'import-" + $mode + ".md' 'import-" + $mode + ".json'"),
+    # --summary: what did NOT arrive (conversations the server has with other content, .env files that
+    # are not placed), for the section "What was NOT transferred" of the page.
+    ("python3 import-from-windows.py pkg --backup projects --report 'import-" + $mode + ".md' --summary 'import-" + $mode + ".json'" + $flag + " < /dev/null > 'import-" + $mode + ".out' 2>&1"),
     'echo "exit=$?"'
   ) -join "`n"
   $r = Invoke-SynSsh ([string]$job['host']) $script
   Log $r.text
   $code = -1
   foreach ($l in $r.lines) { if ($l -match '^exit=(\d+)$') { $code = [int]$Matches[1] } }
-  foreach ($n in @(('import-' + $mode + '.md'), ('import-' + $mode + '.out'))) {
+  foreach ($n in @(('import-' + $mode + '.md'), ('import-' + $mode + '.out'), ('import-' + $mode + '.json'))) {
     $local = Join-Path $JobDir $n
     $c = Invoke-SynScp @(([string]$job['host'] + ':' + $rd + '/' + $n), $local)
     if ($c.code -ne 0) { Log ('fetch ' + $n + ' failed: ' + $c.text) }

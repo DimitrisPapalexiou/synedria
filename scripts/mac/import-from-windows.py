@@ -2002,6 +2002,7 @@ class Run(object):
         self.env = []
         self.desktop = []
         self.different = []
+        self.different_ids = []
         self.desk = None
         self.app_running = False
         self.notes = []
@@ -2187,6 +2188,9 @@ def do_conversations(run):
         project.lines.add(stats)
         if status == 'different':
             run.different.append(run.layout.join(run.layout.home_logical, '.claude', 'projects', hf.new_name, *rel))
+            if len(rel) == 1 and is_jsonl:
+                # a conversation that this computer has already, with other content: it is NOT updated
+                run.different_ids.append(rel[0][:-len('.jsonl')])
 
 
 def stays_inside(folder, base):
@@ -2623,6 +2627,9 @@ def build_parser():
     p.add_argument('--backup', choices=('all', 'projects', 'none'), default='all',
                    help='what to copy to <home>/synedria-backups before the first change (default: all of .claude)')
     p.add_argument('--report', metavar='FILE', help='also write the report to this file (Markdown)')
+    p.add_argument('--summary', metavar='FILE',
+                   help='also write a short summary for programs to this NEW file (JSON): the conversations that '
+                        'are already here with other content (left alone) and the .env files that are not placed')
     p.add_argument('--keep-temp', action='store_true', help='keep the temp folder of an extracted .7z')
     return p
 
@@ -2681,11 +2688,42 @@ def check_report_path(args):
     return report
 
 
+def check_summary_path(args):
+    """--summary names a NEW file in an existing folder, outside the package. Raises ArgsError."""
+    if not getattr(args, 'summary', None):
+        return None
+    path = os.path.abspath(args.summary)
+    if os.path.lexists(path):
+        raise ArgsError('--summary: the file exists already and is never written over: %s' % path)
+    if not os.path.isdir(os.path.dirname(path)):
+        raise ArgsError('--summary: the folder of the summary does not exist: %s' % os.path.dirname(path))
+    if os.path.isdir(args.package) and stays_inside(os.path.dirname(path), args.package):
+        raise ArgsError('--summary: the summary must not go into the package folder: %s' % path)
+    return path
+
+
+ENV_LOST = ('no project folder', 'other git origin', 'link')
+
+
+def build_summary(run):
+    """What did NOT arrive, for the Synedria app (no text of a conversation, nothing of a .env file)."""
+    selected = [p for p in run.plan.projects if p.selected]
+    env = []
+    if not run.args.no_env:
+        for p in selected:
+            for why in ENV_LOST:
+                if p.env[why]:
+                    env.append({'project': p.name, 'why': why, 'n': p.env[why], 'folder': p.target_logical})
+    return {'execute': bool(run.execute), 'differentConversations': list(run.different_ids),
+            'differentFiles': len(run.different), 'envNotPlaced': env}
+
+
 def run_import(run):
     args = run.args
     name_map = parse_name_map(args.map)
     only = [n for group in args.only for n in group]
     report_path = check_report_path(args)
+    summary_path = check_summary_path(args)
 
     pkg_dir = open_package(run)
     run.manifest = load_manifest(pkg_dir)
@@ -2724,6 +2762,9 @@ def run_import(run):
         # mode "x": a file that appeared since the check is never written over
         with open(report_path, 'x', encoding='utf-8', newline='\n') as f:
             f.write(report + '\n')
+    if summary_path:
+        with open(summary_path, 'x', encoding='utf-8', newline='\n') as f:
+            f.write(json.dumps(build_summary(run), indent=1, sort_keys=True) + '\n')
     return EXIT_OK
 
 

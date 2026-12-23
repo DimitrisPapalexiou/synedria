@@ -1098,6 +1098,41 @@ class Import(TempCase):
         self.assertIn('skipped (no project folder) 1', report_row(out, 'magazines')[8])
         self.assertIn('.env not placed', out)
 
+    def test_summary_names_what_did_not_arrive(self):
+        # --summary: the .env file of a project whose folder is missing here, and a conversation that is
+        # already here with other content (a second move). The Synedria app shows both, by name.
+        summary = os.path.join(self.base, 'summary-1.json')
+        code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--summary', summary)
+        self.assertEqual(code, 0, err)
+        d = json.loads(read(summary).decode('utf-8'))
+        self.assertFalse(d['execute'])
+        self.assertEqual(d['differentConversations'], [])
+        self.assertEqual(d['envNotPlaced'], [{'project': 'magazines', 'why': 'no project folder', 'n': 1,
+                                              'folder': self.hl + '/dev/pathfinders'}])
+        code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--execute')
+        self.assertEqual(code, 0, err)
+        # The conversation went on on the other computer: the copy here is not written over.
+        dest = os.path.join(self.conv_dir(self.home, 'rook'), SID1 + '.jsonl')
+        before = read(dest)
+        rel = 'projects/C---works-Rook/' + SID1 + '.jsonl'
+        data = read(self.pkg.path(rel)) + J(line_user(SID1)) + b'\n'
+        write(self.pkg.path(rel), data)
+        e = self.pkg.entry(rel)
+        e['bytes'], e['sha256'] = len(data), sha(data)
+        self.pkg.save()
+        summary2 = os.path.join(self.base, 'summary-2.json')
+        code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--execute', '--summary', summary2)
+        self.assertEqual(code, 0, err)
+        d = json.loads(read(summary2).decode('utf-8'))
+        self.assertTrue(d['execute'])
+        self.assertEqual(d['differentConversations'], [SID1])
+        self.assertEqual(read(dest), before)
+        # never written over, never the text of a .env file
+        code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--summary', summary2)
+        self.assertNotEqual(code, 0)
+        for secret in ENV_SECRETS:
+            self.assertNotIn(secret, read(summary).decode('utf-8') + read(summary2).decode('utf-8'))
+
     def test_no_env(self):
         code, out, err = run_cli(self.pkg.dir, '--home', self.home, '--execute', '--no-env')
         self.assertEqual(code, 0, err)

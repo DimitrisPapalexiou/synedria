@@ -575,7 +575,8 @@ def connect_failure(res, host):
 
 def parse_import_report(text):
     """The few facts of the report of import-from-windows.py that the final report repeats."""
-    d = {'totals': '', 'backup': '', 'backupNote': '', 'desktopBackup': '', 'desktop': [], 'unmapped': []}
+    d = {'totals': '', 'backup': '', 'backupNote': '', 'desktopBackup': '', 'desktop': [], 'unmapped': [],
+         'envNotPlaced': []}
     section = ''
     for line in text.splitlines():
         if line.startswith('## '):
@@ -592,6 +593,9 @@ def parse_import_report(text):
         m = re.search(r'Backup of the Desktop folder.*?`([^`]+)`', line)
         if m:
             d['desktopBackup'] = m.group(1)
+        # "- rook: 1 .env not placed, the folder `...` does not exist. ..." (not for "already there")
+        if re.match(r'^- .+: \d+ \.env not placed, ', line) and 'already there' not in line:
+            d['envNotPlaced'].append(line[2:])
         if section.startswith('Paths with no mapping') and line.startswith('- '):
             d['unmapped'].append(line[2:])
         if section.startswith('Claude Desktop records') and line.startswith('- ') and \
@@ -1275,9 +1279,34 @@ class Run(object):
 
     # -- the end --
 
+    def not_moved_lines(self, parsed, execute):
+        """The section "What was NOT transferred": every line is a fact with a number."""
+        L = []
+        nm = (self.manifest or {}).get('notMoved') or {}
+        m, k = int(nm.get('rootSessions') or 0), int(nm.get('otherSessions') or 0)
+        if m or k:
+            L.append('  - Conversations not transferred: %d (opened in the folder %s itself: %d; in other folders: %d). '
+                     'They belong to no project of that folder and stay on this Mac.' % (m + k, nm.get('root', ''), m, k))
+        for line in (parsed or {}).get('envNotPlaced', []):
+            L.append('  - ' + line)
+        stale = (self.verify or {}).get('notUpdated') or []
+        if execute and stale:
+            L.append('  - Not updated on the server (older copy there): %d conversations: %s' % (len(stale), ', '.join(stale)))
+        if self.push and self.push.get('blocked'):
+            L.append('  - Not pushed, a .env file is inside the commits: ' + ', '.join(self.push['blocked']))
+        if self.push and self.push.get('skipped'):
+            L.append('  - Not checked and not pushed (stash, no git, no branch, over 50 MB): ' + '; '.join(self.push['skipped']))
+        if not L:
+            return []
+        return ['What was NOT transferred:'] + L
+
     def finish_dry_run(self):
         say('')
         self.remove_remote_job()
+        left = self.not_moved_lines((self.dry_import or {}).get('parsed'), False)
+        if left:
+            say('\n'.join(left))
+            say('')
         say('This was a DRY RUN. Nothing was imported on the server.')
         say('The package on the server was %s.' % ('removed' if self.remote_removed else 'NOT removed'))
         cmd = [a for a in self.argv]
@@ -1375,6 +1404,7 @@ class Run(object):
             if self.push.get('skipped'):
                 L.append('Push: NOT checked and NOT pushed (stash, no git, no branch, over 50 MB): '
                          + '; '.join(self.push['skipped']))
+        L.extend(self.not_moved_lines(parsed, True))
         L.append('Package copies removed: this Mac: %s; server: %s'
                  % ('yes' if self.local_pkg_removed and self.local_files_removed is not False else 'NO',
                     'yes' if self.remote_removed else 'NO'))

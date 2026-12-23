@@ -625,6 +625,25 @@ class Execute(Base):
         dest = os.path.join(self.server.home, '.claude', 'projects', claude_code_folder(self.server.dev + '/rook'), sid + '.jsonl')
         self.assertEqual(len(read(dest).splitlines()), 2)
 
+    def test_what_was_not_transferred_is_named(self):
+        # A conversation opened in the source folder itself (not in a project), and a project whose folder is
+        # not on the server yet: its .env file cannot be placed. Both are named, before and after the move.
+        self.mac.hist('-Users-a-dev', '77777777-7777-4777-8777-777777777777', self.mac.A_ROOT, 'root')
+        shutil.rmtree(os.path.join(self.server.dev, 'rook'))
+        code, out, err = self.run_main('--only', 'rook')
+        self.assertEqual(code, 0, out + err)
+        dry = out[out.index('What was NOT transferred:'):]
+        self.assertIn('Conversations not transferred: 1 (opened in the folder %s itself: 1; in other folders: 0)'
+                      % self.mac.A_ROOT, dry)
+        self.assertIn('rook: 1 .env not placed, the folder', dry)
+        code, out, err = self.run_main('--execute', '--only', 'rook')
+        self.assertEqual(code, 0, out + err)
+        final = out[out.index('== Final report =='):]
+        self.assertIn('What was NOT transferred:', final)
+        self.assertIn('Conversations not transferred: 1', final)
+        self.assertIn('.env not placed, the folder', final)
+        self.assertFalse(os.path.exists(os.path.join(self.server.dev, 'rook', '.env')))
+
     def test_verify_problem_gives_exit_8_and_still_cleans(self):
         bad = os.path.join(self.base, 'bad-verify.py')
         write(bad, '#!/usr/bin/env python3\nimport json\nprint(json.dumps({"ok": False, "list": [{"id": "x", "found": False, "ok": False}]}))\n')

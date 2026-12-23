@@ -107,6 +107,7 @@ import unicodedata
 import uuid
 
 FORMAT_NAME = 'synedria-migration'
+ROOT_ITSELF = 'its working folder is the source root itself'
 FORMAT_VERSION = 1
 TOOL_NAME = 'export-for-windows.py'
 
@@ -1441,7 +1442,7 @@ class Run(object):
                     outside['bytes'] += nbytes
                     continue
                 if m.lower() == root_l.rstrip('/').lower():
-                    no_project.append((hname, len(transcripts), nbytes, 'its working folder is the source root itself'))
+                    no_project.append((hname, len(transcripts), nbytes, ROOT_ITSELF))
                     continue
                 for p in projects:
                     if under(m, p.path) and (owner is None or len(p.path) > len(owner.path)):
@@ -1455,7 +1456,7 @@ class Run(object):
                     projects.append(owner)
                 cwd = owner.path + m[len(owner.path):]
             elif is_root:
-                no_project.append((hname, len(transcripts), nbytes, 'its working folder is the source root itself'))
+                no_project.append((hname, len(transcripts), nbytes, ROOT_ITSELF))
                 continue
             else:
                 for p in projects:
@@ -1717,7 +1718,7 @@ class Run(object):
                  + str(outside['sessions']) + ' conversations).')
         if no_project:
             warn(str(len(no_project)) + ' history folders under the source root belong to no project and are not in '
-                 'this package.')
+                 'this package (' + str(sum(x[1] for x in no_project)) + ' conversations).')
         if not desk_roots:
             warn('No Claude Desktop data folder was found: the package holds no Desktop records.')
         if unmapped:
@@ -1853,6 +1854,15 @@ class Run(object):
             'files': m_files,
             'totals': tot,
             'warnings': [],
+            # Conversations that are NOT in this package: opened in the source root itself, or in folders
+            # outside it (or in no project folder). The Synedria app shows them as "not transferred".
+            'notMoved': {
+                'root': root_l,
+                'rootSessions': sum(x[1] for x in no_project if x[3] == ROOT_ITSELF),
+                'rootFolders': sum(1 for x in no_project if x[3] == ROOT_ITSELF),
+                'otherSessions': outside['sessions'] + sum(x[1] for x in no_project if x[3] != ROOT_ITSELF),
+                'otherFolders': outside['folders'] + sum(1 for x in no_project if x[3] != ROOT_ITSELF),
+            },
         }
         if self.execute:
             manifest['warnings'] = list(self.warnings)

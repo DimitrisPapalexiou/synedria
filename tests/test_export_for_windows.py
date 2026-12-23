@@ -406,7 +406,11 @@ class Manifest(TempCase):
     def test_keys_and_values(self):
         stage, m, _out, _err = self.staging_only('--map-file', SHARED['map'])
         self.assertEqual(list(m.keys()), ['format', 'version', 'createdAt', 'tool', 'source', 'target', 'projects',
-                                          'pathMap', 'files', 'totals', 'warnings'])
+                                          'pathMap', 'files', 'totals', 'warnings', 'notMoved'])
+        # One conversation opened in the source root itself, one in a folder outside it: counted as
+        # conversations (not as folders), so the app can say "not transferred: 2".
+        self.assertEqual(m['notMoved'], {'root': MAC_ROOT, 'rootSessions': 1, 'rootFolders': 1,
+                                         'otherSessions': 1, 'otherFolders': 1})
         self.assertEqual(m['format'], 'synedria-migration')
         self.assertIs(type(m['version']), int)
         self.assertEqual(m['version'], 1)

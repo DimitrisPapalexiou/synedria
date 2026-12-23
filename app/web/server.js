@@ -262,7 +262,7 @@ function srvRenderJob() {
   if (job.phase === 'scan' && job.state === 'done') { box.innerHTML = srvScanHtml(v); srvUpdatePickButton(); return; }
   if (job.phase === 'prepare' && job.state === 'ready') {
     var n = arr(v.sessions).length;
-    h = note('ok', th('server.ready.ok', { n: n, host: job.host })) + srvCleanupNote(job) +
+    h = note('ok', th('server.ready.ok', { n: n, host: job.host })) + srvCleanupNote(job) + srvNotMovedHtml(v, job, false) +
       '<p>' + th('server.ready.lead') + '</p>' + srvSessionsHtml(v.sessions, false) +
       srvPushHtml(v, job) + srvFilesHtml(v, job, false) +
       srvReport('server.report.dryRun', v.dryRunReport) + srvReport('server.report.export', v.exportReport) +
@@ -302,6 +302,39 @@ function srvSafeSessions(v, job) {
 // fact with a number; the section is not shown when there is nothing to say.
 function srvNotMovedHtml(v, job, done) {
   var items = [];
+  // E: conversations that are in no project of the source folder (opened in the folder itself, or outside it).
+  var nm = srvNotMovedLine(v.notMoved);
+  if (nm) items.push(nm);
+  // Before the transfer: conversations that the server has already with other content (the test import
+  // says so); they are not updated. After it, the check on the server names them (below).
+  var S0 = v.dryRunSummary;
+  if (!done && S0 && arr(S0.differentConversations).length) {
+    var ids = arr(S0.differentConversations), byId = {};
+    arr(v.sessions).forEach(function (s) { byId[s.id] = s; });
+    items.push(th('server.left.differentReady', { n: ids.length, host: job.host }) + '<ul class="steps">' + ids.map(function (id) {
+      var s = byId[id] || { id: id };
+      return '<li class="small-t">' + esc(s.title || t('sessions.noTitle')) + (s.project ? ' <span class="muted">(' + esc(s.project) + ')</span>' : '') + ' <span class="mono muted">' + esc(id) + '</span></li>';
+    }).join('') + '</ul>');
+  }
+  // New 2: .env files that are not placed (the project folder is missing on the server, ...).
+  var SE = done ? (v.importSummary || v.dryRunSummary) : v.dryRunSummary;
+  arr(SE && SE.envNotPlaced).forEach(function (e) {
+    var k = { 'no project folder': 'server.left.envNoFolder', 'other git origin': 'server.left.envOrigin', 'link': 'server.left.envLink' }[e.why];
+    if (k) items.push(th(k, { n: Number(e.n) || 0, project: e.project, folder: e.folder || '', host: job.host }));
+  });
+  // A and New 1: work that is only on this computer and did not go to GitHub.
+  if (job.files === true) {
+    var L = srvPushFor(job.push === true ? v.pushReport : v.pushPlan, arr(job.projects));
+    if (job.push !== true && (L.files.length || L.env.length)) {
+      items.push(th('server.left.notPushed', { n: L.files.length + L.more, b: L.branches }) + srvPushList(L, 'leftPushList'));
+    }
+    if (job.push === true && L.blocked) items.push(th('server.push.blocked', { n: L.blocked }));
+    if (L.skipped.length) {
+      items.push(th('server.left.skipped', { n: L.skipped.length }) + '<ul class="steps">' + L.skipped.map(function (k) {
+        return '<li class="small-t">' + esc(srvSkippedText(k)) + '</li>';
+      }).join('') + '</ul>');
+    }
+  }
   if (done) {
     var S = srvStaleIds(v, job);
     var stale = arr(v.sessions).filter(function (s) { return S[s.id]; });
@@ -316,6 +349,22 @@ function srvNotMovedHtml(v, job, done) {
   if (!items.length) return '';
   return '<div class="srv-left"><h4 class="srv-h4">' + esc(t('server.left.title')) + '</h4>' +
     items.map(function (x) { return note('amber', x); }).join('') + '</div>';
+}
+
+// "Not transferred: N conversations: M in the folder itself, K in other folders" ('' when there are none).
+function srvNotMovedLine(nm) {
+  if (!nm) return '';
+  var m = Number(nm.rootSessions) || 0, k = Number(nm.otherSessions) || 0;
+  if (!m && !k) return '';
+  return th('server.left.outside', { n: m + k, m: m, k: k, root: nm.root || '' });
+}
+
+// One line of the work that the upload script does not check or upload (RESULT skipped ...).
+function srvSkippedText(k) {
+  var w = String(k.what || ''), num = '';
+  var m = /^(.*) (\d+)$/.exec(w);
+  if (m && (k.why === 'stash' || k.why === 'detached')) { w = m[1]; num = m[2]; }
+  return t('server.left.sk.' + k.why, { what: w, n: Number(num) || 0, project: k.project });
 }
 
 // cleanupPeriodDays of the server below 365 (or not set): Claude Code there can delete the moved
@@ -368,7 +417,9 @@ function srvScanHtml(v) {
   var h = '<p>' + th('server.scan.choose') + '</p>';
   if (sc.source && sc.target) h += '<p class="muted small-t mt0">' + th('server.scan.from', { from: sc.source.root || '', to: sc.target.root || '' }) + '</p>';
   if (sc.cloud) h += note('', th(sc.rootDenied ? 'server.scan.cloudDenied' : 'server.scan.cloud'));
-  if (!P.length) h += emptyState('computers', t('ui.empty.title'), t('server.scan.none'));
+  var nmLine = srvNotMovedLine(v.notMoved);
+  if (nmLine) h += note('amber', nmLine);
+  if (!P.length) h += emptyState('computers', t('ui.empty.title'), t(nmLine ? 'server.scan.noneInProjects' : 'server.scan.none'));
   else {
     h += '<div class="tbl-wrap"><table class="tbl srv-tbl"><thead><tr><th></th><th>' + esc(t('server.col.project')) + '</th><th>' + esc(t('server.col.sessions')) + '</th><th>' +
       esc(t('server.col.git')) + '</th><th>' + esc(t('server.col.server')) + '</th></tr></thead><tbody>';
@@ -442,7 +493,7 @@ function srvPushHtml(v, job) {
   if (job.pushError) h += note('amber', th(job.pushError, { tag: job.pushTag || '' }));
   if (n) h += note('ok', th('server.push.ok', { n: n, tag: job.pushTag || '' }));
   else if (!job.pushError && !L.blocked) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
-  if (L.blocked) h += note('amber', th('server.push.blocked', { n: L.blocked }));
+  // Branches blocked by a .env file: named in "What was NOT transferred"; the list below shows the file.
   return h + srvPushList(L, 'pushList') + srvReport('server.report.push', v.pushReport);
 }
 

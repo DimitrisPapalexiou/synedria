@@ -105,6 +105,14 @@ const states = [
     verify: { ok: false, compared: true, notUpdated: ['2222'], list: [{ id: '1111', found: true, ok: true, lines: 9, bad: 0 }, { id: '2222', found: true, ok: true, lines: 2, bad: 0, notUpdated: true, missingMessages: 5, packageLines: 7 }] } }],
   ['verify done, not updated kept in the job', { ok: true, job: { id: 'i', phase: 'verify', state: 'done', step: 'verify', host: 'tango', remoteDir: '/r/i', notUpdated: ['1111'] }, sessions: sessions,
     verify: { ok: true, compared: false, list: [{ id: '1111', found: true, ok: true, lines: 2, bad: 0 }] } }],
+  ['prepare ready, things not transferred', { ok: true, job: { id: 'i', phase: 'prepare', state: 'ready', step: 'files', host: 'tango', files: true, push: false, projects: ['Bento', 'Rook'], remoteDir: '/r/i' },
+    sessions: sessions, pushPlan: PUSHPLAN, notMoved: { root: 'C:\\dev', rootSessions: 191, rootFolders: 1, otherSessions: 3, otherFolders: 2 },
+    dryRunSummary: { execute: false, differentConversations: ['1111'], envNotPlaced: [{ project: 'Rook', why: 'no project folder', n: 2, folder: '/Users/d/dev/rook' }, { project: EVIL, why: 'link', n: 1, folder: '/x' }] } }],
+  ['apply done, things not transferred', { ok: true, job: { id: 'i', phase: 'apply', state: 'done', step: 'cleanup', host: 'tango', files: true, push: true, projects: ['Rook'], remoteDir: '/r/i', pushTag: 'transfer/x', pushed: 1 },
+    sessions: sessions, pushReport: PUSHPLAN, notMoved: { root: 'C:\\dev', rootSessions: 0, rootFolders: 0, otherSessions: 1, otherFolders: 1 },
+    importSummary: { execute: true, differentConversations: [], envNotPlaced: [{ project: 'Rook', why: 'no project folder', n: 1, folder: '/Users/d/dev/rook' }] },
+    verify: { ok: true, compared: true, notUpdated: [], list: [{ id: '1111', found: true, ok: true, lines: 9, bad: 0 }] } }],
+  ['scan done, conversations only outside the projects', Object.assign({}, scanView, { scan: Object.assign({}, scanView.scan, { projects: [] }), notMoved: { root: 'C:\\dev', rootSessions: 191, rootFolders: 1, otherSessions: 0, otherFolders: 0 } })],
   ['files failed', { ok: true, job: { id: 'i', phase: 'files', state: 'failed', step: 'files', host: 'tango', files: true, error: 'server.err.localLeft', remoteDir: '/r/i' }, needsCleanup: true }]
 ];
 
@@ -176,6 +184,22 @@ for (const lang of ['en', 'el']) {
       check(ctx.srvSafeSessions(view, view.job).length === 1, lang + ' not updated: the archive count leaves it out');
     }
     if (name === 'verify done, not updated kept in the job') check(b.innerHTML.indexOf('srv-hero good') < 0 && b.innerHTML.indexOf(ctx.t('server.left.title')) > 0 && b.innerHTML.indexOf('data-cont="1111"') < 0, lang + ' a later check without the package keeps "not updated"');
+    if (name === 'prepare ready, things not transferred') {
+      const h = b.innerHTML, left = h.indexOf(ctx.t('server.left.title')), btn = h.indexOf('id="srvApply"');
+      check(left > 0 && left < btn, lang + ' ready: "What was NOT transferred" is shown before "Transfer now"');
+      const part = h.substring(left, btn);
+      check(part.indexOf('194') > 0 && part.indexOf('191') > 0 && part.indexOf('C:\\dev') > 0, lang + ' ready: conversations of the folder itself and outside, counted as conversations');
+      check(part.indexOf('/Users/d/dev/rook') > 0 && part.indexOf('.env') > 0, lang + ' ready: .env files that will not be placed, with the missing folder');
+      check(part.indexOf('1111') > 0, lang + ' ready: a conversation the server has already with other content');
+      check(part.indexOf('git stash') > 0 && part.indexOf(ctx.t('server.left.notPushed', { n: 3, b: 3 }).substring(3, 25)) > 0, lang + ' ready: box not checked, the work only here and the stash are named');
+    }
+    if (name === 'apply done, things not transferred') {
+      const h = b.innerHTML, left = h.indexOf(ctx.t('server.left.title')), arch = h.indexOf(ctx.t('server.done.archiveTitle'));
+      check(left > 0 && left < arch, lang + ' done: "What was NOT transferred" before "Safe to archive"');
+      check(h.substring(left, arch).indexOf('/Users/d/dev/rook') > 0, lang + ' done: the .env that did not arrive is named');
+      check(h.indexOf(ctx.t('server.push.blocked', { n: 1 }).substring(3, 20)) > left && h.indexOf(ctx.t('server.push.blocked', { n: 1 }).substring(3, 20)) < arch, lang + ' done: the branch blocked by a .env file is in the section');
+    }
+    if (name === 'scan done, conversations only outside the projects') check(b.innerHTML.indexOf(ctx.t('server.scan.noneInProjects')) > 0 && b.innerHTML.indexOf('191') > 0, lang + ' scan: not the bare "no conversations": the 191 outside the projects are named');
     if (name === 'files failed') check(b.innerHTML.indexOf('srvCancel') > 0, lang + ' files failed with a copy left: the page offers the cleanup');
   }
   // The connection card, with and without a good test.

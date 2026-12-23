@@ -1173,7 +1173,9 @@ try {
     if ($wt -gt 0) { Add-MigWarning ('Project ' + $p.name + ': ' + $wt + ' conversations were made in worktree folders that will not exist on the target.') }
   }
   if ($outside.folders -gt 0) { Add-MigWarning ([string]$outside.folders + ' history folders are outside the source root and are not in this package (' + $outside.sessions + ' conversations).') }
-  if ($noProject.Count -gt 0) { Add-MigWarning ([string]$noProject.Count + ' history folders under the source root belong to no project and are not in this package.') }
+  $npSessions = 0
+  foreach ($n in $noProject) { $npSessions += [int]$n.sessions }
+  if ($noProject.Count -gt 0) { Add-MigWarning ([string]$noProject.Count + ' history folders under the source root belong to no project and are not in this package (' + $npSessions + ' conversations).') }
   if ($deskRoots.Count -eq 0) { Add-MigWarning 'No Claude Desktop data folder was found: the package holds no Desktop records.' }
   if ($unmapped.Count -gt 0) { Add-MigWarning ([string]$unmapped.Count + ' cwd values in the transcripts have no row in the path map; they stay as they are on the target.') }
 
@@ -1279,6 +1281,14 @@ try {
   $mFiles = New-Object System.Collections.Generic.List[object]
   foreach ($f in $planArr) { $mFiles.Add([ordered]@{ path = $f.path; bytes = [int64]$f.bytes; sha256 = $f.sha256; kind = $f.kind; project = $f.project }) }
   $mWarnings = New-Object System.Collections.Generic.List[object]
+  # Conversations that are NOT in this package: opened in the source root itself, or in folders outside
+  # it (or in no project folder). The Synedria app shows them as "not transferred".
+  $rootS = 0; $rootF = 0; $otherS = [int]$outside.sessions; $otherF = [int]$outside.folders
+  foreach ($n in $noProject) {
+    if ([string]$n.why -eq 'its working folder is the source root itself') { $rootS += [int]$n.sessions; $rootF++ }
+    else { $otherS += [int]$n.sessions; $otherF++ }
+  }
+  $notMoved = [ordered]@{ root = $SourceRoot; rootSessions = $rootS; rootFolders = $rootF; otherSessions = $otherS; otherFolders = $otherF }
 
   $manifest = [ordered]@{
     format = 'synedria-migration'; version = 1
@@ -1290,6 +1300,7 @@ try {
     files = $mFiles
     totals = $tot
     warnings = $mWarnings
+    notMoved = $notMoved
   }
 
   if ($Execute) {

@@ -412,6 +412,23 @@ function Get-SynServerJobView([string]$id) {
   if ($pt) { $view.pushPlan = ((@($pt -split "`n") | Where-Object { $_ -match '^(LIST|ENV)\t|^RESULT |^=== ' }) -join "`n") }
   $view.importReport = Read-SynJobText $jid 'import-execute.md'
   $view.log = Read-SynJobText $jid 'job.log'
+  # What was NOT transferred: the counts of the exporter (conversations outside the projects) and the
+  # summaries of the importer (conversations the server has with other content, .env files not placed).
+  # The manifest can be large: only its small "notMoved" object is read (no nested object inside it).
+  $view.notMoved = $null
+  if ([string]$s.state -ne 'running') {
+    foreach ($mn in @('manifest.json', 'plan.json')) {
+      $mt = Read-SynJobText $jid $mn
+      $mm = [regex]::Match([string]$mt, '"notMoved"\s*:\s*(\{[^{}]*\})')
+      if ($mm.Success) { try { $view.notMoved = ConvertFrom-Json -InputObject $mm.Groups[1].Value; break } catch { } }
+    }
+  }
+  $view.dryRunSummary = $null
+  $view.importSummary = $null
+  foreach ($pair in @(@('dryRunSummary', 'import-dryrun.json'), @('importSummary', 'import-execute.json'))) {
+    $st = Read-SynJobText $jid $pair[1]
+    if ($st) { try { $view[$pair[0]] = ConvertFrom-Json -InputObject $st } catch { $view[$pair[0]] = $null } }
+  }
   $view.verify = $null
   $vt = Read-SynJobText $jid 'verify.json'
   if ($vt) { try { $view.verify = ConvertFrom-Json -InputObject $vt } catch { $view.verify = $null } }
