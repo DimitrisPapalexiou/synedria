@@ -135,6 +135,12 @@ function Test-RequestAllowed($ctx) {
     $okOrigins = @("http://localhost:$Port", "http://127.0.0.1:$Port", "http://[::1]:$Port")
     if ($okOrigins -notcontains $origin.ToLower()) { return 'bad origin' }
   }
+  # Files with whole conversations: stricter. A browser always sends Origin with a POST of our page.
+  if ($req.Url.AbsolutePath.StartsWith('/api/file/', [System.StringComparison]::OrdinalIgnoreCase)) {
+    if (-not $origin) { return 'missing origin' }
+    $site = [string]$req.Headers['Sec-Fetch-Site']
+    if ($site -and $site -ne 'same-origin') { return 'other site' }
+  }
   if ($req.HttpMethod -ne 'GET' -and $req.HttpMethod -ne 'HEAD') {
     # A custom header cannot be sent cross-site without a CORS preflight, which we never accept.
     if ([string]$req.Headers['X-Synedria'] -ne '1') { return 'missing header' }
@@ -223,6 +229,24 @@ $Routes['POST /api/transfer/import'] = {
 
 $Routes['POST /api/transfer/undo'] = { param($ctx, $body, $q) Undo-SynTransferImport ([string](Get-SynProp $body 'manifest' '')) }
 
+# Save conversations to one file, open such a file (app\lib\sessionfile.ps1). No shared folder.
+$Routes['POST /api/file/save'] = { param($ctx, $body, $q) Save-SynSessionsFile (Get-SynProp $body 'sessions' @()) }
+$Routes['POST /api/file/plan'] = { param($ctx, $body, $q) Get-SynFilePlan ([string](Get-SynProp $body 'id' '')) (Get-SynProp $body 'items' @()) }
+$Routes['POST /api/file/import'] = { param($ctx, $body, $q) Invoke-SynFileImport ([string](Get-SynProp $body 'id' '')) (Get-SynProp $body 'items' @()) }
+$Routes['POST /api/file/close'] = {
+  param($ctx, $body, $q)
+  if (Test-SynFileOpen ([string](Get-SynProp $body 'id' ''))) { Close-SynFile }
+  @{ ok = $true }
+}
+# The body of this one is the file itself. It is read as a stream (see $StreamRoutes).
+$Routes['POST /api/file/open'] = {
+  param($ctx, $body, $q)
+  $req = $ctx.Request
+  if ([string]$req.ContentType -notmatch '^application/octet-stream') { return @{ ok = $false; error = 'wrong content type' } }
+  Receive-SynFile $req.InputStream $req.ContentLength64
+}
+$StreamRoutes = @('POST /api/file/open')
+
 # Move to the server (app\lib\servermove.ps1). Long steps run in app\tools\server-job.ps1.
 $Routes['GET /api/server'] = {
   param($ctx, $body, $q)
@@ -257,13 +281,8 @@ $Routes['POST /api/open-folder'] = { param($ctx, $body, $q) Open-SynFolder ([str
 # Folders directly under the code folder (Move tab: choose the new path). Read only.
 $Routes['GET /api/folders'] = {
   param($ctx, $body, $q)
-  $root = [string](Get-SynConfig).codeRoot
-  $list = @()
-  if ($root -and (Test-Path -LiteralPath $root)) {
-    $list = @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue |
-        Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name | ForEach-Object { $_.FullName })
-  }
-  @{ ok = $true; root = $root; folders = $list }
+  $code = Get-SynCodeFolders
+  @{ ok = $true; root = $code.root; folders = @($code.folders) }
 }
 
 # First-run setup wizard: detected folders, suggested name, current state (read only).
@@ -276,6 +295,13 @@ $Routes['POST /api/wizard/folder'] = {
 }
 
 function Open-SynFolder([string]$which) {
+  if ($which -eq 'saved') {
+    # The file that "Save to a file" made last, selected in its folder.
+    $f = $script:SynSavedFile
+    if (-not $f -or -not (Test-Path -LiteralPath $f -PathType Leaf)) { return @{ ok = $false; error = 'file not found'; path = $f } }
+    Start-Process explorer.exe -ArgumentList ('/select,"' + $f + '"')
+    return @{ ok = $true; path = $f }
+  }
   $map = @{
     home     = (Get-SynHome)
     backups  = (Get-SynSubDir 'backups')
@@ -309,7 +335,7 @@ function Invoke-SynRequest($ctx) {
     $handler = $Routes[$key]
     if (-not $handler) { Send-Json $ctx 404 @{ ok = $false; error = 'no such endpoint' }; return 404 }
     $body = [pscustomobject]@{}
-    if ($req.HttpMethod -eq 'POST') { $body = Read-Body $ctx }
+    if ($req.HttpMethod -eq 'POST' -and $StreamRoutes -notcontains $key) { $body = Read-Body $ctx }
     $result = & $handler $ctx $body (Get-QueryMap $req)
     Send-Json $ctx 200 $result
     return 200
@@ -327,6 +353,9 @@ function Invoke-SynRequest($ctx) {
 }
 
 # ---------- main loop ----------
+
+# Files of a save or an open file that a stopped Synedria left behind.
+Clear-SynTempFiles
 
 Write-Host ''
 Write-Host "  Synedria $script:SynVersion $script:SynCommit" -ForegroundColor Cyan
@@ -361,5 +390,6 @@ try {
 } finally {
   $listener.Stop()
   $listener.Close()
+  Clear-SynTempFiles
   Write-Host 'Synedria stopped.'
 }

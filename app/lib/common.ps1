@@ -407,6 +407,17 @@ function Invoke-SynExe([string]$exe, [string[]]$argList) {
 
 # ---------- misc ----------
 
+# Folders directly under the code folder (Move tab, and "Open a file": choose where a project is). Read only.
+function Get-SynCodeFolders {
+  $root = [string](Get-SynConfig).codeRoot
+  $list = @()
+  if ($root -and (Test-Path -LiteralPath $root)) {
+    $list = @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name | ForEach-Object { $_.FullName })
+  }
+  return @{ root = $root; folders = $list }
+}
+
 function Get-SynNowIso { return (Get-Date).ToUniversalTime().ToString('o') }
 
 function Test-SynClaudeRunning {
