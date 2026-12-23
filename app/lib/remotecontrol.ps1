@@ -30,7 +30,7 @@ function Get-SynRemoteControlState {
     }
   } catch {
     $r.valid = $false
-    $r.error = $_.Exception.Message
+    $r.error = Get-SynErrorName $_   # never the text of the error (see presence.ps1)
   }
   return $r
 }

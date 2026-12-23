@@ -116,6 +116,27 @@ Check ((-not $r.ok) -and $r.message.key -eq 'presence.err.invalidSettings') 'inv
 Check ((Get-FileHash -LiteralPath $settings).Hash -eq $h1) 'invalid settings.json: file unchanged'
 $r = Set-SynRemoteControl $true
 Check ((-not $r.ok) -and (Get-FileHash -LiteralPath $settings).Hash -eq $h1) 'invalid settings.json: remote control refuses, file unchanged'
+# The JSON reader of PowerShell 5.1 puts the whole file in its error text: nothing of the file may reach the page or a log.
+$token = 'sk-ant-FAKE-TOKEN-0123456789'
+$good = [System.IO.File]::ReadAllText($settings)
+foreach ($bad in ('{"env":{"ANTHROPIC_API_KEY":"' + $token + '"},'), ('{"env":{"ANTHROPIC_API_KEY" "' + $token + '"}}'), ('"' + $token + '"'), ($token + ' {}')) {
+  [System.IO.File]::WriteAllText($settings, $bad)
+  $rc = Get-SynRemoteControlState
+  $all = @((Install-SynPresenceHooks -RepoDir $repo), (Uninstall-SynPresenceHooks), (Set-SynRemoteControl $true), $rc, (Get-SynPresenceHookState), (Read-SynClaudeSettings))
+  Check (-not (ConvertTo-SynJson $all).Contains('FAKE') -and $all[0].message.vars.error -cmatch '^[A-Za-z]+\z' -and $all[2].message.vars.error -cmatch '^[A-Za-z]+\z') 'broken settings.json with a token: no answer has a part of the file'
+  Check ($rc.valid -or $rc.error -cmatch '^[A-Za-z]+\z') 'broken settings.json with a token: the Status page gets only the kind of the error'
+}
+# The same when the file does not read back after writing. The server writes the text of this error in server.log.
+[System.IO.File]::WriteAllText($settings, '{}')
+$writer = ${function:ConvertTo-SynJson}
+$said = ''
+function ConvertTo-SynJson { return ('{"k":"' + $token) }
+try { Write-SynClaudeSettings $settings ([pscustomobject]@{}) '' } catch { $said = $_.Exception.Message } finally { ${function:ConvertTo-SynJson} = $writer }
+Check ($said -match 'did not validate' -and -not $said.Contains('FAKE')) 'settings.json that does not read back: the error has no part of the file'
+$logged = ''
+foreach ($f in @(Get-ChildItem -LiteralPath (Get-SynSubDir 'logs') -File)) { $logged += [System.IO.File]::ReadAllText($f.FullName) }
+Check (-not $logged.Contains('FAKE')) 'no log has a part of settings.json'
+[System.IO.File]::WriteAllText($settings, $good)
 
 # ---------- no settings.json: create, then uninstall leaves {} ----------
 Remove-Item -LiteralPath $settings
