@@ -13,6 +13,7 @@ import importlib.util
 import json
 import os
 import shutil
+import stat
 import sys
 import tempfile
 import unittest
@@ -119,6 +120,9 @@ class ReceiveFiles(unittest.TestCase):
         with open(newp, 'rb') as f:
             self.assertEqual(f.read(), b'new video bytes')
         self.assertEqual(int(os.path.getmtime(newp)), 1700000000, 'the time of the PC is kept')
+        if os.name == 'posix':
+            self.assertEqual(stat.S_IMODE(os.stat(newp).st_mode), 0o600, 'only the owner can read a placed file')
+            self.assertEqual(stat.S_IMODE(os.stat(os.path.join(self.side, 'Rook', 'old', 'changed.txt')).st_mode), 0o600)
         with open(os.path.join(self.proj, 'old', 'changed.txt'), 'rb') as f:
             self.assertEqual(f.read(), b'server version', 'a file of the server is never written over')
         with open(os.path.join(self.side, 'Rook', 'old', 'changed.txt'), 'rb') as f:

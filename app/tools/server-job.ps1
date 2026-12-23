@@ -195,6 +195,7 @@ function Invoke-RemoteImport([string]$mode) {
   if ($mode -eq 'execute') { $flag = ' --execute' }
   if ($job['cloud'] -eq $true) { $flag += ' --no-env' }
   $script = @(
+    'umask 077',
     ("cd '" + $rd + "' || exit 90"),
     ("rm -f 'import-" + $mode + ".md' 'import-" + $mode + ".json'"),
     # --summary: what did NOT arrive (conversations the server has with other content, .env files that
@@ -236,7 +237,7 @@ function Invoke-RemoteVerify([bool]$withPackage) {
   $root = ''
   if ($info) { $root = [string]$info.root }
   if (-not $ids.Count -or -not $root.StartsWith('/') -or -not (Test-SynRemoteRoot $root) -or -not (Test-SynRemotePath $rd)) { Log 'verify: nothing to check'; return $false }
-  $r = Invoke-SynSsh ([string]$job['host']) ("mkdir -p '" + $rd + "' && echo made")
+  $r = Invoke-SynSsh ([string]$job['host']) ("umask 077 && mkdir -p -m 700 '" + $rd + "' && echo made")
   if ($r.code -ne 0) { Log $r.text; return $false }
   $c = Invoke-SynScp @($Verifier, ([string]$job['host'] + ':' + $rd + '/verify-transfer.py'))
   if ($c.code -ne 0) { Log ('verify: copy failed ' + $c.text); return $false }
@@ -246,6 +247,7 @@ function Invoke-RemoteVerify([bool]$withPackage) {
   $pkgArg = ''
   if ($withPackage) { $pkgArg = ' --package pkg' }
   $script = @(
+    'umask 077',
     ("cd '" + $rd + "' || exit 90"),
     ("python3 verify-transfer.py --root '" + $root + "' --ids '" + ($ids -join ',') + "'" + $pkgArg + " < /dev/null > verify.json 2> verify.err"),
     'echo "exit=$?"',
@@ -332,13 +334,14 @@ function Invoke-FilesStep([bool]$place) {
   $job['filesListed'] = $flist.files
   $job['filesSide'] = $side
 
-  $r = Invoke-SynSsh ([string]$job['host']) ("mkdir -p '" + $rd + "' && rm -rf '" + $rd + "/files' && echo made")
+  $r = Invoke-SynSsh ([string]$job['host']) ("umask 077 && mkdir -p -m 700 '" + $rd + "' && rm -rf '" + $rd + "/files' && echo made")
   if ($r.code -ne 0) { Log $r.text; $job['filesError'] = 'server.err.filesCopy'; return }
   foreach ($pair in @(@((Join-Path $JobDir 'files-local.json'), 'files-local.json'), @($Receiver, 'receive-files.py'))) {
     $c = Invoke-SynScp @($pair[0], ([string]$job['host'] + ':' + $rd + '/' + $pair[1]))
     if ($c.code -ne 0) { Log ('files: copy failed ' + $c.text); $job['filesError'] = 'server.err.filesCopy'; return }
   }
   $script = @(
+    'umask 077',
     ("cd '" + $rd + "' || exit 90"),
     'rm -f files-plan.json files-need.txt',
     ("python3 receive-files.py plan --list files-local.json --side '" + $sideBase + "' --out files-plan.json --need files-need.txt < /dev/null > files-plan.out 2>&1"),
@@ -404,10 +407,11 @@ function Invoke-FilesStep([bool]$place) {
     }
   } else {
     $job['localLeft'] = $false
-    $r = Invoke-SynSsh ([string]$job['host']) ("mkdir -p '" + $rd + "/files' && echo made")
+    $r = Invoke-SynSsh ([string]$job['host']) ("umask 077 && mkdir -p -m 700 '" + $rd + "/files' && echo made")
     if ($r.code -ne 0) { Log $r.text }
   }
   $script = @(
+    'umask 077',
     ("cd '" + $rd + "' || exit 90"),
     'rm -f files-result.json',
     ("python3 receive-files.py place --list files-local.json --side '" + $side + "' --staging files --out files-result.json < /dev/null > files-place.out 2>&1"),
@@ -478,7 +482,7 @@ try {
     Copy-Item -LiteralPath $man -Destination (Join-Path $JobDir 'manifest.json') -Force
 
     Step 'copy'
-    $r = Invoke-SynSsh ([string]$job['host']) ("mkdir -p '" + $rd + "' && echo made")
+    $r = Invoke-SynSsh ([string]$job['host']) ("umask 077 && mkdir -p -m 700 '" + $rd + "' && echo made")
     if ($r.code -ne 0) { Remove-LocalPackage | Out-Null; Finish 'failed' 'server.err.copy' $r.text }
     $c = Invoke-SynScp @('-r', (Join-Path $JobDir 'pkg'), ([string]$job['host'] + ':' + $rd + '/pkg'))
     if ($c.code -eq 0) { $c = Invoke-SynScp @($Importer, ([string]$job['host'] + ':' + $rd + '/import-from-windows.py')) }

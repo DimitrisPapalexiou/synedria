@@ -201,7 +201,9 @@ def count_of(p, key):
 def copy_new(src, dest, sha, mtime):
     """Creates dest (never over a file) from src, checks its SHA-256. True when the copy is good."""
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    # 600: only the owner reads it (a file outside git can hold a password); a Mac puts every local
+    # account in the group "staff". The executable bit is not kept yet.
+    fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     ok = False
     try:
         with os.fdopen(fd, 'wb') as out, open(src, 'rb') as inp:
