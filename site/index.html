@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://synedria.dev/og/en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Synedria: Are your conversations stuck on one PC?">
+<meta property="og:image:alt" content="Synedria: Continue your Claude Code conversation on another computer.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="en" href="https://synedria.dev/">
 <link rel="alternate" hreflang="el" href="https://synedria.dev/el/">
@@ -139,6 +139,25 @@ h1 { font-size: clamp(1.95rem, 5.4vw, 3rem); line-height: 1.15; letter-spacing: 
 .ghost { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); text-decoration: none; border: 1px solid #2b3a5a; border-radius: 10px; padding: .75rem 1.1rem; font-size: .95rem; }
 .ghost { transition: background-color .15s, border-color .15s, color .15s; }
 .ghost:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); color: #fff; }
+.hero .need { margin-bottom: 1.3rem; }
+.lead b { display: block; color: var(--text); font-weight: 600; }
+.hero .cta { align-items: flex-start; }
+.hero .cta > .ghost { margin-top: .5rem; }
+.dlw { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; }
+.only { margin: 0; font-size: .85rem; line-height: 1.4; color: var(--mute); }
+@media (max-width: 760px) { .hero .cta > .ghost { margin-top: 0; } }
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-top: 2.2rem; }
+.ba > div { padding: 1.25rem 1.4rem 1.3rem; background: rgba(7, 10, 14, .82); border: 1px solid var(--line); border-top: 3px solid #fbbf24; border-radius: 12px; }
+.ba > .now { border-top-color: var(--green); }
+.ba h2 { margin: 0 0 .9rem; font-size: 1.15rem; font-weight: 600; color: #fbbf24; }
+.ba .now h2 { color: var(--green-t); }
+.ba ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.ba li { display: flex; gap: .7rem; align-items: flex-start; line-height: 1.45; }
+.ba li svg { flex: none; width: 1.2rem; height: 1.2rem; margin-top: .14rem; fill: none; stroke: #fbbf24; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ba .now li svg { stroke: var(--green-t); }
+.ba-who { font: .82rem/1.5 var(--mono); color: var(--mute); margin: .9rem 0 0; }
+@media (max-width: 760px) { .ba { grid-template-columns: minmax(0, 1fr); } }
+.blk.alt .split > .term { grid-column: 1 / -1; }
 .term { margin-top: 2.2rem; background: #070a0e; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); font-family: var(--mono); }
 .term-bar { display: flex; align-items: center; gap: .45rem; padding: .65rem .9rem; border-bottom: 1px solid var(--line); font-size: .75rem; color: var(--mute); }
 .term-bar i { position: relative; width: .75rem; height: .75rem; border-radius: 50%; background: #2a3541; display: inline-block; transition: background-color .15s; }
@@ -731,29 +750,26 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 <section class="hero" aria-labelledby="h-hero">
   <canvas id="rain" aria-hidden="true"></canvas>
   <div class="wrap">
-    <h1 id="h-hero">Are your conversations stuck on one PC?</h1>
-    <p class="lead strong">Claude Code in Claude Desktop keeps each conversation on the computer where it started. From another computer, tablet or phone you see it through Remote Control, only while that PC stays on and awake. That PC can shut down or freeze, and while conversations run on it, your other work slows down.</p>
-    <p class="lead">Synedria moves the conversations, with their whole history, to a computer that acts as the server and stays on around the clock: another PC or a Mac mini. Then you continue from any computer or from your phone, through Claude&#x27;s Remote Control.</p>
+    <h1 id="h-hero">Continue your Claude Code conversation on another computer.</h1>
+    <p class="lead strong">Synedria takes the conversation from one PC and puts it on the other, with its whole history. You continue where you stopped.</p>
+    <p class="lead need">What you need: Synedria on both PCs, a shared folder (for example, on a cloud drive) and the project on both PCs.</p>
+    <p class="lead"><b>For advanced users</b><span>If you want, you put all your conversations on one computer that always stays on. Then you work from anywhere, and from your phone, with the Remote Control of Claude.</span></p>
     <div class="cta">
-      <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
-        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
-        <span><span>Download for Windows</span><small>Free · MIT · version 0.9.1 preview</small></span>
-      </a>
+      <div class="dlw">
+        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+          <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+          <span><span>Download for Windows</span><small>Free · MIT · version 0.9.1 preview</small></span>
+        </a>
+        <p class="only">The app runs only on Windows.</p>
+      </div>
       <a class="ghost" href="https://github.com/DimitrisPapalexiou/synedria"><svg class="ic ic-fill" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-gh"/></svg><span>View on GitHub</span></a>
       <a class="ghost" href="presentation/"><svg class="ic" aria-hidden="true"><use href="#i-slides"/></svg><span>App presentation</span></a>
     </div>
-    <div class="term" role="img" aria-label="Example output of a transfer to a server (program output, in English)" translate="no">
-      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em style="font-style:normal">example</em></span></div>
-      <div class="term-body" id="term" aria-hidden="true" lang="en">
-        <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
-        <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
-        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
-        <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
-        <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
-        <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
-        <div class="tl done"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
-      </div>
+    <div class="ba">
+      <div><h2>How I worked before</h2><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>The conversation I wanted was always on another PC.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>I moved it with a prompt, and Claude did not know what we had said.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>If that PC froze, everything stopped.</span></li></ul></div>
+      <div class="now"><h2>How I work now</h2><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>All my conversations are on one machine.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>They were moved with their whole history.</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>The machine does only this job, since 29 November 2026.</span></li></ul></div>
     </div>
+    <p class="ba-who">Dimitris Papalexiou, civil engineer. I built it for myself.</p>
     <p class="hook"><a href="#proof"><span>Did it work on a real office PC?</span></a></p>
   </div>
   <button type="button" class="bgbtn" id="bg-btn" aria-pressed="true" aria-label="Turn the background animation on or off" data-tip="Turn the background animation on or off"><svg class="ic i-on" aria-hidden="true"><use href="#i-rain"/></svg><svg class="ic i-off" aria-hidden="true"><use href="#i-rain-off"/></svg></button>
@@ -923,6 +939,18 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <!-- safe-fig:end -->
     <div class="branch" tabindex="0"><span>work only on the PC</span> &rarr; <span class="y">transfer/…</span><br><span class="no">main</span> <span>not touched</span></div>
   </div>
+    <div class="term" role="img" aria-label="Example output of a transfer to a server (program output, in English)" translate="no">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span><span lang="en">synedria · Server ·</span> <em style="font-style:normal">example</em></span></div>
+      <div class="term-body" id="term" aria-hidden="true" lang="en">
+        <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
+        <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
+        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
+        <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
+        <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
+        <div class="tl done"><span class="p">&gt;</span> done. Your conversations are on the server.</div>
+      </div>
+    </div>
   <p class="hook"><a href="#pres"><span>Safe for one move. What about two machines?</span></a></p>
 </div></section>
 
