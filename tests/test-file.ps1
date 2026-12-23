@@ -153,6 +153,9 @@ Check ($again.file -eq "Synedria - eClipse $greek 1 2 - $day (2).zip" -and @(Tre
 $many = Save-SynSessionsFile @((Pick $folder1 $id1), (Pick $folder1 $idPrior), (Pick $folder1 $id2), (Pick $folderGone $idGone), (Pick $folder1 'aaaaaaaa-0000-4000-8000-00000000ffff'))
 Check ([bool]$many.ok -and $many.conversations -eq 3 -and $many.merged -eq 1 -and @($many.failed).Count -eq 1) "save several: 3 conversations, one row was part of another, one not found ($($many.conversations) $($many.merged) $(@($many.failed).Count))"
 Check ($many.file -eq "Synedria - eclipse, proj2 (3) - $day.zip") "save several: named after the projects ($($many.file))"
+$part = Save-SynSessionsFile @(Pick $folder1 $idPrior)
+$manP = ConvertFrom-Json ($utf8.GetString([byte[]](Read-Zip $part.path)['manifest.json']))
+Check ($part.ok -and $manP.session.mainCliSessionId -eq $id1 -and $manP.session.lastActivityAt -eq '2026-12-01T10:05:00.000Z') 'save an older part alone: the file holds the whole conversation, with its last date'
 $zipM = Read-Zip $many.path
 $manM = ConvertFrom-Json ($utf8.GetString([byte[]]$zipM['manifest.json']))
 Check ($manM.format -eq 'synedria-transfer' -and $manM.formatVersion -eq 2 -and @($manM.packages).Count -eq 3 -and $zipM.Contains('packages/0003.zip')) 'save several: version 2, three packages inside'

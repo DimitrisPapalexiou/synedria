@@ -81,6 +81,11 @@ function Save-SynSessionsFile($Sessions) {
       try {
         $source = Get-SynSessionSource $s.project $s.id $index
         if (-not $source) { throw 'the conversation was not found' }
+        if ($source.mainId -ne $s.id) {
+          # An older part was chosen: the dates and the title come from the newest transcript.
+          $main = Get-SynSessionSource $s.project $source.mainId $index
+          if ($main) { $source = $main }
+        }
         if ($source.title) { $title = $source.title }
         # Two rows of the list can be the same conversation: an older transcript of the same Desktop record.
         $key = $source.project + '|' + $source.mainId

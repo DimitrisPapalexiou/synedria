@@ -83,7 +83,7 @@ Not covered: the content of a conversation itself. It is text that Claude reads 
 
 ## Temporary files
 
-They are in `%LOCALAPPDATA%\Synedria\tmp`, in `upload-<id>`, `save-<id>` and `import-<time>`. Synedria removes them after the import, after "Close the file", after a failure, when it stops and when it starts.
+They are in `%LOCALAPPDATA%\Synedria\tmp`, in `upload-<id>`, `save-<id>` and `import-<time>`. Synedria removes them after the import, after "Close the file", when the page is loaded again, after a failure, when it stops and when it starts.
 
 ## Decisions
 
