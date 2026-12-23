@@ -10,10 +10,27 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $script:SynTransferFormat = 'synedria-transfer'
 $script:SynTransferVersion = 1
+# A file with several conversations (app\lib\sessionfile.ps1): version 2 of the same format. Each
+# conversation inside it is a complete version 1 package. A Synedria before 0.9.3 says "newer version".
+$script:SynSeveralVersion = 2
+# Limits for a package. It comes from outside: from a shared folder or from a file that somebody gave.
+$script:SynLimits = @{
+  fileBytes      = 4GB     # the file itself
+  conversations  = 200     # in one file
+  entries        = 20000   # files in one package
+  directoryBytes = 64MB    # the list of names at the end of the zip
+  manifestBytes  = 16MB
+  recordBytes    = 100MB   # one Claude Desktop record
+  unpackedBytes  = 8GB     # everything in one file, unpacked
+  ratio          = 200     # unpacked : packed, checked only above ratioFrom
+  ratioFrom      = 1GB
+  spareBytes     = 200MB   # stays free on the disk
+}
 $script:RxSynId = '^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$'
 $script:RxSynDesktopId = '^local_[A-Za-z0-9-]{1,80}$'
 $script:RxSynFolderId = '^[A-Za-z0-9_-]{1,80}$'
 $script:RxSynPackage = '^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.zip$'
+$script:RxSynTempDir = '^((upload|save)-[0-9a-f]{32}|import-\d{8}-\d{6}-\d{3})$'
 $script:RxSynImportManifest = '^\d{8}-\d{6}-\d{3}-transfer-import\.json$'
 $script:RxSynLastTs = New-Object System.Text.RegularExpressions.Regex('"timestamp":"([^"]+)"', [System.Text.RegularExpressions.RegexOptions]::RightToLeft)
 $script:SynPackageCache = @{}
@@ -139,6 +156,99 @@ function Test-SynUnderRoot([string]$path, [string]$root) {
   } catch { return $false }
 }
 
+# All bytes of a zip entry. Stops when there are more than $max: the size in the zip can be a lie.
+function Read-SynEntryBytes($entry, [int64]$max) {
+  $ms = New-Object System.IO.MemoryStream
+  $zs = $entry.Open()
+  $buf = New-Object byte[] 65536
+  try {
+    while ($true) {
+      $n = $zs.Read($buf, 0, $buf.Length)
+      if ($n -le 0) { break }
+      if ($ms.Length + $n -gt $max) { throw 'a file in the package is larger than it says' }
+      $ms.Write($buf, 0, $n)
+    }
+  } finally { $zs.Close() }
+  return , $ms.ToArray()
+}
+
+# Unpacks one entry into a NEW file and returns its SHA-256. Never writes more than $size bytes: with one
+# byte more it throws 'checksum' (the content is not what the manifest says).
+function Expand-SynEntry($entry, [string]$dst, [int64]$size) {
+  $sha = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
+  $buf = New-Object byte[] 1048576
+  $total = [int64]0
+  $zs = $entry.Open()
+  try {
+    $fo = New-Object System.IO.FileStream($dst, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None, 1048576)
+    try {
+      while ($true) {
+        $n = $zs.Read($buf, 0, $buf.Length)
+        if ($n -le 0) { break }
+        $total += $n
+        if ($total -gt $size) { throw 'checksum' }
+        [void]$sha.TransformBlock($buf, 0, $n, $null, 0)
+        $fo.Write($buf, 0, $n)
+      }
+    } finally { $fo.Close() }
+    [void]$sha.TransformFinalBlock($buf, 0, 0)
+    return (ConvertTo-SynHex $sha.Hash)
+  } finally { $zs.Close(); $sha.Dispose() }
+}
+
+# How many bytes the list of names of a zip can have: from where it starts to the end record.
+# -1 when there is no end record (not a zip). .NET reads the whole list into memory at once, so a file
+# with millions of names must be refused before it is opened.
+function Get-SynZipDirectorySize($fs) {
+  $len = [int64]$fs.Length
+  if ($len -lt 22) { return [int64]-1 }
+  $take = [int][Math]::Min([int64]65557, $len)
+  $b = New-Object byte[] $take
+  [void]$fs.Seek($len - $take, [System.IO.SeekOrigin]::Begin)
+  $have = 0
+  while ($have -lt $take) {
+    $n = $fs.Read($b, $have, $take - $have)
+    if ($n -le 0) { break }
+    $have += $n
+  }
+  $at = -1
+  for ($i = $have - 22; $i -ge 0; $i--) {
+    if ($b[$i] -eq 0x50 -and $b[$i + 1] -eq 0x4b -and $b[$i + 2] -eq 5 -and $b[$i + 3] -eq 6) { $at = $i; break }
+  }
+  if ($at -lt 0) { [void]$fs.Seek(0, [System.IO.SeekOrigin]::Begin); return [int64]-1 }
+  $end = $len - $take + $at
+  $start = [int64][System.BitConverter]::ToUInt32($b, $at + 16)
+  if ($start -eq 4294967295) { $start = $end }
+  # Zip64 (more than 65,535 names or 4 GB): the locator is right before the end record.
+  if ($end -ge 20) {
+    $loc = New-Object byte[] 20
+    [void]$fs.Seek($end - 20, [System.IO.SeekOrigin]::Begin)
+    if ($fs.Read($loc, 0, 20) -eq 20 -and [System.BitConverter]::ToUInt32($loc, 0) -eq 0x07064b50) {
+      $pos64 = [System.BitConverter]::ToInt64($loc, 8)
+      if ($pos64 -ge 0 -and $pos64 + 56 -le $len) {
+        $rec64 = New-Object byte[] 56
+        [void]$fs.Seek($pos64, [System.IO.SeekOrigin]::Begin)
+        if ($fs.Read($rec64, 0, 56) -eq 56) {
+          $start64 = [System.BitConverter]::ToInt64($rec64, 48)
+          if ($start64 -ge 0 -and $start64 -lt $start) { $start = $start64 }
+        }
+      }
+    }
+  }
+  [void]$fs.Seek(0, [System.IO.SeekOrigin]::Begin)
+  if ($start -gt $end) { return [int64]0 }
+  return [int64]($end - $start)
+}
+
+# True when the disk of $path has room for $need more bytes. A network folder cannot be asked: true.
+function Test-SynFreeSpace([string]$path, [int64]$need) {
+  try {
+    $root = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetFullPath($path))
+    if ($root -notmatch '^[A-Za-z]:') { return $true }
+    return (((New-Object System.IO.DriveInfo($root)).AvailableFreeSpace - $need) -ge $script:SynLimits.spareBytes)
+  } catch { return $true }
+}
+
 # The time that says how new a file is. Transcripts: the last "timestamp" inside the file
 # (the file time changes when a file is copied). Desktop record: lastActivityAt. Other files: the file time.
 function Get-SynFileStamp([string]$path, [string]$kind) {
@@ -227,12 +337,35 @@ function Get-SynDesktopSessionDirs {
   return $out.ToArray()
 }
 
-# The Desktop record of a Claude Code session id, or $null.
-function Find-SynDesktopRecord([string]$cliId) {
+# Session id -> the record files that name it. For many conversations at once: without it, every
+# conversation reads every record again (they are large).
+function Get-SynDesktopRecordIndex {
+  $index = @{}
+  $rx = New-Object System.Text.RegularExpressions.Regex('"(?:cliSessionId|lastAssistantCliSessionId)":\s*"([^"]+)"|"priorCliSessionIds":\s*\[([^\]]*)\]')
+  foreach ($sd in @(Get-SynDesktopSessionDirs)) {
+    foreach ($f in @(Get-ChildItem -LiteralPath $sd.path -Filter 'local_*.json' -File -ErrorAction SilentlyContinue)) {
+      $txt = ''
+      try { $txt = [System.Text.Encoding]::UTF8.GetString((Read-SynSharedBytes $f.FullName)) } catch { continue }
+      foreach ($m in $rx.Matches($txt)) {
+        $vals = @($m.Groups[1].Value) + @([regex]::Matches($m.Groups[2].Value, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+        foreach ($v in $vals) {
+          if (-not $v) { continue }
+          if (-not $index.ContainsKey($v)) { $index[$v] = @{} }
+          $index[$v][$f.FullName] = 1
+        }
+      }
+    }
+  }
+  return $index
+}
+
+# The Desktop record of a Claude Code session id, or $null. $Index: see Get-SynDesktopRecordIndex.
+function Find-SynDesktopRecord([string]$cliId, $Index) {
   $best = $null
   $needle = '"' + $cliId + '"'
   foreach ($sd in @(Get-SynDesktopSessionDirs)) {
     foreach ($f in @(Get-ChildItem -LiteralPath $sd.path -Filter 'local_*.json' -File -ErrorAction SilentlyContinue)) {
+      if ($null -ne $Index -and -not ($Index.ContainsKey($cliId) -and $Index[$cliId].ContainsKey($f.FullName))) { continue }
       $txt = ''
       try { $txt = [System.Text.Encoding]::UTF8.GetString((Read-SynSharedBytes $f.FullName)) } catch { continue }
       if (-not $txt.Contains($needle)) { continue }
@@ -287,10 +420,13 @@ function Convert-SynDesktopRecord([string]$text, [string[]]$oldPaths, [string]$n
 # ---------- send (this computer -> transfer folder) ----------
 
 # Streams one file into the zip and returns its size and SHA-256 (of the bytes that went in).
-function Add-SynZipFile($zip, [string]$src, [string]$entryName) {
+# -Store: without compression (for a file that is a zip already).
+function Add-SynZipFile($zip, [string]$src, [string]$entryName, [switch]$Store) {
   $fi = New-Object System.IO.FileInfo($src)
   $before = $fi.Length
-  $entry = $zip.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Fastest)
+  $level = [System.IO.Compression.CompressionLevel]::Fastest
+  if ($Store) { $level = [System.IO.Compression.CompressionLevel]::NoCompression }
+  $entry = $zip.CreateEntry($entryName, $level)
   try { $entry.LastWriteTime = [DateTimeOffset]$fi.LastWriteTime } catch { }
   $sha = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
   $buf = New-Object byte[] 1048576
@@ -319,13 +455,159 @@ function Get-SynSlug([string]$s, [int]$max, [string]$fallback) {
   return $x
 }
 
+# One small entry from memory.
+function Add-SynZipBytes($zip, [byte[]]$bytes, [string]$entryName) {
+  $entry = $zip.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Fastest)
+  $out = $entry.Open()
+  try { $out.Write($bytes, 0, $bytes.Length) } finally { $out.Close() }
+}
+
+# What a conversation is on this computer: its Desktop record, its session ids, its code folder, its title
+# and the files that belong to it. Read only. $null when the conversation is not here.
+# $Index: see Get-SynDesktopRecordIndex.
+function Get-SynSessionSource([string]$Project, [string]$Id, $Index) {
+  if ($Project -notmatch '^[A-Za-z0-9-]{1,260}$' -or $Id -notmatch $script:RxSynId) { return $null }
+  $projDir = Join-Path (Get-ClaudeProjectsRoot) $Project
+  $mainFile = Join-Path $projDir ($Id + '.jsonl')
+  if (-not (Test-Path -LiteralPath $mainFile -PathType Leaf)) { return $null }
+
+  $sinfo = Read-SynSessionFile (Get-Item -LiteralPath $mainFile)
+  $rec = Find-SynDesktopRecord $Id $Index
+  $recBytes = $null
+  $recInfo = $null
+  if ($rec) {
+    # Claude Desktop rewrites this file often. Take one complete copy in memory.
+    for ($try = 0; $try -lt 3; $try++) {
+      $recBytes = Read-SynSharedBytes $rec.file
+      $t = [System.Text.Encoding]::UTF8.GetString($recBytes).Trim()
+      if ($t.StartsWith('{') -and $t.EndsWith('}')) { $recInfo = Get-SynRecordInfo $t; break }
+      $recBytes = $null
+      Start-Sleep -Milliseconds 300
+    }
+    if (-not $recBytes -or $recInfo.sessionId -notmatch $script:RxSynDesktopId) { $rec = $null; $recBytes = $null; $recInfo = $null }
+  }
+
+  # Session ids of this conversation: the current one first, then older ones (priorCliSessionIds).
+  $ids = New-Object System.Collections.Generic.List[string]
+  $mainId = $Id
+  if ($recInfo) {
+    if ($recInfo.cliSessionId -match $script:RxSynId) { $mainId = $recInfo.cliSessionId }
+    foreach ($x in @($mainId, $recInfo.lastAssistantCliSessionId) + @($recInfo.prior) + @($Id)) {
+      if ($x -and $x -match $script:RxSynId -and -not $ids.Contains($x)) { $ids.Add($x) }
+    }
+  } else { $ids.Add($Id) }
+
+  # The code folder: the one whose history folder name is this project folder.
+  $cwd = ''
+  foreach ($c in @($(if ($recInfo) { $recInfo.cwd } else { '' }), [string]$sinfo.cwd)) {
+    if ($c -and (Get-ClaudeFolderName $c) -eq $Project) { $cwd = $c; break }
+  }
+  if (-not $cwd) { if ($recInfo -and $recInfo.cwd) { $cwd = $recInfo.cwd } else { $cwd = [string]$sinfo.cwd } }
+  if (-not $cwd) { return $null }
+  $originCwd = ''
+  if ($recInfo) { $originCwd = $recInfo.originCwd }
+
+  $title = ''
+  if ($recInfo -and $recInfo.title) { $title = $recInfo.title }
+  elseif ($sinfo.customTitle) { $title = $sinfo.customTitle }
+  elseif ($sinfo.summary) { $title = $sinfo.summary }
+  elseif ($sinfo.first) { $title = $sinfo.first }
+  $title = Get-SynShort $title 160
+
+  # Files to pack: (source path, name inside the zip, kind)
+  $todo = New-Object System.Collections.Generic.List[object]
+  $usedIds = New-Object System.Collections.Generic.List[string]
+  $skipped = 0
+  $bytes = [int64]0
+  foreach ($sid in $ids) {
+    $jf = Join-Path $projDir ($sid + '.jsonl')
+    if (-not (Test-Path -LiteralPath $jf -PathType Leaf)) { continue }
+    $usedIds.Add($sid)
+    $todo.Add(@{ src = $jf; entry = 'projects/' + $sid + '.jsonl'; kind = 'transcript' })
+    $bytes += (New-Object System.IO.FileInfo($jf)).Length
+    $side = Join-Path $projDir $sid
+    if (Test-Path -LiteralPath $side -PathType Container) {
+      $base = (Get-Item -LiteralPath $side).FullName.TrimEnd('\') + '\'
+      foreach ($p in [System.IO.Directory]::EnumerateFiles($base, '*', [System.IO.SearchOption]::AllDirectories)) {
+        $rel = $p.Substring($base.Length).Replace('\', '/')
+        $en = 'projects/' + $sid + '/' + $rel
+        if (-not (Test-SynSafeEntry $en)) { $skipped++; continue }
+        $todo.Add(@{ src = $p; entry = $en; kind = 'sidecar' })
+        $bytes += (New-Object System.IO.FileInfo($p)).Length
+      }
+    }
+  }
+  if ($usedIds.Count -eq 0) { return $null }
+  return @{
+    project = $Project; id = $Id; mainId = $mainId; sinfo = $sinfo; rec = $rec; recBytes = $recBytes; recInfo = $recInfo
+    cwd = $cwd; originCwd = $originCwd; title = $title; usedIds = $usedIds.ToArray(); todo = $todo.ToArray(); skipped = $skipped; bytes = $bytes
+  }
+}
+
+# The "source" part of a manifest: this computer and its versions.
+function Get-SynPackageFrom {
+  $cc = Find-SynClaudeCode
+  $dk = Get-SynDesktopInfo
+  return [ordered]@{
+    computer = [string]$env:COMPUTERNAME; user = [string]$env:USERNAME; synedria = $script:SynVersion
+    claudeCode = [string]$cc.version; desktop = [string]$dk.version; desktopKind = [string]$dk.kind
+  }
+}
+
+# Writes one conversation (Get-SynSessionSource) as one package into the new file $path.
+function Write-SynPackage($source, [string]$path, $from) {
+  $recInfo = $source.recInfo
+  $files = New-Object System.Collections.Generic.List[object]
+  $bytes = [int64]0
+  $changed = $false
+  $fsOut = New-Object System.IO.FileStream($path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+  $zip = New-Object System.IO.Compression.ZipArchive($fsOut, [System.IO.Compression.ZipArchiveMode]::Create, $false, [System.Text.Encoding]::UTF8)
+  try {
+    foreach ($it in $source.todo) {
+      $a = Add-SynZipFile $zip $it.src $it.entry
+      if ($a.changed) { $changed = $true }
+      $bytes += $a.size
+      $files.Add([ordered]@{ entry = $it.entry; kind = $it.kind; size = $a.size; sha256 = $a.sha256; modifiedAt = $a.modifiedAt; stamp = (Get-SynFileStamp $it.src $it.kind) })
+    }
+    if ($source.recBytes) {
+      $recBytes = [byte[]]$source.recBytes
+      $en = 'desktop/' + $recInfo.sessionId + '.json'
+      Add-SynZipBytes $zip $recBytes $en
+      $bytes += $recBytes.Length
+      $st = ConvertFrom-SynEpochMs $recInfo.lastActivityAt
+      $mod = (New-Object System.IO.FileInfo($source.rec.file)).LastWriteTimeUtc.ToString('o')
+      if (-not $st) { $st = $mod }
+      $files.Add([ordered]@{ entry = $en; kind = 'desktop'; size = [int64]$recBytes.Length; sha256 = (Get-SynSha256Bytes $recBytes); modifiedAt = $mod; stamp = $st })
+    }
+    $manifest = [ordered]@{
+      format        = $script:SynTransferFormat
+      formatVersion = $script:SynTransferVersion
+      createdAt     = (Get-SynNowIso)
+      source        = $from
+      session       = [ordered]@{
+        title = $source.title; cwd = $source.cwd; originCwd = $source.originCwd
+        projectName = (Split-Path -Leaf $source.cwd); projectFolder = $source.project
+        mainCliSessionId = $source.mainId; cliSessionIds = $source.usedIds
+        desktopSessionId = $(if ($recInfo) { $recInfo.sessionId } else { '' })
+        accountId = $(if ($source.rec) { $source.rec.dir.account } else { '' })
+        orgId = $(if ($source.rec) { $source.rec.dir.org } else { '' })
+        archived = $(if ($recInfo) { $recInfo.archived } else { $false })
+        worktree = [bool](($recInfo -and $recInfo.worktree) -or ($source.cwd -match '\\\.claude\\worktrees\\'))
+        startedAt = [string]$source.sinfo.start; lastActivityAt = [string]$source.sinfo.last
+      }
+      totalBytes    = $bytes
+      files         = $files.ToArray()
+    }
+    Add-SynZipBytes $zip ($script:Utf8NoBom.GetBytes((ConvertTo-SynJson $manifest) + "`n")) 'manifest.json'
+  } finally { if ($zip) { $zip.Dispose() }; $fsOut.Close() }
+  return @{ files = $files.Count; changed = $changed; sizeBytes = (New-Object System.IO.FileInfo($path)).Length }
+}
+
 # Send one session: one zip in the transfer folder. The source is only read.
 function Export-SynSession([string]$Project, [string]$Id) {
   $r = [ordered]@{ ok = $false; exported = $false; message = $null; warnings = @() }
   if ($Project -notmatch '^[A-Za-z0-9-]{1,260}$' -or $Id -notmatch $script:RxSynId) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
-  $projDir = Join-Path (Get-ClaudeProjectsRoot) $Project
-  $mainFile = Join-Path $projDir ($Id + '.jsonl')
-  if (-not (Test-Path -LiteralPath $mainFile -PathType Leaf)) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
+  if (-not (Test-Path -LiteralPath (Join-Path (Join-Path (Get-ClaudeProjectsRoot) $Project) ($Id + '.jsonl')) -PathType Leaf)) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
   $dir = Get-SynTransferDir
   $r.dir = $dir
   # Before any file is written: a team folder or a folder of this computer needs a choice first (C, H).
@@ -337,136 +619,24 @@ function Export-SynSession([string]$Project, [string]$Id) {
   $warn = New-Object System.Collections.Generic.List[string]
   $tmpZip = ''
   try {
-    $sinfo = Read-SynSessionFile (Get-Item -LiteralPath $mainFile)
-    $rec = Find-SynDesktopRecord $Id
-    $recBytes = $null
-    $recInfo = $null
-    if ($rec) {
-      # Claude Desktop rewrites this file often. Take one complete copy in memory.
-      for ($try = 0; $try -lt 3; $try++) {
-        $recBytes = Read-SynSharedBytes $rec.file
-        $t = [System.Text.Encoding]::UTF8.GetString($recBytes).Trim()
-        if ($t.StartsWith('{') -and $t.EndsWith('}')) { $recInfo = Get-SynRecordInfo $t; break }
-        $recBytes = $null
-        Start-Sleep -Milliseconds 300
-      }
-      if (-not $recBytes -or $recInfo.sessionId -notmatch $script:RxSynDesktopId) { $rec = $null; $recBytes = $null; $recInfo = $null }
-    }
-    if (-not $rec) { $warn.Add('transfer.warn.noDesktop') }
-
-    # Session ids of this conversation: the current one first, then older ones (priorCliSessionIds).
-    $ids = New-Object System.Collections.Generic.List[string]
-    $mainId = $Id
-    if ($recInfo) {
-      if ($recInfo.cliSessionId -match $script:RxSynId) { $mainId = $recInfo.cliSessionId }
-      foreach ($x in @($mainId, $recInfo.lastAssistantCliSessionId) + @($recInfo.prior) + @($Id)) {
-        if ($x -and $x -match $script:RxSynId -and -not $ids.Contains($x)) { $ids.Add($x) }
-      }
-    } else { $ids.Add($Id) }
-
-    # The code folder: the one whose history folder name is this project folder.
-    $cwd = ''
-    foreach ($c in @($(if ($recInfo) { $recInfo.cwd } else { '' }), [string]$sinfo.cwd)) {
-      if ($c -and (Get-ClaudeFolderName $c) -eq $Project) { $cwd = $c; break }
-    }
-    if (-not $cwd) { if ($recInfo -and $recInfo.cwd) { $cwd = $recInfo.cwd } else { $cwd = [string]$sinfo.cwd } }
-    if (-not $cwd) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
-    $originCwd = ''
-    if ($recInfo) { $originCwd = $recInfo.originCwd }
-
-    $title = ''
-    if ($recInfo -and $recInfo.title) { $title = $recInfo.title }
-    elseif ($sinfo.customTitle) { $title = $sinfo.customTitle }
-    elseif ($sinfo.summary) { $title = $sinfo.summary }
-    elseif ($sinfo.first) { $title = $sinfo.first }
-    $title = Get-SynShort $title 160
-
-    # Files to pack: (source path, name inside the zip, kind)
-    $todo = New-Object System.Collections.Generic.List[object]
-    $usedIds = New-Object System.Collections.Generic.List[string]
-    $skipped = 0
-    foreach ($sid in $ids) {
-      $jf = Join-Path $projDir ($sid + '.jsonl')
-      if (-not (Test-Path -LiteralPath $jf -PathType Leaf)) { continue }
-      $usedIds.Add($sid)
-      $todo.Add(@{ src = $jf; entry = 'projects/' + $sid + '.jsonl'; kind = 'transcript' })
-      $side = Join-Path $projDir $sid
-      if (Test-Path -LiteralPath $side -PathType Container) {
-        $base = (Get-Item -LiteralPath $side).FullName.TrimEnd('\') + '\'
-        foreach ($p in [System.IO.Directory]::EnumerateFiles($base, '*', [System.IO.SearchOption]::AllDirectories)) {
-          $rel = $p.Substring($base.Length).Replace('\', '/')
-          $en = 'projects/' + $sid + '/' + $rel
-          if (-not (Test-SynSafeEntry $en)) { $skipped++; continue }
-          $todo.Add(@{ src = $p; entry = $en; kind = 'sidecar' })
-        }
-      }
-    }
-    if ($usedIds.Count -eq 0) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
+    $source = Get-SynSessionSource $Project $Id $null
+    if (-not $source) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
+    if (-not $source.rec) { $warn.Add('transfer.warn.noDesktop') }
+    $mainId = $source.mainId
 
     $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
-    $name = 'synedria-{0}-{1}-{2}-{3}.zip' -f (Get-SynSlug (Split-Path -Leaf $cwd) 40 'project'), (Get-SynSlug $mainId 8 'session'), (Get-SynSlug $env:COMPUTERNAME 20 'pc'), $stamp
+    $name = 'synedria-{0}-{1}-{2}-{3}.zip' -f (Get-SynSlug (Split-Path -Leaf $source.cwd) 40 'project'), (Get-SynSlug $mainId 8 'session'), (Get-SynSlug $env:COMPUTERNAME 20 'pc'), $stamp
     $final = [System.IO.Path]::Combine($dir, $name)
     if (Test-Path -LiteralPath $final) { $r.message = @{ key = 'transfer.err.exportFailed'; vars = @{ error = 'file exists: ' + $name } }; return $r }
 
     # Build the zip on the local disk first, then put ONE finished file in the shared folder.
     $tmpZip = Join-Path (Get-SynSubDir 'tmp') ($name + '.tmp')
-    $files = New-Object System.Collections.Generic.List[object]
-    $bytes = [int64]0
-    $changed = $false
-    $fsOut = New-Object System.IO.FileStream($tmpZip, [System.IO.FileMode]::Create, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
-    $zip = New-Object System.IO.Compression.ZipArchive($fsOut, [System.IO.Compression.ZipArchiveMode]::Create, $false, [System.Text.Encoding]::UTF8)
-    try {
-      foreach ($it in $todo) {
-        $a = Add-SynZipFile $zip $it.src $it.entry
-        if ($a.changed) { $changed = $true }
-        $bytes += $a.size
-        $files.Add([ordered]@{ entry = $it.entry; kind = $it.kind; size = $a.size; sha256 = $a.sha256; modifiedAt = $a.modifiedAt; stamp = (Get-SynFileStamp $it.src $it.kind) })
-      }
-      if ($recBytes) {
-        $en = 'desktop/' + $recInfo.sessionId + '.json'
-        $e = $zip.CreateEntry($en, [System.IO.Compression.CompressionLevel]::Fastest)
-        $s = $e.Open()
-        try { $s.Write($recBytes, 0, $recBytes.Length) } finally { $s.Close() }
-        $bytes += $recBytes.Length
-        $st = ConvertFrom-SynEpochMs $recInfo.lastActivityAt
-        $mod = (New-Object System.IO.FileInfo($rec.file)).LastWriteTimeUtc.ToString('o')
-        if (-not $st) { $st = $mod }
-        $files.Add([ordered]@{ entry = $en; kind = 'desktop'; size = [int64]$recBytes.Length; sha256 = (Get-SynSha256Bytes $recBytes); modifiedAt = $mod; stamp = $st })
-      }
-      $cc = Find-SynClaudeCode
-      $dk = Get-SynDesktopInfo
-      $manifest = [ordered]@{
-        format        = $script:SynTransferFormat
-        formatVersion = $script:SynTransferVersion
-        createdAt     = (Get-SynNowIso)
-        source        = [ordered]@{
-          computer = [string]$env:COMPUTERNAME; user = [string]$env:USERNAME; synedria = $script:SynVersion
-          claudeCode = [string]$cc.version; desktop = [string]$dk.version; desktopKind = [string]$dk.kind
-        }
-        session       = [ordered]@{
-          title = $title; cwd = $cwd; originCwd = $originCwd
-          projectName = (Split-Path -Leaf $cwd); projectFolder = $Project
-          mainCliSessionId = $mainId; cliSessionIds = $usedIds.ToArray()
-          desktopSessionId = $(if ($recInfo) { $recInfo.sessionId } else { '' })
-          accountId = $(if ($rec) { $rec.dir.account } else { '' })
-          orgId = $(if ($rec) { $rec.dir.org } else { '' })
-          archived = $(if ($recInfo) { $recInfo.archived } else { $false })
-          worktree = [bool](($recInfo -and $recInfo.worktree) -or ($cwd -match '\\\.claude\\worktrees\\'))
-          startedAt = [string]$sinfo.start; lastActivityAt = [string]$sinfo.last
-        }
-        totalBytes    = $bytes
-        files         = $files.ToArray()
-      }
-      $mb = $script:Utf8NoBom.GetBytes((ConvertTo-SynJson $manifest) + "`n")
-      $e = $zip.CreateEntry('manifest.json', [System.IO.Compression.CompressionLevel]::Fastest)
-      $s = $e.Open()
-      try { $s.Write($mb, 0, $mb.Length) } finally { $s.Close() }
-    } finally { if ($zip) { $zip.Dispose() }; $fsOut.Close() }
+    $made = Write-SynPackage $source $tmpZip (Get-SynPackageFrom)
 
     # One sequential copy into the shared folder, then a rename: the other computer never sees half a zip.
     $part = $final + '.part'
     [System.IO.File]::Copy($tmpZip, $part, $true)
-    $len = (New-Object System.IO.FileInfo($tmpZip)).Length
+    $len = $made.sizeBytes
     if ((New-Object System.IO.FileInfo($part)).Length -ne $len) { throw 'the copy in the transfer folder has another size' }
     [System.IO.File]::Move($part, $final)
     try { [System.IO.File]::Delete($tmpZip) } catch { }
@@ -474,16 +644,16 @@ function Export-SynSession([string]$Project, [string]$Id) {
     $chk = Read-SynPackage $name
     if (-not $chk.valid) { throw ('the package cannot be read back: ' + $chk.detail) }
 
-    if ($changed) { $warn.Add('transfer.warn.changed') }
-    if ($skipped -gt 0) { $warn.Add('transfer.warn.skipped') }
-    Write-SynLog 'actions.log' ("transfer export {0} {1}: {2} files, {3} bytes, package {4}" -f $Project, $mainId, $files.Count, $len, $name)
+    if ($made.changed) { $warn.Add('transfer.warn.changed') }
+    if ($source.skipped -gt 0) { $warn.Add('transfer.warn.skipped') }
+    Write-SynLog 'actions.log' ("transfer export {0} {1}: {2} files, {3} bytes, package {4}" -f $Project, $mainId, $made.files, $len, $name)
     $r.ok = $true
     $r.exported = $true
     $r.package = $name
     $r.path = $final
     $r.sizeBytes = $len
-    $r.files = $files.Count
-    $r.hasDesktop = [bool]$rec
+    $r.files = $made.files
+    $r.hasDesktop = [bool]$source.rec
     $r.warnings = $warn.ToArray()
     $r.message = @{ key = 'transfer.exported'; vars = @{ file = $name; size = ('{0} MB' -f ([math]::Round($len / 1MB, 1)).ToString($script:Inv)) } }
     return $r
@@ -504,6 +674,7 @@ function Test-SynManifest($m, $entries) {
   if ([string](Get-SynProp $m 'format' '') -ne $script:SynTransferFormat) { return 'not a Synedria package' }
   $ver = 0
   if (-not [int]::TryParse([string](Get-SynProp $m 'formatVersion' ''), [ref]$ver) -or $ver -lt 1) { return 'bad format version' }
+  if ($ver -eq $script:SynSeveralVersion) { return 'several' }
   if ($ver -gt $script:SynTransferVersion) { return 'newer' }
   $s = Get-SynProp $m 'session' $null
   if (-not $s) { return 'no session' }
@@ -521,6 +692,8 @@ function Test-SynManifest($m, $entries) {
     $v = [string](Get-SynProp $s $k '')
     if ($v -and $v -notmatch $script:RxSynFolderId) { return "bad $k" }
   }
+  $mainSid = [string](Get-SynProp $s 'mainCliSessionId' '')
+  if ($mainSid -and $mainSid -notmatch $script:RxSynId) { return 'bad session id' }
   $files = @(Get-SynProp $m 'files' @())
   if ($files.Count -lt 1) { return 'no files' }
   $transcripts = 0; $desktop = 0
@@ -552,35 +725,78 @@ function Test-SynManifest($m, $entries) {
   return ''
 }
 
-# Opens a package and checks it. The caller must call Close-SynPackage. Fields:
-# valid, error (locale key), detail, path, manifest, entries (name -> zip entry).
+# The manifest of a file with several conversations. Returns '' when it is good, else what is wrong.
+function Test-SynSeveralManifest($m, $entries) {
+  if ([string](Get-SynProp $m 'format' '') -ne $script:SynTransferFormat) { return 'not a Synedria package' }
+  $list = @(Get-SynProp $m 'packages' @())
+  if ($list.Count -lt 1) { return 'no conversations' }
+  if ($list.Count -gt $script:SynLimits.conversations) { return 'too many conversations' }
+  if ($entries.Count -ne $list.Count + 1) { return 'a file is in the package but not in its list' }
+  $seen = @{}
+  foreach ($f in $list) {
+    $en = [string](Get-SynProp $f 'entry' '')
+    if ($en -notmatch '^packages/[0-9]{4}\.zip$') { return 'unexpected file name' }
+    if ($seen.ContainsKey($en)) { return 'file listed twice' }
+    $seen[$en] = 1
+    if ([string](Get-SynProp $f 'sha256' '') -notmatch '^[0-9a-f]{64}$') { return 'bad checksum field' }
+    $ze = $entries[$en]
+    if (-not $ze) { return 'a listed file is not in the package' }
+    $size = [int64]-1
+    try { $size = [int64](Get-SynProp $f 'size' -1) } catch { }
+    if ($size -lt 0 -or $ze.Length -ne $size) { return 'a file has another size than the manifest says' }
+  }
+  return ''
+}
+
+# Opens a package of the transfer folder. See Open-SynPackageFile.
 function Open-SynPackage([string]$name) {
-  $p = @{ valid = $false; error = 'transfer.err.noPackage'; detail = ''; path = ''; zip = $null; fs = $null; manifest = $null; entries = @{} }
-  if ($name -notmatch $script:RxSynPackage -or $name.Contains('..')) { return $p }
-  $path = [System.IO.Path]::Combine((Get-SynTransferDir), $name)
-  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $p }
+  $path = ''
+  if ($name -match $script:RxSynPackage -and -not $name.Contains('..')) { $path = [System.IO.Path]::Combine((Get-SynTransferDir), $name) }
+  return (Open-SynPackageFile $path)
+}
+
+# Opens a package and checks it. The caller must call Close-SynPackage. Fields:
+# valid, error (locale key), detail, path, manifest, entries (name -> zip entry), several, unpacked (bytes).
+# -AllowSeveral: also a file with several conversations (then "several" is true and the manifest is
+# the list of the packages inside).
+function Open-SynPackageFile([string]$path, [switch]$AllowSeveral) {
+  $p = @{ valid = $false; error = 'transfer.err.noPackage'; detail = ''; path = ''; zip = $null; fs = $null; manifest = $null; entries = @{}; several = $false; unpacked = [int64]0 }
+  if (-not $path -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { return $p }
   $p.path = $path
   $p.error = 'transfer.err.badPackage'
+  $lim = $script:SynLimits
   try {
     $p.fs = New-Object System.IO.FileStream($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, ([System.IO.FileShare]'Read, Delete'))
+    # Before the zip is opened: a list of names that does not fit in memory.
+    $dirSize = Get-SynZipDirectorySize $p.fs
+    if ($dirSize -lt 0) { $p.detail = 'not a zip file, or not complete'; return $p }
+    if ($dirSize -gt $lim.directoryBytes) { $p.detail = 'too many files inside'; return $p }
     $p.zip = New-Object System.IO.Compression.ZipArchive($p.fs, [System.IO.Compression.ZipArchiveMode]::Read, $false, [System.Text.Encoding]::UTF8)
+    if ($p.zip.Entries.Count -gt $lim.entries) { $p.detail = 'too many files inside'; return $p }
+    $packed = [int64]0
     foreach ($e in $p.zip.Entries) {
       # Reject the whole package when ANY name could leave the target folder.
       if (-not (Test-SynSafeEntry $e.FullName)) { $p.detail = 'unsafe name inside the package'; return $p }
       if ($p.entries.ContainsKey($e.FullName)) { $p.detail = 'a name is twice inside the package'; return $p }
       $p.entries[$e.FullName] = $e
+      if ($e.Length -lt 0 -or $e.CompressedLength -lt 0 -or $e.Length -gt $lim.unpackedBytes) { $p.detail = 'too large when unpacked'; return $p }
+      $p.unpacked += $e.Length
+      $packed += $e.CompressedLength
+      if ($p.unpacked -gt $lim.unpackedBytes) { $p.detail = 'too large when unpacked'; return $p }
     }
+    if ($p.unpacked -gt $lim.ratioFrom -and $p.unpacked -gt $lim.ratio * [Math]::Max([int64]1, $packed)) { $p.detail = 'too large when unpacked'; return $p }
     $me = $p.entries['manifest.json']
     if (-not $me) { $p.detail = 'no manifest.json'; return $p }
-    if ($me.Length -gt 50MB) { $p.detail = 'manifest too large'; return $p }
-    $s = $me.Open()
-    try {
-      $sr = New-Object System.IO.StreamReader($s, [System.Text.Encoding]::UTF8)
-      $txt = $sr.ReadToEnd()
-    } finally { $s.Close() }
+    if ($me.Length -gt $lim.manifestBytes) { $p.detail = 'manifest too large'; return $p }
+    $txt = [System.Text.Encoding]::UTF8.GetString((Read-SynEntryBytes $me $lim.manifestBytes)).TrimStart([char]0xFEFF)
     $p.manifest = ConvertFrom-Json -InputObject $txt
     $bad = Test-SynManifest $p.manifest $p.entries
+    if ($bad -eq 'several' -and $AllowSeveral) {
+      $p.several = $true
+      $bad = Test-SynSeveralManifest $p.manifest $p.entries
+    }
     if ($bad -eq 'newer') { $p.error = 'transfer.err.newerFormat'; $p.detail = 'newer format'; return $p }
+    if ($bad -eq 'several') { $p.error = 'transfer.err.severalInFile'; $p.detail = 'several conversations'; return $p }
     if ($bad) { $p.detail = $bad; return $p }
     $p.valid = $true
     $p.error = ''
@@ -602,6 +818,13 @@ function Close-SynPackage($p) {
 function Read-SynPackage([string]$name) {
   $p = Open-SynPackage $name
   try { return @{ valid = $p.valid; error = $p.error; detail = $p.detail; manifest = $p.manifest } }
+  finally { Close-SynPackage $p }
+}
+
+# The same for a package anywhere on the disk.
+function Read-SynPackageFile([string]$path) {
+  $p = Open-SynPackageFile $path
+  try { return @{ valid = $p.valid; error = $p.error; detail = $p.detail; manifest = $p.manifest; unpacked = $p.unpacked } }
   finally { Close-SynPackage $p }
 }
 
@@ -666,7 +889,7 @@ function Get-SynTransferList {
     foreach ($f in @(Get-ChildItem -LiteralPath $bdir -Filter '*-transfer-import.json' -File | Sort-Object Name -Descending | Select-Object -First 30)) {
       try {
         $m = Read-SynJson $f.FullName
-        $hist.Add([ordered]@{ manifest = $f.Name; at = [string]$m.at; title = [string]$m.title; fromComputer = [string]$m.fromComputer; files = @($m.items).Count; undoneAt = [string]$m.undoneAt })
+        $hist.Add([ordered]@{ manifest = $f.Name; at = [string]$m.at; title = [string]$m.title; fromComputer = [string]$m.fromComputer; files = @($m.items).Count; conversations = [int](Get-SynProp $m 'conversations' 1); undoneAt = [string]$m.undoneAt })
       } catch { }
     }
   }
@@ -778,8 +1001,31 @@ function Test-SynLocalIsStart($pkg, $w, [string]$path) {
   return ((Get-SynEntryPrefixSha $pkg.entries[$w.entry] $len) -eq $want)
 }
 
+# A folder that the person wrote or pasted ("Copy as path" of Windows adds quotes): its full path, with the
+# capital letters that it has on the disk (the history folder name of Claude Code depends on them).
+# '' when it is not a full path of a folder that exists on this computer.
+function Resolve-SynFolder([string]$path) {
+  $t = ([string]$path).Trim().Trim('"').Trim()
+  if ($t.Length -gt 400 -or $t -notmatch '^[A-Za-z]:[\\/][^\\/]' -or $t -match '[\x00-\x1f<>"|?*]' -or $t.Substring(2).Contains(':')) { return '' }
+  try {
+    $di = New-Object System.IO.DirectoryInfo([System.IO.Path]::GetFullPath($t).TrimEnd('\'))
+    if (-not $di.Exists -or -not $di.Parent) { return '' }
+    $out = ''
+    while ($di.Parent) {
+      $real = @($di.Parent.GetFileSystemInfos($di.Name))
+      $leaf = $di.Name
+      if ($real.Count -eq 1) { $leaf = $real[0].Name }
+      if ($out) { $out = $leaf + '\' + $out } else { $out = $leaf }
+      $di = $di.Parent
+    }
+    return ($di.FullName.ToUpperInvariant().TrimEnd('\') + '\' + $out)
+  } catch { return '' }
+}
+
 # The plan of an import. Nothing is written. Returns @{ plan (for the page); work (for apply) }.
-function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
+# -AnyFolder: when the project folder is missing here, $TargetCwd can be any folder of this computer,
+# not only the folders with the same name (a file that was opened: the person chooses where).
+function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
   $m = $pkg.manifest
   $s = $m.session
   $cwd = [string]$s.cwd
@@ -796,7 +1042,7 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
   $tg = Get-SynTransferTargets $m
   $plan.candidates = @($tg.candidates)
   if ($tg.same) { $plan.pathMode = 'same'; $plan.targetCwd = $cwd }
-  elseif ($tg.candidates.Count -eq 0) {
+  elseif ($tg.candidates.Count -eq 0 -and -not $AnyFolder) {
     $plan.pathMode = 'missing'
     $plan.message = @{ key = 'transfer.err.noCwd'; vars = @{ cwd = $cwd } }
     return $out
@@ -806,6 +1052,7 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
     return $out
   } else {
     $hit = @($tg.candidates | Where-Object { $_ -ieq $TargetCwd.TrimEnd('\', '/') })
+    if ($hit.Count -eq 0 -and $AnyFolder) { $hit = @(@(Resolve-SynFolder $TargetCwd) | Where-Object { $_ }) }
     if ($hit.Count -eq 0) { $plan.pathMode = 'choose'; $plan.message = @{ key = 'transfer.err.badTarget' }; return $out }
     $plan.pathMode = 'changed'; $plan.targetCwd = $hit[0]; $plan.experimental = $true
   }
@@ -828,10 +1075,7 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
       $w.name = $en.Substring('desktop/'.Length)
       $w.target = Join-Path $dt.dir $w.name
       # The record is small: read it now, check it, and apply the text edits.
-      $ms = New-Object System.IO.MemoryStream
-      $zs = $pkg.entries[$en].Open()
-      try { $zs.CopyTo($ms) } finally { $zs.Close() }
-      $raw = $ms.ToArray()
+      $raw = Read-SynEntryBytes $pkg.entries[$en] $script:SynLimits.recordBytes
       if ((Get-SynSha256Bytes $raw) -ne $w.rawSha) { $plan.message = @{ key = 'transfer.err.hash' }; return $out }
       $newCwd = ''
       if ($plan.pathMode -eq 'changed') { $newCwd = $plan.targetCwd }
@@ -846,6 +1090,12 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
       $rel = $en.Substring('projects/'.Length)
       $w.name = $rel
       $w.target = Join-Path $projPath ($rel.Replace('/', '\'))
+    }
+    # The names were checked before. This is the second lock: never a file outside the Claude folders.
+    $within = $projPath
+    if ($kind -eq 'desktop') { $within = $dt.dir }
+    if (-not (Test-SynUnderRoot $w.target $within) -or -not ($kind -eq 'desktop' -or (Test-SynUnderRoot $projPath (Get-ClaudeProjectsRoot)))) {
+      $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'a path is too long, or it is outside the Claude folders: ' + $w.name } }; return $out
     }
     if (-not (Test-Path -LiteralPath $w.target)) { $w.action = 'add' }
     elseif (Test-Path -LiteralPath $w.target -PathType Container) { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'a folder is in the way: ' + $w.target } }; return $out }
@@ -903,11 +1153,86 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd) {
 # Our own temporary folders only (never user data).
 function Remove-SynStaging([string]$dir) {
   $tmp = Join-Path (Get-SynHome) 'tmp'
-  if (-not (Test-SynUnderRoot $dir $tmp) -or (Split-Path -Leaf $dir) -notmatch '^import-\d{8}-\d{6}-\d{3}$') { return }
-  try {
-    foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue)) { [System.IO.File]::Delete($f.FullName) }
-    [System.IO.Directory]::Delete($dir, $false)
-  } catch { }
+  if (-not (Test-SynUnderRoot $dir $tmp) -or (Split-Path -Leaf $dir) -notmatch $script:RxSynTempDir) { return }
+  foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -Force -ErrorAction SilentlyContinue)) {
+    try { [System.IO.File]::Delete($f.FullName) } catch { }
+  }
+  try { [System.IO.Directory]::Delete($dir, $false) } catch { }
+}
+
+# ---------- the steps of an import (one package, or all the packages of a file) ----------
+
+# One import: one time stamp, one backup folder, one record, one undo.
+function New-SynImportRun {
+  $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss-fff')
+  $stage = Join-Path (Get-SynSubDir 'tmp') ('import-' + $stamp)
+  Initialize-SynDir $stage | Out-Null
+  return @{
+    stamp = $stamp; stage = $stage; backupDir = (Join-Path (Get-SynSubDir 'backups') ($stamp + '-transfer')); staged = 0; placed = 0
+    done = (New-Object System.Collections.Generic.List[object]); errors = (New-Object System.Collections.Generic.List[string])
+  }
+}
+
+# Step 1: unpack the files of $todo into our own temporary folder and check every SHA-256.
+# Until this is done for everything, nothing in the Claude folders is touched. Throws when one is wrong.
+function Expand-SynImportWork($pkg, $todo, $run) {
+  foreach ($w in $todo) {
+    $run.staged++
+    $w.staged = Join-Path $run.stage ('{0:d6}' -f $run.staged)
+    if ($w.kind -eq 'desktop') {
+      [System.IO.File]::WriteAllBytes($w.staged, $w.bytes)
+      $got = Get-SynSha256File $w.staged
+    } else { $got = Expand-SynEntry $pkg.entries[$w.entry] $w.staged $w.size }
+    if ($got -ne $w.expectedSha) { throw 'checksum' }
+  }
+}
+
+# Step 2: put the files in place. An existing file is first copied to backups.
+# Order: files of the sibling folder, then transcripts, the Desktop record last. Stops at the first error.
+function Install-SynImportWork($todo, $run) {
+  $order = @{ sidecar = 0; transcript = 1; desktop = 2 }
+  foreach ($w in @($todo | Sort-Object -Property { $order[$_.kind] })) {
+    $run.placed++
+    $backup = ''
+    try {
+      Initialize-SynDir (Split-Path -Parent $w.target) | Out-Null
+      if (Test-Path -LiteralPath $w.target -PathType Leaf) {
+        Initialize-SynDir $run.backupDir | Out-Null
+        $backup = Join-Path $run.backupDir ('{0:d6}-{1}' -f $run.placed, (Split-Path -Leaf $w.target))
+        [System.IO.File]::Copy($w.target, $backup, $false)
+        if ((New-Object System.IO.FileInfo($backup)).Length -ne (New-Object System.IO.FileInfo($w.target)).Length) { throw 'the backup copy is not complete' }
+        # The backup exists: now the old file may be replaced.
+        [System.IO.File]::Copy($w.staged, $w.target, $true)
+        [System.IO.File]::Delete($w.staged)
+      } else {
+        [System.IO.File]::Move($w.staged, $w.target)
+      }
+      if ((Get-SynSha256File $w.target) -ne $w.expectedSha) { throw 'checksum after the copy' }
+      $act = 'add'
+      if ($backup) { $act = 'replace' }
+      $run.done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = $act; backup = $backup; sha256 = $w.expectedSha })
+    } catch {
+      $run.errors.Add($w.name + ': ' + $_.Exception.Message)
+      if ($backup -or (Test-Path -LiteralPath $w.target)) {
+        # Keep it in the record, so "Undo" also handles a half-done file.
+        $run.done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = 'error'; backup = $backup; sha256 = $w.expectedSha })
+      }
+      break
+    }
+  }
+}
+
+# Writes the record that "Undo" reads. $fields: what this import was. Returns the name of the record.
+function Save-SynImportRecord($run, $fields) {
+  $record = [ordered]@{ at = (Get-SynNowIso); computer = [string]$env:COMPUTERNAME }
+  foreach ($k in @($fields.Keys)) { $record[$k] = $fields[$k] }
+  $record.backupDir = $run.backupDir
+  $record.items = $run.done.ToArray()
+  $record.errors = $run.errors.ToArray()
+  $record.undoneAt = ''
+  $name = $run.stamp + '-transfer-import.json'
+  Write-SynJson (Join-Path (Get-SynSubDir 'backups') $name) $record
+  return $name
 }
 
 function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]$Apply, [switch]$Force) {
@@ -927,97 +1252,27 @@ function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]
     if ($todo.Count -eq 0) { $plan.ok = $false; $plan.message = @{ key = 'transfer.err.nothing' }; return $plan }
     if ($plan.conflict -gt 0 -and -not $Force) { $plan.ok = $false; $plan.message = @{ key = 'transfer.err.localNewer'; vars = @{ n = $plan.conflict } }; return $plan }
 
-    $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss-fff')
-    $stage = Join-Path (Get-SynSubDir 'tmp') ('import-' + $stamp)
-    Initialize-SynDir $stage | Out-Null
-
-    # Step 1: unpack everything into our own temporary folder and check every SHA-256.
-    # Until this is done, nothing in the Claude folders is touched.
-    $i = 0
-    $buf = New-Object byte[] 1048576
-    try {
-      foreach ($w in $todo) {
-        $i++
-        $w.staged = Join-Path $stage ('{0:d6}' -f $i)
-        if ($w.kind -eq 'desktop') {
-          [System.IO.File]::WriteAllBytes($w.staged, $w.bytes)
-          $got = Get-SynSha256File $w.staged
-        } else {
-          $sha = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
-          $zs = $pkg.entries[$w.entry].Open()
-          $fo = New-Object System.IO.FileStream($w.staged, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None, 1048576)
-          try {
-            while ($true) {
-              $n = $zs.Read($buf, 0, $buf.Length)
-              if ($n -le 0) { break }
-              [void]$sha.TransformBlock($buf, 0, $n, $null, 0)
-              $fo.Write($buf, 0, $n)
-            }
-            [void]$sha.TransformFinalBlock($buf, 0, 0)
-            $got = ConvertTo-SynHex $sha.Hash
-          } finally { $fo.Close(); $zs.Close(); $sha.Dispose() }
-        }
-        if ($got -ne $w.expectedSha) { throw 'checksum' }
-      }
-    } catch {
-      Remove-SynStaging $stage
+    $run = New-SynImportRun
+    try { Expand-SynImportWork $pkg $todo $run }
+    catch {
+      Remove-SynStaging $run.stage
       $plan.ok = $false
       if ($_.Exception.Message -eq 'checksum') { $plan.message = @{ key = 'transfer.err.hash' } }
       else { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = $_.Exception.Message } } }
       Write-SynLog 'actions.log' ("transfer import FAILED before any change {0}: {1}" -f $Package, $_.Exception.Message)
       return $plan
     }
-
-    # Step 2: put the files in place. An existing file is first copied to backups.
-    # Order: files of the sibling folder, then transcripts, the Desktop record last.
-    $order = @{ sidecar = 0; transcript = 1; desktop = 2 }
-    $todo = @($todo | Sort-Object -Property { $order[$_.kind] })
-    $backupDir = Join-Path (Get-SynSubDir 'backups') ($stamp + '-transfer')
-    $done = New-Object System.Collections.Generic.List[object]
-    $errors = New-Object System.Collections.Generic.List[string]
-    $n = 0
-    foreach ($w in $todo) {
-      $n++
-      try {
-        $backup = ''
-        Initialize-SynDir (Split-Path -Parent $w.target) | Out-Null
-        if (Test-Path -LiteralPath $w.target -PathType Leaf) {
-          Initialize-SynDir $backupDir | Out-Null
-          $backup = Join-Path $backupDir ('{0:d6}-{1}' -f $n, (Split-Path -Leaf $w.target))
-          [System.IO.File]::Copy($w.target, $backup, $false)
-          if ((New-Object System.IO.FileInfo($backup)).Length -ne (New-Object System.IO.FileInfo($w.target)).Length) { throw 'the backup copy is not complete' }
-          # The backup exists: now the old file may be replaced.
-          [System.IO.File]::Copy($w.staged, $w.target, $true)
-          [System.IO.File]::Delete($w.staged)
-        } else {
-          [System.IO.File]::Move($w.staged, $w.target)
-        }
-        if ((Get-SynSha256File $w.target) -ne $w.expectedSha) { throw 'checksum after the copy' }
-        $act = 'add'
-        if ($backup) { $act = 'replace' }
-        $done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = $act; backup = $backup; sha256 = $w.expectedSha })
-      } catch {
-        $errors.Add($w.name + ': ' + $_.Exception.Message)
-        if ($backup -or (Test-Path -LiteralPath $w.target)) {
-          # Keep it in the record, so "Undo" also handles a half-done file.
-          $done.Add([ordered]@{ kind = $w.kind; target = $w.target; action = 'error'; backup = $backup; sha256 = $w.expectedSha })
-        }
-        break
-      }
-    }
-    Remove-SynStaging $stage
-
-    $record = [ordered]@{
-      at = (Get-SynNowIso); computer = [string]$env:COMPUTERNAME; package = $plan.package
-      fromComputer = $plan.fromComputer; title = $plan.title
-      cwd = $plan.cwd; targetCwd = $plan.targetCwd; pathMode = $plan.pathMode
-      desktopSessionId = [string]$pkg.manifest.session.desktopSessionId
-      cliSessionIds = @($pkg.manifest.session.cliSessionIds)
-      desktopDir = [string]$plan.desktop.dir; bridgeCleared = $plan.bridgeCleared
-      backupDir = $backupDir; items = $done.ToArray(); errors = $errors.ToArray(); undoneAt = ''
-    }
-    $mname = $stamp + '-transfer-import.json'
-    Write-SynJson (Join-Path (Get-SynSubDir 'backups') $mname) $record
+    Install-SynImportWork $todo $run
+    Remove-SynStaging $run.stage
+    $done = $run.done
+    $errors = $run.errors
+    $mname = Save-SynImportRecord $run ([ordered]@{
+        package = $plan.package; fromComputer = $plan.fromComputer; title = $plan.title
+        cwd = $plan.cwd; targetCwd = $plan.targetCwd; pathMode = $plan.pathMode
+        desktopSessionId = [string]$pkg.manifest.session.desktopSessionId
+        cliSessionIds = @($pkg.manifest.session.cliSessionIds)
+        desktopDir = [string]$plan.desktop.dir; bridgeCleared = $plan.bridgeCleared
+      })
     Write-SynLog 'actions.log' ("transfer import {0}: {1} files, errors {2}, record {3}" -f $Package, $done.Count, $errors.Count, $mname)
 
     $plan.applied = $true
