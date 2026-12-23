@@ -65,6 +65,7 @@ QUOTES = [
     ('guide.leaves.list', 'transfer.btnSend'), ('guide.leaves.list', 'file.btnSave'), ('guide.leaves.list', 'presence.install'),
     ('guide.leaves.list', 'server.conn.test'), ('guide.leaves.list', 'server.scan.btn'), ('guide.leaves.list', 'server.prepare.btn'),
     ('guide.leaves.list', 'server.apply.btn'), ('guide.leaves.list', 'server.push.box'), ('guide.leaves.list', 'server.verify.btn'),
+    ('guide.leaves.list', 'wizard.folder.btn'), ('guide.leaves.list', 'ui.setup'),
 ]
 
 

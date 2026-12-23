@@ -120,8 +120,10 @@ To let Claude Code install Synedria for you, give it the file [`windows/AI-INSTA
 Synedria has no account, no server of its own and no usage statistics. It sends something only in these cases:
 
 - **When it starts**, without a click: a copy that you installed with git asks GitHub for a new version of Synedria and downloads it. It sends nothing from your files.
-- **Send to another computer**: one conversation goes to your shared folder as a ZIP, with the name of the computer and of the Windows user. The ZIP is not encrypted. Everyone who sees the folder can read it.
+- **Send to another computer**: one conversation goes to your shared folder as a ZIP. The ZIP is not encrypted. Everyone who sees the folder can read it.
 - **Save to a file**: the file goes to your Downloads folder and is not encrypted. Synedria sends it nowhere.
+- Both files, from **Send to another computer** and from **Save to a file**, hold more than the messages: the folder of the project, the name of the computer and of the Windows user, the versions of Synedria, Claude Code and Claude Desktop, and the ids of your Claude account and organization. With these ids, the other computer finds the right list in Claude Desktop.
+- **Create and check this folder** (in **Setup**): Synedria writes a small test file in the shared folder and deletes it at once.
 - **Install the presence check**: from then on, each session in a project with a git address (origin) or a .claude/project.json file writes a small file in the shared folder. It has your name, the computer, the project, the branch, the times and ids of the session and of you. A warning also goes to Claude, as part of the conversation.
 - **Check the connection** and **Find the projects**: Synedria connects to your server with SSH and only reads there. **Find the projects**, and later **Prepare the transfer**, also ask the git address (origin) of each project which commits it has.
 - **Prepare the transfer**: the conversations of the projects that you chose, their entries in Claude Desktop, the memory of Claude for them, their .env files and a list of the files that are not in git go to your server with SSH. After **Transfer now**, these files go too. **Check again on the server** sends only the ids of the conversations.
@@ -132,7 +134,7 @@ Synedria has no account, no server of its own and no usage statistics. It sends 
 - Your sign-in to Claude: `~/.claude/.credentials.json` and `~/.claude.json`.
 - Your settings in `~/.claude`: settings.json, skills, commands, agents and plugins.
 - The history of Claude Code outside the conversations: `history.jsonl`, plans, task lists and the undo copies in `file-history`.
-- From PC to PC: the code of the project, and the permissions that you gave in the conversation.
+- From PC to PC: the code of the project, the memory of Claude for the project, and the permissions that you gave in the conversation.
 
 ## Languages
 
