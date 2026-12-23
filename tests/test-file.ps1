@@ -136,6 +136,9 @@ New-File (Join-Path $deskA "$ds1.json") (Get-RecText $ds1 $id1 ('"' + $idPrior +
 New-File (Join-Path $deskA "$ds2.json") (Get-RecText $ds2 $id2 '' 'two' 1796202000000)
 $snapA = Get-Snap
 $script:shaT2 = Sha $t2
+$t2orig = Join-Path $Work 't2-first.jsonl'
+[System.IO.File]::Copy($t2, $t2orig)
+$hostileDir = Join-Path $Work 'held'
 $downA = $env:SYNEDRIA_DOWNLOADS_DIR
 $day = (Get-Date).ToString('yyyy-MM-dd')
 
@@ -395,6 +398,91 @@ $x = Invoke-SynFileImport $p.id @(Item 2 '' $false)
 New-File (Join-Path $projG '~syn.tmp') 'half'
 $u = Undo-SynTransferImport $x.manifest
 Check ([bool]$u.ok -and (Test-SameSnap $snapG (Get-Snap))) 'a helper file that was left behind goes away with the Undo'
+
+# Windows fails in the middle of a replace: the old file is gone, the new one did not come (error 1176).
+$realPlace = ${function:Set-SynFileInPlace}
+function Set-SynFileInPlace([string]$new, [string]$target) { if ($target -eq $tG1) { [System.IO.File]::Delete($target); throw 'error 1176' }; & $realPlace $new $target }
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $true)
+Check ((-not $x.ok) -and $x.applied -and @($x.errors).Count -eq 1 -and (Test-Path -LiteralPath $tG1) -and (Sha $tG1) -eq $snapG[$tG1]) "a replace that loses the old file: it comes back at once from its backup ($(@($x.errors) -join '; '))"
+$u = Undo-SynTransferImport $x.manifest
+Check ([bool]$u.ok -and (Test-SameSnap $snapG (Get-Snap))) 'and after the Undo everything is as before'
+
+# The same, and the file cannot be put back at once (the disk does not answer): Undo does it.
+function Copy-SynFileFlushed([string]$src, [string]$dst, [switch]$New) {
+  if ((Split-Path -Leaf $dst) -eq '~syn.tmp' -and -not (Test-Path -LiteralPath $tG1)) { throw 'no disk' }
+  & $realCopy $src $dst -New:$New
+}
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $true)
+Set-Item -LiteralPath function:Copy-SynFileFlushed -Value $realCopy
+Set-Item -LiteralPath function:Set-SynFileInPlace -Value $realPlace
+Check ((-not $x.ok) -and @($x.errors).Count -eq 2 -and -not (Test-Path -LiteralPath $tG1)) "the file did not come back: the import says so ($(@($x.errors) -join '; '))"
+$u = Undo-SynTransferImport $x.manifest
+Check ([bool]$u.ok -and (Test-SameSnap $snapG (Get-Snap))) "and Undo brings it back ($($u.back) $(@($u.errors) -join '; '))"
+
+# The import stopped after the backup, the place is empty, there is only the journal. In the second round the backup
+# is gone too, and the only whole copy is the helper file (an Undo stopped between its two steps).
+foreach ($only in 'the backup', 'the helper file') {
+  $script:backupOf1 = ''
+  function Install-SynImportWork($sorted, $run) {
+    foreach ($w in $sorted) {
+      if ($w.target -ne $tG1) { continue }
+      Initialize-SynDir $run.backupDir | Out-Null
+      Copy-SynFileFlushed $w.target $w.backupPath -New
+      $script:backupOf1 = $w.backupPath
+      [System.IO.File]::Delete($w.target)
+    }
+    throw 'power'
+  }
+  function Complete-SynImportRecord($run, $fields) { return ($run.stamp + '-transfer-import.json') }
+  $p = Open-TestFile $many.path
+  $x = Invoke-SynFileImport $p.id @(Item 1 '' $true)
+  Set-Item -LiteralPath function:Install-SynImportWork -Value $realInstall
+  Set-Item -LiteralPath function:Complete-SynImportRecord -Value $realEnd
+  if ($only -eq 'the helper file') { [System.IO.File]::Move($script:backupOf1, (Join-Path $projG '~syn.tmp')) }
+  $empty = -not (Test-Path -LiteralPath $tG1)
+  $u = Undo-SynTransferImport $x.manifest
+  Check ($empty -and [bool]$u.ok -and $u.back -eq 1 -and (Test-SameSnap $snapG (Get-Snap))) "a journal with an empty place, the whole copy is ${only}: Undo brings the file back ($($u.back) $(@($u.errors) -join '; '))"
+}
+
+# The place is empty and the backup is damaged: Undo never says "done".
+$p = Open-TestFile $many.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $true)
+$recPath = Join-Path $env:SYNEDRIA_HOME ('backups\' + $x.manifest)
+$rec = Read-SynJson $recPath
+$it1 = @($rec.items | Where-Object { $_.target -eq $tG1 })[0]
+$it1.placed = $false
+Write-SynJson $recPath $rec
+$keep = [System.IO.File]::ReadAllBytes($it1.backup)
+[System.IO.File]::WriteAllText($it1.backup, 'half')
+[System.IO.File]::Delete($tG1)
+$u1 = Undo-SynTransferImport $x.manifest
+[System.IO.File]::WriteAllBytes($it1.backup, $keep)
+$u2 = Undo-SynTransferImport $x.manifest
+Check ((-not $u1.ok) -and @($u1.errors).Count -eq 1 -and [bool]$u2.ok -and (Test-SameSnap $snapG (Get-Snap))) "an empty place and a damaged backup: an error, and the next Undo works ($(@($u1.errors) -join '; '))"
+
+# An antivirus holds the file for a moment: the replace is tried again.
+$heldA = Join-Path $hostileDir 'new.txt'
+$heldB = Join-Path $hostileDir 'old.txt'
+New-File $heldA 'new'
+New-File $heldB 'old'
+$hold = Start-Job -ArgumentList $heldB -ScriptBlock { param($f) $h = [System.IO.File]::Open($f, 'Open', 'Read', 'None'); [System.IO.File]::WriteAllText($f + '.held', 'x'); Start-Sleep -Milliseconds 400; $h.Close() }
+for ($i = 0; $i -lt 300 -and -not (Test-Path -LiteralPath ($heldB + '.held')); $i++) { Start-Sleep -Milliseconds 100 }
+Set-SynFileInPlace $heldA $heldB
+Check ([System.IO.File]::ReadAllText($heldB) -eq 'new' -and -not (Test-Path -LiteralPath $heldA)) 'a file that another program holds for a moment: replaced at a later attempt'
+$null = Wait-Job $hold
+Remove-Job $hold -Force
+
+# The free space: every new file, every backup, and the largest file once more (the helper file).
+$realSpace = ${function:Test-SynFreeSpace}
+$script:asked = [int64]0
+$p = Open-TestFile $many.path
+function Test-SynFreeSpace([string]$path, [int64]$need) { $script:asked = $need; return $false }
+$x = Invoke-SynFileImport $p.id @(Item 2 '' $false)
+Set-Item -LiteralPath function:Test-SynFreeSpace -Value $realSpace
+Check ($x.message.key -eq 'file.err.noSpace' -and $script:asked -eq (2 * (Get-Item -LiteralPath $t2orig).Length) -and (Test-SameSnap $snapG (Get-Snap))) "free space: asked for $($script:asked) bytes"
+Close-SynFile
 
 # An Undo that could not do one file: the button stays, the second try finishes it.
 $p = Open-TestFile $many.path

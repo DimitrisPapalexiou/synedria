@@ -413,7 +413,8 @@ function Invoke-SynFileImportRun($Items) {
   try {
     # The plan of every chosen conversation, computed now: something can have changed since the page showed it.
     $targets = @{}
-    $need = [int64]0
+    $need = [int64]0       # new files, backups, and one more time the largest file (the helper file next to it)
+    $largest = [int64]0
     $count = 0
     foreach ($c in $picked) {
       $pkg = Open-SynPackageFile $paths[$c.n - 1]
@@ -440,6 +441,7 @@ function Invoke-SynFileImportRun($Items) {
         }
         $targets[$k] = $w.expectedSha
         $need += $w.size
+        if ($w.size -gt $largest) { $largest = $w.size }
         if ($w.action -ne 'add') { $need += (New-Object System.IO.FileInfo($w.target)).Length }
         $todo.Add($w)
       }
@@ -453,6 +455,7 @@ function Invoke-SynFileImportRun($Items) {
       return $r
     }
     if ($count -eq 0) { $r.message = @{ key = 'transfer.err.nothing' }; return $r }
+    $need += $largest
     if (-not (Test-SynFreeSpace (Get-SynHome) $need) -or -not (Test-SynFreeSpace (Get-ClaudeProjectsRoot) $need)) { $r.message = @{ key = 'file.err.noSpace' }; return $r }
 
     # Step 1 for ALL conversations. Until it is done, nothing in the Claude folders is touched.

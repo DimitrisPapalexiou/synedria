@@ -50,7 +50,7 @@ All are `POST` and need the header `X-Synedria: 1`, a local address and the righ
 - Every file that is replaced is first copied to `backups`.
 - Right before each conversation Synedria looks again: Claude must still be closed, a new file must still be missing here, and a file that is replaced must have the SHA-256 of the plan. If not, that conversation stays out and the page names it.
 - A file goes into the record as "replaced" only after its backup is complete (SHA-256).
-- The new file is first written next to its place as `~syn.tmp`, flushed to the disk and checked. Then it takes the place in one step (`File.Replace`, or a move for a new file). The backup is flushed before that. A file of this computer is never cut or half written.
+- The new file is first written next to its place as `~syn.tmp`, flushed to the disk and checked. Then it takes the place in one step (`File.Replace`, or a move for a new file). The backup is flushed before that. A file of this computer is never cut or half written. The replace is tried up to 3 times. When Windows loses the old file in the middle of it, the file comes back at once from its backup; if that fails too, Undo does it.
 
 ### The record for Undo
 
@@ -108,7 +108,7 @@ When `items` holds a conversation in the state `here` or `both` without `force`,
 | Too much memory | 100 MB for one Claude Desktop record, 200 MB for all of them. Transcripts are never read whole. |
 | ZIP bomb | 8 GB unpacked in all. More than 1 GB unpacked with a compression over 200 to 1 is refused. Unpacking stops at the size in the manifest, whatever the ZIP says. |
 | Changed content | SHA-256 of every file, before anything changes |
-| Full disk | Free space is checked before the upload and before the import, with 200 MB to spare |
+| Full disk | Free space is checked before the upload and before the import (new files, backups and once more the largest file), with 200 MB to spare |
 | Two conversations that write the same file | Refused when the content is different |
 | A web page that calls the server | The checks in "Routes" |
 

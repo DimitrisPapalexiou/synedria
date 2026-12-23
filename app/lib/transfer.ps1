@@ -1472,7 +1472,7 @@ function Install-SynImportWork($sorted, $run) {
       $helper = Get-SynHelperPath $w.target
       Copy-SynFileFlushed $w.staged $helper
       if ((Get-SynSha256File $helper) -ne $w.expectedSha) { throw 'checksum of the new file' }
-      if ($backup) { [System.IO.File]::Replace($helper, $w.target, [System.Management.Automation.Language.NullString]::Value) }
+      if ($backup) { Set-SynFileInPlace $helper $w.target }
       else {
         # Move does not replace: when a file appeared here in the meantime, it stops.
         [System.IO.File]::Move($helper, $w.target)
@@ -1483,7 +1483,19 @@ function Install-SynImportWork($sorted, $run) {
       try { [System.IO.File]::Delete($w.staged) } catch { }
     } catch {
       $run.errors.Add($w.name + ': ' + $_.Exception.Message)
-      Remove-SynHelper $w.target
+      if ($backup -and -not (Test-Path -LiteralPath $w.target)) {
+        # Windows can fail in the middle of a replace, with the old file already gone (error 1176). It comes back at
+        # once from its backup, which was checked above.
+        try {
+          $helper = Get-SynHelperPath $w.target
+          Copy-SynFileFlushed $backup $helper
+          if ((Get-SynSha256File $helper) -ne $w.here) { throw 'checksum' }
+          [System.IO.File]::Move($helper, $w.target)
+          if ((Get-SynSha256File $w.target) -ne $w.here) { throw 'checksum' }
+        } catch { $run.errors.Add($w.name + ': the file from before did not come back, "Undo" tries again. Its copy: ' + $backup) }
+      }
+      # Not while the place is empty: the helper file can then be a whole copy.
+      if (-not $backup -or (Test-Path -LiteralPath $w.target)) { Remove-SynHelper $w.target }
       # In the record from the moment that it took the place: "Undo" takes it away, also when it is damaged.
       if ($placed -or $backup) { $run.done.Add((New-SynImportItem $w 'error' $backup $placed)) }
       break
@@ -1597,7 +1609,12 @@ function Get-SynItemState($it) {
   if ([string]$it.backup -and $here -and $nowSha -eq $old) { return 'not' }
   if ($it.placed) { if ($here -or [string]$it.backup) { return 'placed' }; return 'not' }
   # From the journal of an import that stopped, or a file that did not get its place.
-  if (-not $here) { return 'not' }
+  if (-not $here) {
+    # There was a file here before, its backup was made, and now the place is empty: the backup must come back. When
+    # the backup is damaged, Undo says so. Without a backup the import did not come to this file.
+    if ([string]$it.backup -and (Test-Path -LiteralPath ([string]$it.backup) -PathType Leaf)) { return 'placed' }
+    return 'not'
+  }
   $size = [int64]$it.size
   if ((New-Object System.IO.FileInfo($target)).Length -ge $size -and (Get-SynFilePrefixSha $target $size) -eq [string]$it.sha256) { return 'placed' }
   $whole = $false
@@ -1615,6 +1632,24 @@ function Get-SynItemState($it) {
     if ((New-Object System.IO.FileInfo($target)).Length -ge $len -and (Get-SynFilePrefixSha $target $len) -eq $old) { return 'not' }
   }
   return 'unknown'
+}
+
+# An import or an Undo that stopped can leave the place of a file empty and a whole copy in the helper file next to
+# it. Before Undo uses the helper file for something else, such a copy takes its place. Returns true when it was the
+# file from before: then this file is done.
+function Restore-SynFromHelper($it) {
+  $target = [string]$it.target
+  $backup = [string]$it.backup
+  $old = [string](Get-SynProp $it 'backupSha256' '')
+  if (-not $backup -or -not $old -or (Test-Path -LiteralPath $target)) { return $false }
+  $helper = Get-SynHelperPath $target
+  if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { return $false }
+  $sha = Get-SynSha256File $helper
+  if ($sha -eq $old) { [System.IO.File]::Move($helper, $target); return $true }
+  # The new file, and no whole backup: better this one than none. Undo then says that the backup is damaged.
+  $whole = (Test-Path -LiteralPath $backup -PathType Leaf) -and (Get-SynSha256File $backup) -eq $old
+  if (-not $whole -and $sha -eq [string]$it.sha256) { [System.IO.File]::Move($helper, $target) }
+  return $false
 }
 
 # Before the Undo: how many conversations went on here after the import. Read only.
@@ -1650,6 +1685,10 @@ function Undo-SynTransferImport([string]$manifest) {
   $back = 0
   $errors = New-Object System.Collections.Generic.List[string]
   $items = @(Get-SynImportItems $m $path)
+  foreach ($it in $items) {
+    if (-not $it -or (Get-SynProp $it 'undone' $false) -or -not @($roots | Where-Object { Test-SynUnderRoot ([string]$it.target) $_ }).Count) { continue }
+    try { if (Restore-SynFromHelper $it) { Set-SynProp $it 'undone' $true; $back++ } } catch { $errors.Add((Split-Path -Leaf ([string]$it.target)) + ': ' + $_.Exception.Message) }
+  }
   for ($i = $items.Count - 1; $i -ge 0; $i--) {
     $it = $items[$i]
     if (-not $it -or (Get-SynProp $it 'undone' $false)) { continue }
@@ -1659,11 +1698,11 @@ function Undo-SynTransferImport([string]$manifest) {
     try {
       if (-not @($roots | Where-Object { Test-SynUnderRoot $target $_ }).Count) { throw 'the path is outside the Claude folders' }
       if ($backup -and -not (Test-SynUnderRoot $backup $backups)) { throw 'the backup path is outside the backups folder' }
-      # Left by an import or an Undo that stopped.
-      Remove-SynHelper $target
+      # Left by an import or an Undo that stopped. What was needed of it is in its place already (see above).
+      if (Test-Path -LiteralPath $target -PathType Leaf) { Remove-SynHelper $target }
       $state = Get-SynItemState $it
       if ($state -eq 'unknown') { throw 'this file is neither the one from before nor the one of the import. It stays as it is' }
-      if ($state -eq 'not') { Set-SynProp $it 'undone' $true; continue }
+      if ($state -eq 'not') { if (-not $backup) { Remove-SynHelper $target }; Set-SynProp $it 'undone' $true; continue }
       # First a complete copy of the backup next to the file. Only then the file of now moves away: when the
       # backup is missing or damaged, nothing changes.
       $fresh = ''
@@ -1694,7 +1733,8 @@ function Undo-SynTransferImport([string]$manifest) {
       $back++
     } catch {
       $errors.Add($leaf + ': ' + $_.Exception.Message)
-      if (@($roots | Where-Object { Test-SynUnderRoot $target $_ }).Count) { Remove-SynHelper $target }
+      # The helper file stays while the place is empty: the next Undo puts it there.
+      if (@($roots | Where-Object { Test-SynUnderRoot $target $_ }).Count -and (Test-Path -LiteralPath $target -PathType Leaf)) { Remove-SynHelper $target }
     }
   }
   # With an error the button stays: the files that are back are marked, a second try does the others.

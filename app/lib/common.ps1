@@ -68,6 +68,18 @@ function Write-SynJson([string]$path, $obj) {
   Write-SynText $path ((ConvertTo-SynJson $obj) + "`n")
 }
 
+# Puts the finished file $new in the place of $target in one step. An antivirus or an indexer can hold a file for a
+# moment: up to 3 attempts. It stops at once when a file is missing: then there is nothing to try again.
+function Set-SynFileInPlace([string]$new, [string]$target) {
+  for ($try = 1; $true; $try++) {
+    try { [System.IO.File]::Replace($new, $target, [System.Management.Automation.Language.NullString]::Value, $true); return }
+    catch {
+      if ($try -ge 3 -or -not (Test-Path -LiteralPath $target -PathType Leaf) -or -not (Test-Path -LiteralPath $new -PathType Leaf)) { throw }
+      Start-Sleep -Milliseconds (300 * $try)
+    }
+  }
+}
+
 # Writes JSON so that the file is always complete: a new file next to it, on the disk, then an exchange.
 # For a file that must survive a power cut (the record that "Undo" reads).
 function Write-SynJsonSafe([string]$path, $obj) {
@@ -75,8 +87,11 @@ function Write-SynJsonSafe([string]$path, $obj) {
   $b = $script:Utf8NoBom.GetBytes((ConvertTo-SynJson $obj) + "`n")
   $fs = New-Object System.IO.FileStream($tmp, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
   try { $fs.Write($b, 0, $b.Length); $fs.Flush($true) } finally { $fs.Close() }
-  if (Test-Path -LiteralPath $path -PathType Leaf) { [System.IO.File]::Replace($tmp, $path, [System.Management.Automation.Language.NullString]::Value) }
-  else { [System.IO.File]::Move($tmp, $path) }
+  if (Test-Path -LiteralPath $path -PathType Leaf) {
+    try { Set-SynFileInPlace $tmp $path; return }
+    catch { if (Test-Path -LiteralPath $path -PathType Leaf) { throw } }
+  }
+  [System.IO.File]::Move($tmp, $path)
 }
 
 # Copy a file into the backups folder. Returns the backup path, or '' if the file does not exist.
