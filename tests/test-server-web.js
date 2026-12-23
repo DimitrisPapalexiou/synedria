@@ -280,6 +280,24 @@ for (const lang of ['en', 'el']) {
   ctx.SRV.picked = { Rook: true }; ctx.SRV.push = true;
   let h = ctx.srvPushBox({ job: { files: true, pushPlanError: 'server.push.noBash' }, pushPlan: '' });
   check(text(h).indexOf(T('server.left.notChecked').substring(0, 30)) >= 0 && text(h).indexOf(start('server.push.noBash')) < 0 && /id="srvPush"[^>]*disabled/.test(h) && !/id="srvPush"[^>]*checked/.test(h), lang + ' P10 scan without Git Bash: "could not check", and the box cannot be checked');
+  // Third review: GitHub was asked now; its answer decides the list and the column "Code (git)".
+  ctx.SRV.push = false; ctx.SRV.picked = { Bento: true };
+  const scanWith = (plan) => { ctx.SRV.picked = { Bento: true }; return card(Object.assign({}, scanView, { pushPlan: plan })); };
+  c = scanWith('=== Bento\nCOUNT\tBento\t3\nLIST\tBento\tmain\ta.txt');
+  check(c.text.indexOf(T('server.git.local', { ahead: 3, dirty: 0 })) > 0, lang + ' N1 the column shows the commits that GitHub does not have now (the exporter said 0)');
+  c = scanWith('=== Bento\nRESULT unreachable Bento');
+  check(c.text.indexOf(start('server.push.unreachable', { list: 'Bento' })) > 0 && c.text.indexOf(start('server.push.none')) < 0 && c.text.indexOf(T('server.git.unknown')) > 0, lang + ' N1 GitHub did not answer: said clearly, not "nothing to upload", not "all on GitHub"');
+  c = scanWith('=== Bento\nLIST\tBento\tmain\ta.txt\nRESULT behind Bento');
+  check(c.text.indexOf(start('server.push.behind', { list: 'Bento' })) > 0 && c.html.indexOf('<code>git fetch</code>') > 0, lang + ' N1 GitHub is ahead of this computer: why the list is long');
+  // W5: a long list. The program sends 200 names per branch and the number of the others.
+  const many = ['=== Bento', '=== Rook'];
+  for (let i = 0; i < 200; i++) { many.push('LIST\tBento\twip/main\tf' + i); many.push('LIST\tRook\twip/main\tg' + i); }
+  many.push('MORE\tLIST\tBento\twip/main\t29800', 'MORE\tLIST\tRook\twip/main\t5');
+  ctx.SRV.picked = { Bento: true, Rook: true };
+  h = ctx.srvPushBox({ job: { files: true }, pushPlan: many.join('\n') });
+  check((h.match(/<li /g) || []).length === 201 && text(h).indexOf(T('server.push.listTitle', { n: 30205 })) > 0 && text(h).indexOf('+' + (30005).toLocaleString()) > 0, lang + ' W5 a list of 30205 files: 200 rows, the total and the number of the others');
+  c = card({ ok: true, job: R({ projects: ['P'] }), sessions: two, pushPlan: '=== P\nRESULT skipped noorigin P\nRESULT skipped nocommit P/main' });
+  check(c.text.indexOf(T('server.left.sk.noorigin', { what: 'P' })) > 0 && c.text.indexOf(T('server.left.sk.nocommit', { what: 'P/main' })) > 0 && !c.raw, lang + ' N3 no origin, no commit: a line for each');
   ctx.SRV.push = false; ctx.SRV.picked = {};
 }
 

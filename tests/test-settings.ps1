@@ -193,6 +193,30 @@ Check (@(Get-SynGrownSessions $man).Count -eq 0) 'conversations with the size of
 $g = @(Get-SynGrownSessions $man)
 Check ($g.Count -eq 1 -and $g[0] -eq $ids[1]) 'a message written after the package was made: only that conversation (a file that is gone is not named)'
 Check (@(Get-SynGrownSessions $null).Count -eq 0) 'no manifest: an empty answer, no error'
+$lock = New-Object System.IO.FileStream((Join-Path $hist ($ids[0] + '.jsonl')), [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+try { $g = @(Get-SynGrownSessions $man) } finally { $lock.Dispose() }
+Check ($g -contains $ids[0]) 'a file that is there but cannot be read counts as changed, never as safe'
+# A path over 260 characters, with one more line than the package.
+$longDir = 'C--dev-' + ('x' * 200)
+$longHist = Get-SynXLongPath (Join-Path $proj $longDir)
+[void][System.IO.Directory]::CreateDirectory($longHist)
+[System.IO.File]::WriteAllText(($longHist + '\' + $ids[0] + '.jsonl'), "{}`n{}`n")
+$man2 = [pscustomobject]@{ source = [pscustomobject]@{ projectsRoot = $proj }; files = @([pscustomobject]@{ path = ('projects/' + $longDir + '/' + $ids[0] + '.jsonl'); bytes = 3; kind = 'transcript' }) }
+Check (@(Get-SynGrownSessions $man2).Count -eq 1) 'a path over 260 characters: the change is seen'
+$man2.files[0].bytes = 6
+Check (@(Get-SynGrownSessions $man2).Count -eq 0) 'a path over 260 characters with the size of the package: not changed'
+[System.IO.Directory]::Delete($longHist, $true)
+
+# The list for the page is short, the total is right.
+$sb = New-Object System.Text.StringBuilder
+[void]$sb.Append("=== rook`n")
+for ($i = 0; $i -lt 30000; $i++) { [void]$sb.Append("LIST`trook`twip/main`tf$i`n") }
+[void]$sb.Append("LIST`trook`tmain`ta.txt`nCOUNT`trook`t2`nRESULT blocked t/x`n")
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+$short = (Get-SynShortPushText $sb.ToString()).Split("`n")
+$sw.Stop()
+Check (@($short | Where-Object { $_.StartsWith("LIST`t") }).Count -eq 201 -and $short -contains "MORE`tLIST`trook`twip/main`t29800" -and $short -contains "COUNT`trook`t2" -and $short -contains 'RESULT blocked t/x') 'a list of 30000 files: 200 names per branch and the number of the others'
+Check ($sw.ElapsedMilliseconds -lt 5000) "a list of 30000 files is shortened in a moment ($($sw.ElapsedMilliseconds) ms)"
 
 $scan = New-SynJobId
 $sj = [ordered]@{ id = $scan; phase = 'scan'; state = 'done'; sourceRoot = 'C:\dev' }

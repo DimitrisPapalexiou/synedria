@@ -406,12 +406,10 @@ function Get-SynServerJobView([string]$id) {
   $view.scan = $null
   $view.exportReport = Read-SynJobText $jid 'export-report.md'
   $view.dryRunReport = Read-SynJobText $jid 'import-dryrun.md'
-  $view.pushReport = Read-SynJobText $jid 'push.out'
+  $view.pushReport = Get-SynShortPushText (Read-SynJobText $jid 'push.out')
   # The dry run of the same script: what would go to GitHub (scan) or what stayed only here (prepare
-  # without the box). Only the lines for programs; the page groups them by project.
-  $view.pushPlan = ''
-  $pt = Read-SynJobText $jid 'push-plan.out'
-  if ($pt) { $view.pushPlan = ((@($pt -split "`n") | Where-Object { $_ -match '^(LIST|ENV|NEW)\t|^RESULT |^=== ' }) -join "`n") }
+  # without the box). The page groups the lines by project.
+  $view.pushPlan = Get-SynShortPushText (Read-SynJobText $jid 'push-plan.out')
   $view.importReport = Read-SynJobText $jid 'import-execute.md'
   $view.log = Read-SynJobText $jid 'job.log'
   # What was NOT transferred: the counts of the exporter (conversations outside the projects) and the
@@ -552,9 +550,37 @@ function Get-SynJobSessions([string]$id) {
   return $out.ToArray()
 }
 
+# The output of push-transfer-branches.sh for the page: at most 200 names (LIST, NEW, ENV) per branch, then a
+# line MORE<TAB><LIST|NEW|ENV><TAB><project><TAB><branch><TAB><how many more>. A list of tens of thousands of
+# names would freeze the page. The complete list stays in the file of the job: the upload is compared with it.
+function Get-SynShortPushText([string]$text, [int]$max = 200) {
+  if (-not $text) { return '' }
+  $out = New-Object System.Text.StringBuilder
+  $seen = New-Object 'System.Collections.Generic.Dictionary[string,int]'   # not @{}: branch names differ by case
+  $order = New-Object System.Collections.Generic.List[string]
+  foreach ($ln in $text.Split("`n")) {
+    if ($ln.StartsWith("LIST`t") -or $ln.StartsWith("NEW`t") -or $ln.StartsWith("ENV`t")) {
+      $i = $ln.IndexOf("`t", $ln.IndexOf("`t") + 1)
+      if ($i -gt 0) { $i = $ln.IndexOf("`t", $i + 1) }
+      if ($i -gt 0) {
+        $key = $ln.Substring(0, $i)
+        if (-not $seen.ContainsKey($key)) { $seen[$key] = 0; $order.Add($key) }
+        $seen[$key] = $seen[$key] + 1
+        if ($seen[$key] -gt $max) { continue }
+      }
+    }
+    [void]$out.Append($ln).Append("`n")
+  }
+  foreach ($key in $order) {
+    if ($seen[$key] -gt $max) { [void]$out.Append("MORE`t" + $key + "`t" + ($seen[$key] - $max) + "`n") }
+  }
+  return $out.ToString().TrimEnd("`n")
+}
+
 # The ids of the conversations whose file on this computer no longer has the size that the manifest of the
 # package says: something was written in them after the package was made, and it is not on the server.
-# A file that is gone or cannot be read is not reported (the server has the copy of the package).
+# A file that is gone is not reported (the server has the copy of the package). A file that is there but
+# cannot be read is reported: nobody knows whether something was written in it.
 function Get-SynGrownSessions($manifest) {
   $ids = New-Object System.Collections.Generic.List[string]
   if (-not $manifest -or -not $manifest.source) { return $ids.ToArray() }
@@ -564,10 +590,18 @@ function Get-SynGrownSessions($manifest) {
     if (-not $f -or [string]$f.kind -ne 'transcript') { continue }
     $parts = ([string]$f.path).Split('/')
     if ($parts.Length -ne 3 -or $parts[0] -ne 'projects') { continue }
+    $grown = $true
+    $fs = $null
     try {
-      $fi = New-Object System.IO.FileInfo([System.IO.Path]::Combine($projRoot, $parts[1], $parts[2]))
-      if ($fi.Exists -and $fi.Length -ne [int64]$f.bytes) { $ids.Add([System.IO.Path]::GetFileNameWithoutExtension($parts[2])) }
-    } catch { }
+      $share = [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete
+      $path = Get-SynXLongPath ([System.IO.Path]::Combine($projRoot, $parts[1], $parts[2]))
+      $fs = New-Object System.IO.FileStream($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, $share)
+      $grown = ($fs.Length -ne [int64]$f.bytes)
+    } catch {
+      $why = $_.Exception.GetBaseException()
+      if ($why -is [System.IO.FileNotFoundException] -or $why -is [System.IO.DirectoryNotFoundException]) { $grown = $false }
+    } finally { if ($fs) { $fs.Dispose() } }
+    if ($grown) { $ids.Add([System.IO.Path]::GetFileNameWithoutExtension($parts[2])) }
   }
   return $ids.ToArray()
 }

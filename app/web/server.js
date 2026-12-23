@@ -25,10 +25,12 @@ function srvSteps(job) {
 
 // The lines for programs of scripts/transfer/push-transfer-branches.sh, per project:
 // files (LIST), env (ENV: the .env file that blocks a branch), news (NEW: a file that was not in the list the
-// person saw), blocked, changed, skipped.
+// person saw), blocked, changed, skipped, unreachable (GitHub did not answer), behind (GitHub has commits that
+// this computer does not know), count (commits only here), more (MORE: files that the program left out of the
+// text for the page, only a number; the complete list stays in the job).
 function srvParsePush(text) {
   var by = {}, cur = '';
-  function P(n) { return by[n] || (by[n] = { files: [], branches: [], env: [], news: [], blocked: [], changed: [], skipped: [] }); }
+  function P(n) { return by[n] || (by[n] = { files: [], more: 0, moreEnv: 0, moreNews: 0, branches: [], env: [], news: [], blocked: [], changed: [], skipped: [], unreachable: false, behind: false, count: null }); }
   String(text || '').split('\n').forEach(function (ln) {
     ln = ln.replace(/\r$/, '');
     if (ln.indexOf('=== ') === 0) { cur = ln.substring(4); P(cur); return; }
@@ -39,9 +41,13 @@ function srvParsePush(text) {
       if (f[0] === 'LIST' && x.branches.indexOf(f[2]) < 0) x.branches.push(f[2]);
       return;
     }
-    var m = /^RESULT (blocked|changed) (.+)$/.exec(ln);
+    if (f[0] === 'MORE' && f.length >= 5) { var q = { LIST: 'more', ENV: 'moreEnv', NEW: 'moreNews' }[f[1]]; if (q) P(f[2])[q] += Number(f[4]) || 0; return; }
+    if (f[0] === 'COUNT' && f.length >= 3) { P(f[1]).count = Number(f[2]) || 0; return; }
+    var m = /^RESULT (unreachable|behind) (.+)$/.exec(ln);
+    if (m) { P(m[2])[m[1]] = true; return; }
+    m = /^RESULT (blocked|changed) (.+)$/.exec(ln);
     if (m && cur) { P(cur)[m[1]].push(m[2]); return; }
-    m = /^RESULT skipped (nogit|nocommit|stash|detached|big) (.+)$/.exec(ln);
+    m = /^RESULT skipped (nogit|noorigin|nocommit|stash|detached|big) (.+)$/.exec(ln);
     if (m && cur) P(cur).skipped.push({ why: m[1], what: m[2] });
   });
   return by;
@@ -49,35 +55,46 @@ function srvParsePush(text) {
 
 // The same, only for the given project names (all when the list is empty).
 function srvPushFor(text, names) {
-  var by = srvParsePush(text), out = { files: [], branches: 0, env: [], news: [], blocked: 0, changed: 0, skipped: [] };
+  var by = srvParsePush(text), out = { files: [], total: 0, envTotal: 0, newsTotal: 0, branches: 0, env: [], news: [], blocked: 0, changed: 0, skipped: [], unreachable: [], behind: [] };
   Object.keys(by).forEach(function (n) {
     if (names && names.length && names.indexOf(n) < 0) return;
     var x = by[n];
     ['files', 'env', 'news'].forEach(function (k) {
       x[k].forEach(function (f) { out[k].push({ project: n, branch: f.branch, file: f.file }); });
     });
+    out.total += x.files.length + x.more; out.envTotal += x.env.length + x.moreEnv; out.newsTotal += x.news.length + x.moreNews;
+    if (x.unreachable) out.unreachable.push(n);
+    if (x.behind) out.behind.push(n);
     out.branches += x.branches.length; out.blocked += x.blocked.length; out.changed += x.changed.length;
     x.skipped.forEach(function (k) { out.skipped.push({ project: n, why: k.why, what: k.what }); });
   });
   return out;
 }
 
-function srvFileRows(list) {
-  return '<ul class="steps">' + list.map(function (f) { return '<li class="small-t mono">' + esc(f.project + ' \u00b7 ' + f.branch + ' \u00b7 ' + f.file) + '</li>'; }).join('') + '</ul>';
+// At most 200 rows (a long list would freeze the page), then how many more there are.
+function srvFileRows(list, total) {
+  var n = Math.max(total || 0, list.length), show = list.slice(0, 200);
+  return '<ul class="steps">' + show.map(function (f) { return '<li class="small-t mono">' + esc(f.project + ' \u00b7 ' + f.branch + ' \u00b7 ' + f.file) + '</li>'; }).join('') +
+    (n > show.length ? '<li class="small-t muted">+' + esc((n - show.length).toLocaleString()) + '</li>' : '') + '</ul>';
 }
 
-// A closed list of files: project, branch, file. titleKey says what happens to them. Every file is in it:
-// nothing goes to GitHub that this list does not show.
+// GitHub did not answer, or knows more than this computer: what that means for the list.
+function srvPushNotes(L) {
+  return (L.unreachable.length ? [th('server.push.unreachable', { list: L.unreachable.join(', ') })] : [])
+    .concat(L.behind.length ? [th('server.push.behind', { list: L.behind.join(', ') })] : []);
+}
+
+// A closed list of files: project, branch, file. titleKey says what happens to them, with the total.
 function srvPushList(L, key, titleKey) {
   if (!L.files.length) return '';
-  return '<details class="more" data-k="' + key + '"' + (SRV.open[key] ? ' open' : '') + '><summary>' + ic('chevron') + esc(t(titleKey, { n: L.files.length })) + '</summary>' + srvFileRows(L.files) + '</details>';
+  return '<details class="more" data-k="' + key + '"' + (SRV.open[key] ? ' open' : '') + '><summary>' + ic('chevron') + esc(t(titleKey, { n: L.total })) + '</summary>' + srvFileRows(L.files, L.total) + '</details>';
 }
 
 // Branches that stay here because a .env file is inside their commits, with the files.
 function srvBlockedText(L) {
   var names = [];
   L.env.forEach(function (e) { if (names.indexOf(e.file) < 0) names.push(e.file); });
-  return th('server.push.blocked', { n: L.blocked, file: names.slice(0, 3).join(', ') + (names.length > 3 ? ', ...' : '') }) + srvFileRows(L.env);
+  return th('server.push.blocked', { n: L.blocked, file: names.slice(0, 3).join(', ') + (names.length > 3 ? ', ...' : '') }) + srvFileRows(L.env, L.envTotal);
 }
 
 function srvPollStop() { if (SRV.timer) { clearTimeout(SRV.timer); SRV.timer = null; } }
@@ -380,10 +397,11 @@ function srvNotMovedHtml(v, job, done) {
   if (job.files === true) {
     var L = srvPushFor(job.push === true ? v.pushReport : v.pushPlan, arr(job.projects));
     if (job.push !== true && L.files.length) {
-      items.push(th('server.left.notPushed', { n: L.files.length, b: L.branches }) + srvPushList(L, 'leftPushList', 'server.left.hereList'));
+      items.push(th('server.left.notPushed', { n: L.total, b: L.branches }) + srvPushList(L, 'leftPushList', 'server.left.hereList'));
     }
+    items = items.concat(srvPushNotes(L));
     if (L.blocked) items.push(srvBlockedText(L));
-    if (L.changed) items.push(th('server.push.changed', { n: L.changed }) + srvFileRows(L.news));
+    if (L.changed) items.push(th('server.push.changed', { n: L.changed }) + srvFileRows(L.news, L.newsTotal));
     // The box was not checked and the check itself could not run (no Git Bash, an error): say so.
     if (job.push !== true && job.pushPlanError) items.push(th('server.left.notChecked'));
     if (L.skipped.length) {
@@ -475,11 +493,14 @@ function srvScanHtml(v) {
   else {
     h += '<div class="tbl-wrap"><table class="tbl srv-tbl"><thead><tr><th></th><th>' + esc(t('server.col.project')) + '</th><th>' + esc(t('server.col.sessions')) + '</th><th>' +
       esc(t('server.col.git')) + '</th><th>' + esc(t('server.col.server')) + '</th></tr></thead><tbody>';
+    var plan = srvParsePush(v.pushPlan);
     P.forEach(function (p) {
-      var gitPill;
+      // The exporter counts with what this git remembers of GitHub; the list asked GitHub now. The list wins,
+      // so that this column and the box below never say different things.
+      var gitPill, pl = plan[p.name] || {}, ahead = pl.count != null ? pl.count : p.ahead;
       if (!p.git) gitPill = pill('p-am', t('server.git.none'));
-      else if (p.ahead < 0 || p.dirty < 0) gitPill = pill('p-am', t('server.git.unknown'));
-      else if (p.ahead > 0 || p.dirty > 0) gitPill = '<span class="pill p-wn" title="' + esc(tt('server.git.localHint')) + '">' + esc(t('server.git.local', { ahead: p.ahead, dirty: p.dirty })) + '</span>';
+      else if (pl.unreachable || ahead < 0 || p.dirty < 0) gitPill = pill('p-am', t('server.git.unknown'));
+      else if (ahead > 0 || p.dirty > 0) gitPill = '<span class="pill p-wn" title="' + esc(tt('server.git.localHint')) + '">' + esc(t('server.git.local', { ahead: ahead, dirty: p.dirty })) + '</span>';
       else gitPill = pill('p-ok', t('server.git.ok'));
       var srvPill = {
         ready: pill('p-ok', t('server.on.ready')),
@@ -522,7 +543,8 @@ function srvPushBox(v) {
     '<p class="muted small-t mt0">' + th('server.push.boxHint') + '</p>';
   if (none) h += note('amber', th('server.left.notChecked'));
   else if (!names.length) h += '<p class="muted small-t mt0">' + esc(t('server.push.pickFirst')) + '</p>';
-  else if (!L.files.length && !L.blocked) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
+  else if (!L.files.length && !L.blocked && !L.unreachable.length) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
+  if (names.length) h += srvPushNotes(L).map(function (x) { return note('amber', x); }).join('');
   if (names.length && L.blocked) h += note('amber', srvBlockedText(L));
   return '<div id="srvPushBox">' + h + (names.length ? srvPushList(L, 'pushPlanList', 'server.push.listTitle') : '') + '</div>';
 }
@@ -547,7 +569,7 @@ function srvPushHtml(v, job) {
   var h = '<h4 class="srv-h4">' + esc(t('server.push.title')) + '</h4>';
   if (job.pushError) h += note('amber', th(job.pushError, { tag: job.pushTag || '' }));
   if (n) h += note('ok', th('server.push.ok', { n: n, tag: job.pushTag || '' }));
-  else if (!job.pushError && !L.blocked && !L.changed) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
+  else if (!job.pushError && !L.blocked && !L.changed && !L.unreachable.length) h += '<p class="muted small-t mt0">' + th('server.push.none') + '</p>';
   // Branches that stayed here (a .env file, files that the list did not show): in "What was NOT transferred".
   return h + srvPushList(L, 'pushList', 'server.push.listTitle') + srvReport('server.report.push', v.pushReport);
 }

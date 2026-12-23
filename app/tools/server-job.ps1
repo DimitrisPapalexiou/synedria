@@ -143,7 +143,7 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
   $text = ''
   if (Test-Path -LiteralPath $outF) { try { $text = [string](Read-SynSharedText $outF) } catch { $text = '' } }
   if (Test-Path -LiteralPath $errF) { try { Log ('push stderr: ' + [string](Read-SynSharedText $errF)) } catch { } }
-  $pushedN = 0; $keptN = 0; $failedN = 0; $blockedN = 0; $skippedN = 0; $listN = 0; $changedN = 0
+  $pushedN = 0; $keptN = 0; $failedN = 0; $blockedN = 0; $skippedN = 0; $listN = 0; $changedN = 0; $unreachN = 0
   $short = New-Object System.Collections.Generic.List[string]
   foreach ($ln in ($text -split "`n")) {
     # The list can be long: it stays in its own file, not in the log.
@@ -155,6 +155,7 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
     elseif ($ln.StartsWith('RESULT blocked ')) { $blockedN++ }
     elseif ($ln.StartsWith('RESULT skipped ')) { $skippedN++ }
     elseif ($ln.StartsWith('RESULT changed ')) { $changedN++ }
+    elseif ($ln.StartsWith('RESULT unreachable ')) { $unreachN++ }
   }
   Log ($short.ToArray() -join "`n")
   if ($real) {
@@ -166,6 +167,10 @@ function Invoke-PushStep([bool]$real, [string]$outName, [string]$prefix) {
   $job[$prefix + 'Skipped'] = $skippedN
   $job[$prefix + 'Listed'] = $listN
   $job[$prefix + 'Changed'] = $changedN
+  $job[$prefix + 'Unreachable'] = $unreachN
+  # In the list of the scan a project whose server did not answer is only named (it has no list, so
+  # nothing of it can go up); in the real upload it is a failure.
+  if ($real) { $failedN += $unreachN }
   if (-not $job[$prefix + 'Error']) {
     if ($failedN -gt 0 -or -not $text.Contains('tag: ' + $tag)) { $job[$prefix + 'Error'] = 'server.push.failed' }
   }
