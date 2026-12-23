@@ -26,7 +26,6 @@ $script:SynLimits = @{
   ratioFrom      = 1GB
   spareBytes     = 200MB   # stays free on the disk
 }
-$script:RxSynId = '^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$'
 # In a package only the real form of an id is accepted: a UUID. An id is a file name and a folder name next to
 # "memory", which Claude reads in every new conversation: the word "memory" must never pass as an id.
 $script:RxSynUuid = '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z'
@@ -289,12 +288,13 @@ function Get-SynRecordInfo([string]$text) {
   $info = [ordered]@{
     sessionId = ''; cliSessionId = ''; lastAssistantCliSessionId = ''; prior = @()
     cwd = ''; originCwd = ''; title = ''; archived = $false
-    lastActivityAt = [int64]0; createdAt = [int64]0; worktree = $false; bridge = 0
+    lastActivityAt = [int64]0; createdAt = [int64]0; worktree = $false
+    titleSource = ''; model = ''; effort = ''
   }
   $o = $null
   try { $o = ConvertFrom-Json -InputObject $text } catch { $o = $null }
   if ($o) {
-    foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title') {
+    foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title', 'titleSource', 'model', 'effort') {
       $v = Get-SynProp $o $k ''
       if ($v -is [string]) { $info[$k] = $v }
     }
@@ -302,7 +302,6 @@ function Get-SynRecordInfo([string]$text) {
     $info.archived = ((Get-SynProp $o 'isArchived' $false) -eq $true)
     foreach ($k in 'lastActivityAt', 'createdAt') { try { $info[$k] = [int64](Get-SynProp $o $k 0) } catch { } }
     $info.worktree = [bool](Get-SynProp $o 'worktreePath' '')
-    $info.bridge = @(@(Get-SynProp $o 'bridgeSessionIds' @()) | Where-Object { $_ }).Count
     return $info
   }
   # Fallback when the JSON parser of PowerShell 5.1 refuses the file: the first match is the top-level key.
@@ -313,14 +312,12 @@ function Get-SynRecordInfo([string]$text) {
     if ($m.Groups[2].Success) { return (ConvertFrom-SynJsonFragment $m.Groups[2].Value) }
     return $m.Groups[1].Value
   }
-  foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title') { $info[$k] = [string](& $get $k) }
+  foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title', 'titleSource', 'model', 'effort') { $info[$k] = [string](& $get $k) }
   $info.archived = ((& $get 'isArchived') -eq 'true')
   foreach ($k in 'lastActivityAt', 'createdAt') { $v = [string](& $get $k); if ($v -match '^\d+$') { $info[$k] = [int64]$v } }
   $pm = [regex]::Match($text, '"priorCliSessionIds":\s*\[([^\]]*)\]')
   if ($pm.Success) { $info.prior = @([regex]::Matches($pm.Groups[1].Value, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }) }
   $info.worktree = $text.Contains('"worktreePath":"')
-  $bm = [regex]::Match($text, '"bridgeSessionIds":\s*\[([^\]]*)\]')
-  if ($bm.Success) { $info.bridge = [regex]::Matches($bm.Groups[1].Value, '"[^"]+"').Count }
   return $info
 }
 
@@ -385,39 +382,115 @@ function Find-SynDesktopRecord([string]$cliId, $Index) {
   return $best
 }
 
-# What changes in a Desktop record when it goes to another computer. Text edits only, so every
-# other byte of the (undocumented) record stays as Claude Desktop wrote it.
-#  - bridgeSessionIds (Remote Control links of the sending computer) become [].
-#  - Only when the project is in another folder here: the values of cwd and originCwd, and the
-#    worktree fields are removed (the worktree of the sending computer does not exist here).
-function Convert-SynDesktopRecord([string]$text, [string[]]$oldPaths, [string]$newCwd) {
-  $r = @{ text = $text; bridgeCleared = 0; pathsChanged = 0 }
-  $rxB = New-Object System.Text.RegularExpressions.Regex('"bridgeSessionIds":\[[^\]]+\]')
-  $r.bridgeCleared = $rxB.Matches($r.text).Count
-  if ($r.bridgeCleared -gt 0) { $r.text = $rxB.Replace($r.text, '"bridgeSessionIds":[]') }
-  if (-not $newCwd) { return $r }
-  $newEsc = (ConvertTo-SynJsonString $newCwd $false)
-  $newEsc = $newEsc.Substring(1, $newEsc.Length - 2)
-  foreach ($old in @($oldPaths | Where-Object { $_ } | Sort-Object -Unique)) {
-    if ($old -eq $newCwd) { continue }
-    $oldEsc = (ConvertTo-SynJsonString $old $false)
-    $oldEsc = $oldEsc.Substring(1, $oldEsc.Length - 2)
-    $rx = New-Object System.Text.RegularExpressions.Regex('"(cwd|originCwd)":"' + [regex]::Escape($oldEsc) + '"')
-    $n = $rx.Matches($r.text).Count
-    if ($n -gt 0) {
-      $r.pathsChanged += $n
-      $eval = [System.Text.RegularExpressions.MatchEvaluator] { param($m) '"' + $m.Groups[1].Value + '":"' + $newEsc + '"' }.GetNewClosure()
-      $r.text = $rx.Replace($r.text, $eval)
+# A Desktop record for another computer, made NEW from a short list of fields. Nothing else of the original
+# goes through, also not a field that Synedria does not know: the original holds permissions that were given,
+# tools, servers and the e-mail address of the account. Used when a file is made AND when it is taken, so a
+# record that somebody wrote by hand gives no permission here.
+# $info: Get-SynRecordInfo. $Ids: the transcripts that are in the package. $Cwd: the project folder.
+function New-SynDesktopRecord($info, [string]$DesktopId, [string]$MainId, [string[]]$Ids, [string]$Cwd) {
+  $rec = [ordered]@{ sessionId = $DesktopId; cliSessionId = $MainId }
+  if ($info.lastAssistantCliSessionId -and $Ids -contains $info.lastAssistantCliSessionId) { $rec.lastAssistantCliSessionId = [string]$info.lastAssistantCliSessionId }
+  $rec.priorCliSessionIds = @(@($info.prior) | Where-Object { $_ -match $script:RxSynUuid -and $Ids -contains $_ -and $_ -ne $MainId } | Select-Object -Unique)
+  $rec.cwd = $Cwd
+  $rec.originCwd = $Cwd
+  $title = Get-SynShort (([string]$info.title) -replace '\p{Cc}', ' ') 300
+  if ($title) {
+    $rec.title = $title
+    if ([string]$info.titleSource -cmatch '^[a-zA-Z]{1,20}\z') { $rec.titleSource = [string]$info.titleSource }
+  }
+  foreach ($k in 'createdAt', 'lastActivityAt') {
+    # Milliseconds between the years 2000 and 2100.
+    if ($info[$k] -ge 946684800000 -and $info[$k] -le 4102444800000) { $rec[$k] = [int64]$info[$k] }
+  }
+  $rec.isArchived = ($info.archived -eq $true)
+  if ([string]$info.model -cmatch '^[A-Za-z0-9][A-Za-z0-9._:@/\[\]-]{0,79}\z') { $rec.model = [string]$info.model }
+  if ([string]$info.effort -cmatch '^[a-z]{1,16}\z') { $rec.effort = [string]$info.effort }
+  $rec.permissionMode = 'default'
+  $rec.sessionPermissionUpdates = @()
+  $rec.bridgeSessionIds = @()
+  return $rec
+}
+
+# A record in a package must say the same as the manifest. Returns '' or what is wrong.
+function Test-SynRecordMatches($info, $s) {
+  $ids = @(@($s.cliSessionIds) | ForEach-Object { [string]$_ })
+  $main = [string]$s.mainCliSessionId
+  if ($info.sessionId -cne [string]$s.desktopSessionId) { return 'the Claude Desktop record has another id than the manifest' }
+  if ($ids -notcontains $main) { return 'the conversation itself is not in the package' }
+  if ($info.cliSessionId -and $info.cliSessionId -ne $main) { return 'the Claude Desktop record names another conversation than the manifest' }
+  $known = @(@([string]$s.cwd, [string](Get-SynProp $s 'originCwd' '')) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\', '/') })
+  foreach ($k in 'cwd', 'originCwd') {
+    $v = ([string]$info[$k]).TrimEnd('\', '/')
+    if ($v -and $known -notcontains $v) { return 'the Claude Desktop record names another folder than the manifest' }
+  }
+  return ''
+}
+
+$script:RxSynJsonToken = New-Object System.Text.RegularExpressions.Regex('"[^"\\]*(?:\\.[^"\\]*)*"|[{}\[\]:,]|[^\s{}\[\]:,"]+', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+
+# Changes values of the outermost object of a JSON text and leaves every other character as it is. $changes:
+# key -> the new value as JSON text. A key that is missing is added at the start. Throws when the text is not
+# one JSON object. (PowerShell 5.1 cannot read and write a record of Claude Desktop without changing it.)
+function Set-SynJsonTop([string]$text, $changes) {
+  $spans = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
+  $depth = 0; $key = ''; $from = -1; $open = -1; $wantKey = $false; $closed = $false
+  $m = $script:RxSynJsonToken.Match($text)
+  while ($m.Success) {
+    $t = $m.Value
+    if ($t -eq '{' -or $t -eq '[') {
+      if ($depth -eq 0) {
+        if ($t -ne '{' -or $open -ge 0) { throw 'not one JSON object' }
+        $open = $m.Index; $wantKey = $true
+      }
+      $depth++
+    } elseif ($t -eq '}' -or $t -eq ']') {
+      if ($depth -eq 1 -and $from -ge 0) { $spans[$key] = @($from, $m.Index); $from = -1 }
+      $depth--
+      if ($depth -lt 0) { throw 'not one JSON object' }
+      if ($depth -eq 0) { $closed = $true }
+    } elseif ($depth -eq 1) {
+      if ($t -eq ',') { if ($from -ge 0) { $spans[$key] = @($from, $m.Index) }; $from = -1; $wantKey = $true }
+      elseif ($t -eq ':' -and $from -lt 0) { $from = $m.Index + 1 }
+      elseif ($wantKey) { $key = $t.Trim('"'); $wantKey = $false }
     }
+    $m = $m.NextMatch()
   }
-  foreach ($k in 'worktreePath', 'worktreeName') {
-    $val = '"' + $k + '":"(?:[^"\\]|\\.)*"'
-    $rxA = New-Object System.Text.RegularExpressions.Regex($val + ',')
-    $rxZ = New-Object System.Text.RegularExpressions.Regex(',' + $val)
-    if ($rxA.IsMatch($r.text)) { $r.text = $rxA.Replace($r.text, '', 1); $r.pathsChanged++ }
-    elseif ($rxZ.IsMatch($r.text)) { $r.text = $rxZ.Replace($r.text, '', 1); $r.pathsChanged++ }
+  if (-not $closed -or $depth -ne 0) { throw 'not one JSON object' }
+  $new = ''
+  $edits = New-Object System.Collections.Generic.List[object]
+  foreach ($k in @($changes.Keys)) {
+    if ($spans.ContainsKey($k)) { $edits.Add(@{ from = $spans[$k][0]; to = $spans[$k][1]; value = [string]$changes[$k] }) }
+    else { $new += '"' + $k + '":' + [string]$changes[$k] + $(if ($spans.Count) { ',' } else { '' }) }
   }
-  return $r
+  foreach ($x in @($edits | Sort-Object -Property { $_.from } -Descending)) { $text = $text.Substring(0, $x.from) + $x.value + $text.Substring($x.to) }
+  if ($new) { $text = $text.Insert($open + 1, $new) }
+  return $text
+}
+
+# The record of this computer stays, with its own settings and permissions. Only what belongs to the
+# conversation comes from $rec (New-SynDesktopRecord): ids, the title, the last activity. Returns the text of the
+# record; it is the text that came in when nothing differs.
+function Merge-SynDesktopRecord([string]$text, $rec) {
+  $have = Get-SynRecordInfo $text
+  $set = [ordered]@{}
+  if ($have.cliSessionId -ne $rec.cliSessionId) { $set.cliSessionId = ConvertTo-SynJsonString $rec.cliSessionId $false }
+  if ($rec.Contains('lastAssistantCliSessionId') -and $have.lastAssistantCliSessionId -ne $rec.lastAssistantCliSessionId) {
+    $set.lastAssistantCliSessionId = ConvertTo-SynJsonString $rec.lastAssistantCliSessionId $false
+  }
+  # No older part gets lost: the ids of this computer stay in the list, also the one that was the current one.
+  $prior = New-Object System.Collections.Generic.List[string]
+  foreach ($x in @($have.prior) + @($have.cliSessionId) + @($rec.priorCliSessionIds)) {
+    if ($x -and $x -ne $rec.cliSessionId -and -not $prior.Contains($x)) { $prior.Add($x) }
+  }
+  $was = @(@($have.prior) | Where-Object { $_ -ne $rec.cliSessionId })
+  if ($prior.Count -ne $was.Count) { $set.priorCliSessionIds = '[' + (@($prior | ForEach-Object { ConvertTo-SynJsonString $_ $false }) -join ',') + ']' }
+  if ($rec.Contains('title') -and $have.title -cne $rec.title -and (Get-SynShort ($have.title -replace '\p{Cc}', ' ') 300) -cne $rec.title) {
+    $set.title = ConvertTo-SynJsonString $rec.title $false
+    if ($rec.Contains('titleSource')) { $set.titleSource = ConvertTo-SynJsonString $rec.titleSource $false }
+  }
+  if ($rec.Contains('lastActivityAt') -and $have.lastActivityAt -ne $rec.lastActivityAt) { $set.lastActivityAt = $rec.lastActivityAt.ToString($script:Inv) }
+  if ($set.Count -eq 0) { return $text }
+  return (Set-SynJsonTop $text $set)
 }
 
 # ---------- send (this computer -> transfer folder) ----------
@@ -469,7 +542,7 @@ function Add-SynZipBytes($zip, [byte[]]$bytes, [string]$entryName) {
 # and the files that belong to it. Read only. $null when the conversation is not here.
 # $Index: see Get-SynDesktopRecordIndex.
 function Get-SynSessionSource([string]$Project, [string]$Id, $Index) {
-  if ($Project -notmatch '^[A-Za-z0-9-]{1,260}$' -or $Id -notmatch $script:RxSynId) { return $null }
+  if ($Project -notmatch '^[A-Za-z0-9-]{1,260}$' -or $Id -notmatch $script:RxSynUuid) { return $null }
   $projDir = Join-Path (Get-ClaudeProjectsRoot) $Project
   $mainFile = Join-Path $projDir ($Id + '.jsonl')
   if (-not (Test-Path -LiteralPath $mainFile -PathType Leaf)) { return $null }
@@ -494,9 +567,9 @@ function Get-SynSessionSource([string]$Project, [string]$Id, $Index) {
   $ids = New-Object System.Collections.Generic.List[string]
   $mainId = $Id
   if ($recInfo) {
-    if ($recInfo.cliSessionId -match $script:RxSynId) { $mainId = $recInfo.cliSessionId }
+    if ($recInfo.cliSessionId -match $script:RxSynUuid) { $mainId = $recInfo.cliSessionId }
     foreach ($x in @($mainId, $recInfo.lastAssistantCliSessionId) + @($recInfo.prior) + @($Id)) {
-      if ($x -and $x -match $script:RxSynId -and -not $ids.Contains($x)) { $ids.Add($x) }
+      if ($x -and $x -match $script:RxSynUuid -and -not $ids.Contains($x)) { $ids.Add($x) }
     }
   } else { $ids.Add($Id) }
 
@@ -541,6 +614,12 @@ function Get-SynSessionSource([string]$Project, [string]$Id, $Index) {
     }
   }
   if ($usedIds.Count -eq 0) { return $null }
+  if ($rec -and -not $usedIds.Contains($mainId)) {
+    # The transcript that the record names is not in this folder: without it the record helps nobody.
+    $rec = $null; $recBytes = $null; $recInfo = $null; $mainId = $Id
+  }
+  # The record leaves this computer only as the short list of fields.
+  if ($rec) { $recBytes = $script:Utf8NoBom.GetBytes((ConvertTo-SynJson (New-SynDesktopRecord $recInfo $recInfo.sessionId $mainId $usedIds.ToArray() $cwd) -Compress)) }
   return @{
     project = $Project; id = $Id; mainId = $mainId; sinfo = $sinfo; rec = $rec; recBytes = $recBytes; recInfo = $recInfo
     cwd = $cwd; originCwd = $originCwd; title = $title; usedIds = $usedIds.ToArray(); todo = $todo.ToArray(); skipped = $skipped; bytes = $bytes
@@ -609,7 +688,7 @@ function Write-SynPackage($source, [string]$path, $from) {
 # Send one session: one zip in the transfer folder. The source is only read.
 function Export-SynSession([string]$Project, [string]$Id) {
   $r = [ordered]@{ ok = $false; exported = $false; message = $null; warnings = @() }
-  if ($Project -notmatch '^[A-Za-z0-9-]{1,260}$' -or $Id -notmatch $script:RxSynId) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
+  if ($Project -notmatch '^[A-Za-z0-9-]{1,260}$' -or $Id -notmatch $script:RxSynUuid) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
   if (-not (Test-Path -LiteralPath (Join-Path (Join-Path (Get-ClaudeProjectsRoot) $Project) ($Id + '.jsonl')) -PathType Leaf)) { $r.message = @{ key = 'transfer.err.noSession' }; return $r }
   $dir = Get-SynTransferDir
   $r.dir = $dir
@@ -991,17 +1070,11 @@ function Get-SynFilePrefixSha([string]$path, [int64]$count) {
 
 # True when the file on this computer is exactly the start of the incoming copy: the other computer only
 # added to it, so nothing of this computer is lost by the replace.
-function Test-SynLocalIsStart($pkg, $w, [string]$path) {
+function Test-SynLocalIsStart($pkg, $w, [string]$path) {   # $w.here: the SHA-256 of $path
   $len = (New-Object System.IO.FileInfo($path)).Length
   if ($len -ge $w.size) { return $false }
   if ($len -eq 0) { return $true }
-  $want = Get-SynSha256File $path
-  if ($w.bytes) {
-    $part = New-Object byte[] $len
-    [System.Array]::Copy([byte[]]$w.bytes, $part, $len)
-    return ((Get-SynSha256Bytes $part) -eq $want)
-  }
-  return ((Get-SynEntryPrefixSha $pkg.entries[$w.entry] $len) -eq $want)
+  return ((Get-SynEntryPrefixSha $pkg.entries[$w.entry] $len) -eq $w.here)
 }
 
 # A folder that the person wrote or pasted ("Copy as path" of Windows adds quotes): its full path, with the
@@ -1037,7 +1110,7 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
     title = [string]$s.title; fromComputer = [string]$m.source.computer; createdAt = [string]$m.createdAt
     cwd = $cwd; targetCwd = ''; pathMode = ''; candidates = @(); experimental = $false
     projectPath = ''; desktop = $null; archived = [bool](Get-SynProp $s 'archived' $false)
-    items = @(); add = 0; same = 0; replace = 0; conflict = 0; both = 0; sidecar = 0; bridgeCleared = 0
+    items = @(); add = 0; same = 0; replace = 0; conflict = 0; both = 0; sidecar = 0
     claudeRunning = (Test-SynMoveBlocked); needsConfirm = $false; message = $null
   }
   $out = @{ plan = $plan; work = @() }
@@ -1073,22 +1146,31 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
     $en = [string]$f.entry
     $kind = [string]$f.kind
     if ($kind -eq 'desktop' -and $dt.mode -ne 'record') { continue }
-    $w = @{ entry = $en; kind = $kind; rawSha = [string]$f.sha256; expectedSha = [string]$f.sha256; size = [int64]$f.size; stamp = [string]$f.stamp; bytes = $null; target = ''; name = ''; action = '' }
+    $w = @{ entry = $en; kind = $kind; rawSha = [string]$f.sha256; expectedSha = [string]$f.sha256; size = [int64]$f.size; stamp = [string]$f.stamp; bytes = $null; target = ''; name = ''; action = ''; here = ''; recordSame = $false; newer = $false }
     if ($kind -eq 'desktop') {
       $w.name = $en.Substring('desktop/'.Length)
       $w.target = Join-Path $dt.dir $w.name
-      # The record is small: read it now, check it, and apply the text edits.
+      # The record is small: read it now, check it, and make the one that is written here.
       $raw = Read-SynEntryBytes $pkg.entries[$en] $script:SynLimits.recordBytes
       if ((Get-SynSha256Bytes $raw) -ne $w.rawSha) { $plan.message = @{ key = 'transfer.err.hash' }; return $out }
-      $newCwd = ''
-      if ($plan.pathMode -eq 'changed') { $newCwd = $plan.targetCwd }
-      $conv = Convert-SynDesktopRecord ([System.Text.Encoding]::UTF8.GetString($raw)) @($cwd, [string](Get-SynProp $s 'originCwd' '')) $newCwd
-      $plan.bridgeCleared = $conv.bridgeCleared
-      if ($conv.text -ne [System.Text.Encoding]::UTF8.GetString($raw)) {
-        $w.bytes = $script:Utf8NoBom.GetBytes($conv.text)
-        $w.expectedSha = Get-SynSha256Bytes $w.bytes
-        $w.size = [int64]$w.bytes.Length
-      } else { $w.bytes = $raw }
+      $info = Get-SynRecordInfo ([System.Text.Encoding]::UTF8.GetString($raw))
+      $why = Test-SynRecordMatches $info $s
+      if ($why) { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = $why } }; return $out }
+      $rec = New-SynDesktopRecord $info ([string]$s.desktopSessionId) ([string]$s.mainCliSessionId) @(@($s.cliSessionIds) | ForEach-Object { [string]$_ }) $plan.targetCwd
+      $text = ConvertTo-SynJson $rec -Compress
+      if (Test-Path -LiteralPath $w.target -PathType Leaf) {
+        # A record of this conversation is here: it stays, and only takes what belongs to the conversation.
+        $hereBytes = Read-SynSharedBytes $w.target
+        $w.here = Get-SynSha256Bytes $hereBytes
+        $hereText = [System.Text.Encoding]::UTF8.GetString($hereBytes)
+        try { $text = Merge-SynDesktopRecord $hereText $rec }
+        catch { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'the Claude Desktop record of this computer cannot be read: ' + $w.name } }; return $out }
+        $w.recordSame = ($text -ceq $hereText)
+        $w.newer = ($rec.Contains('lastActivityAt') -and $rec.lastActivityAt -gt (Get-SynRecordInfo $hereText).lastActivityAt)
+      }
+      $w.bytes = $script:Utf8NoBom.GetBytes($text)
+      $w.expectedSha = Get-SynSha256Bytes $w.bytes
+      $w.size = [int64]$w.bytes.Length
     } else {
       $rel = $en.Substring('projects/'.Length)
       $w.name = $rel
@@ -1103,14 +1185,12 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
     if (-not (Test-Path -LiteralPath $w.target)) { $w.action = 'add' }
     elseif (Test-Path -LiteralPath $w.target -PathType Container) { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'a folder is in the way: ' + $w.target } }; return $out }
     else {
-      $fi = New-Object System.IO.FileInfo($w.target)
-      $same = $false
-      if ($fi.Length -eq $w.size) { $same = ((Get-SynSha256File $w.target) -eq $w.expectedSha) }
-      if ($same) { $w.action = 'same' }
+      # The SHA-256 of the file as it is now: right before the replace it must still be the same.
+      if ($kind -ne 'desktop') { $w.here = Get-SynSha256File $w.target }
+      if ($w.recordSame -or ($kind -ne 'desktop' -and $w.here -eq $w.expectedSha)) { $w.action = 'same' }
       elseif ($kind -eq 'desktop') {
         # Decided below, after the files of the conversation.
         $w.action = 'pending'
-        $w.newer = ((ConvertTo-SynUtc $w.stamp) -gt (ConvertTo-SynUtc (Get-SynFileStamp $w.target $kind)))
       } else {
         # Replace without a question only when the copy here is the start of the incoming copy (the
         # other computer only added to it). A conversation that went on on BOTH computers is a
@@ -1280,7 +1360,7 @@ function Invoke-SynTransferImport([string]$Package, [string]$TargetCwd, [switch]
         cwd = $plan.cwd; targetCwd = $plan.targetCwd; pathMode = $plan.pathMode
         desktopSessionId = [string]$pkg.manifest.session.desktopSessionId
         cliSessionIds = @($pkg.manifest.session.cliSessionIds)
-        desktopDir = [string]$plan.desktop.dir; bridgeCleared = $plan.bridgeCleared
+        desktopDir = [string]$plan.desktop.dir
       })
     Write-SynLog 'actions.log' ("transfer import {0}: {1} files, errors {2}, record {3}" -f $Package, $done.Count, $errors.Count, $mname)
 

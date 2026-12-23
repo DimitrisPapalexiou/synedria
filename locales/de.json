@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "Claude Desktop hat auf diesem Computer einen Kontoordner, und er gehört nicht zum Konto des sendenden Computers. Der Eintrag kommt in diesen Ordner. Experimentell.",
   "transfer.plan.tombstone": "Sie haben diese Unterhaltung früher in Claude Desktop auf diesem Computer gelöscht. Synedria kann nicht prüfen, ob Claude Desktop sie wieder anzeigt.",
   "transfer.plan.archived": "Diese Unterhaltung ist archiviert. In Claude Desktop finden Sie sie bei den archivierten Sitzungen.",
-  "transfer.plan.bridge": "Die Remote Control-Verbindung des sendenden Computers wird nicht kopiert. Aktivieren Sie Remote Control hier erneut, wenn Sie es verwenden.",
   "transfer.experimental": "Experimentell: Auf diesem Computer liegt das Projekt in einem anderen Ordner ({target} statt {source}). Synedria ändert nur den Pfad im Eintrag von Claude Desktop. Synedria hat das nicht mit jeder Version von Claude Desktop getestet.",
   "transfer.choose": "Der Ordner {cwd} ist auf diesem Computer nicht vorhanden. Wählen Sie aus, wo sich das Projekt hier befindet:",
   "transfer.chooseOpt": "Ordner auswählen...",

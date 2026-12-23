@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "Claude Desktop su questo computer ha una sola cartella account, e non è l'account del computer che ha inviato la conversazione. La voce va lì. Sperimentale.",
   "transfer.plan.tombstone": "In passato hai eliminato questa conversazione in Claude Desktop su questo computer. Synedria non può controllare se Claude Desktop la mostra di nuovo.",
   "transfer.plan.archived": "Questa conversazione è archiviata. In Claude Desktop la trovi tra le sessioni archiviate.",
-  "transfer.plan.bridge": "Il collegamento Remote Control del computer che ha inviato la conversazione non viene copiato. Riattiva Remote Control qui se lo usi.",
   "transfer.experimental": "Sperimentale: su questo computer il progetto è in un'altra cartella ({target} invece di {source}). Synedria cambia solo il percorso nella voce di Claude Desktop. Synedria non l'ha provato con ogni versione di Claude Desktop.",
   "transfer.choose": "La cartella {cwd} non esiste su questo computer. Scegli dove si trova il progetto qui:",
   "transfer.chooseOpt": "Scegli una cartella...",

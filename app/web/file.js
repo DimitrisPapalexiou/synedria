@@ -271,7 +271,6 @@ function fileDetailsHtml(c) {
   if (d.mode === 'record' && !d.sameAccount) notes.push(esc(t('transfer.plan.otherAccount')));
   if (d.tombstone) notes.push(esc(t('transfer.plan.tombstone')));
   if (c.archived) notes.push(esc(t('transfer.plan.archived')));
-  if (c.bridgeCleared) notes.push(esc(t('transfer.plan.bridge')));
   return '<details class="more file-more"><summary>' + ic('chevron') + esc(t('file.details')) + '</summary>' + kvRows([
     [t('transfer.plan.code'), '<code>' + esc(c.targetCwd) + '</code>'],
     [t('transfer.plan.history'), '<code>' + esc(c.projectPath) + '</code>'],
@@ -305,6 +304,7 @@ function renderFilePlan() {
     '<p class="muted small-t">' + th('file.planFrom', { file: OFILE.name, computer: first.fromComputer, date: fmtDate(first.createdAt) }) + '</p>' +
     '<div class="rows file-list">' + L.map(fileRowHtml).join('') + '</div>' +
     (P.claudeRunning ? '<div id="fileRunning">' + xferRunningNote() + '<div class="actions"><button type="button" class="btn btn-sm" data-fcheck>' + ic('refresh') + '<span>' + esc(t('move.btnCheckAgain')) + '</span></button></div></div>' : '') +
+    '<p class="small-t">' + esc(t('transfer.plan.defaults')) + '</p>' +
     '<p class="small-t">' + esc(t('file.importNote')) + '</p>' +
     '<div class="actions"><b id="fileCount">' + esc(t('file.chosen', { n: n, all: L.length })) + '</b>' +
     '<button type="button" class="btn btn-primary" id="fileImport"' + (n && !P.claudeRunning ? '' : ' disabled') + '>' + ic('check') + '<span>' + esc(t('file.btnImport')) + '</span></button>' +

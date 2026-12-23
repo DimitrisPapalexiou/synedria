@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "Bu bilgisayardaki Claude Desktop'ın tek bir hesap klasörü var ve bu, gönderen bilgisayarın hesabı değil. Kayıt oraya yazılır. Deneysel.",
   "transfer.plan.tombstone": "Bu konuşmayı geçmişte bu bilgisayarda Claude Desktop'ta sildiniz. Synedria, Claude Desktop'ın onu yeniden gösterip göstermediğini denetleyemez.",
   "transfer.plan.archived": "Bu konuşma arşivlenmiş. Claude Desktop'ta onu arşivlenmiş oturumlar arasında bulursunuz.",
-  "transfer.plan.bridge": "Gönderen bilgisayarın Remote Control bağlantısı kopyalanmaz. Kullanıyorsanız Remote Control'ü burada yeniden açın.",
   "transfer.experimental": "Deneysel: bu bilgisayarda proje başka bir klasörde ({source} yerine {target}). Synedria, Claude Desktop kaydında yalnızca yolu değiştirir. Synedria bunu Claude Desktop'ın her sürümüyle test etmedi.",
   "transfer.choose": "Bu bilgisayarda şu klasör yok: {cwd}. Projenin burada nerede olduğunu seçin:",
   "transfer.chooseOpt": "Bir klasör seçin...",

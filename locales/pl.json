@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "Claude Desktop na tym komputerze ma jeden folder konta i nie jest to konto komputera wysyłającego. Wpis trafi tam. Funkcja eksperymentalna.",
   "transfer.plan.tombstone": "Ta konwersacja została kiedyś usunięta w Claude Desktop na tym komputerze. Synedria nie może sprawdzić, czy Claude Desktop pokaże ją ponownie.",
   "transfer.plan.archived": "Ta konwersacja jest zarchiwizowana. W Claude Desktop znajdziesz ją wśród zarchiwizowanych sesji.",
-  "transfer.plan.bridge": "Połączenie Remote Control komputera wysyłającego nie jest kopiowane. Jeśli używasz Remote Control, włącz tę funkcję ponownie tutaj.",
   "transfer.experimental": "Funkcja eksperymentalna: na tym komputerze projekt jest w innym folderze ({target} zamiast {source}). Synedria zmienia tylko ścieżkę we wpisie Claude Desktop. Synedria nie testowała tego z każdą wersją Claude Desktop.",
   "transfer.choose": "Folder {cwd} nie istnieje na tym komputerze. Wybierz, gdzie jest tutaj projekt:",
   "transfer.chooseOpt": "Wybierz folder...",

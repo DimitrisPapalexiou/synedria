@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "У Claude Desktop на этом компьютере одна папка учетной записи, и это не учетная запись компьютера-отправителя. Запись будет сохранена туда. Экспериментальная функция.",
   "transfer.plan.tombstone": "Раньше вы удалили эту беседу в Claude Desktop на этом компьютере. Synedria не может проверить, покажет ли ее Claude Desktop снова.",
   "transfer.plan.archived": "Эта беседа находится в архиве. В Claude Desktop ее можно найти среди архивных сеансов.",
-  "transfer.plan.bridge": "Связь Remote Control компьютера-отправителя не копируется. Если вы используете Remote Control, включите его здесь снова.",
   "transfer.experimental": "Экспериментальная функция: на этом компьютере проект находится в другой папке ({target} вместо {source}). Synedria меняет только путь в записи Claude Desktop. Synedria не проверяла это со всеми версиями Claude Desktop.",
   "transfer.choose": "Папки {cwd} нет на этом компьютере. Выберите, где здесь находится проект:",
   "transfer.chooseOpt": "Выбрать папку...",

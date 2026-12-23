@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "Claude Desktop a un seul dossier de compte sur cet ordinateur, et ce n'est pas le compte de l'ordinateur d'origine. L'enregistrement va dans ce dossier. Fonction expérimentale.",
   "transfer.plan.tombstone": "Vous avez supprimé cette conversation dans Claude Desktop sur cet ordinateur par le passé. Synedria ne peut pas vérifier si Claude Desktop l'affiche à nouveau.",
   "transfer.plan.archived": "Cette conversation est archivée. Dans Claude Desktop, vous la trouvez avec les sessions archivées.",
-  "transfer.plan.bridge": "Le lien Remote Control de l'ordinateur d'origine n'est pas copié. Réactivez Remote Control ici si vous l'utilisez.",
   "transfer.experimental": "Expérimental : sur cet ordinateur, le projet est dans un autre dossier ({target} au lieu de {source}). Synedria modifie uniquement le chemin dans l'enregistrement de Claude Desktop. Synedria n'a pas testé cela avec toutes les versions de Claude Desktop.",
   "transfer.choose": "Le dossier {cwd} n'existe pas sur cet ordinateur. Choisissez où se trouve le projet ici :",
   "transfer.chooseOpt": "Choisir un dossier...",

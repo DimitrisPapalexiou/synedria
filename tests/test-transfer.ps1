@@ -121,7 +121,7 @@ $big = New-Object byte[] 3300000
 New-File (Join-Path $projA 'memory\MEMORY.md') '# notes of the project, not of one conversation'
 
 $deskA = Desk 'A' $acc $org
-$rec1Text = '{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","cwd":"' + (Esc $cwd1) + '","originCwd":"' + (Esc $cwd1) + '","createdAt":1793527200000,"lastActivityAt":1793527500000,"model":"claude-fable-5","isArchived":false,"title":"' + $title1 + '","titleSource":"auto","lastAssistantCliSessionId":"' + $id1 + '","priorCliSessionIds":["' + $idPrior + '"],"bridgeSessionIds":["session_0123456789abcdefghijklmnopqr"],"enabledMcpTools":{"a:b":true},"remoteMcpServersConfig":[{"name":"x","url":"https://example.invalid/mcp","tools":[{"name":"t","inputSchema":{"properties":{"password":{"type":"string"}}}}]}],"spawnSeed":{"n":1}}'
+$rec1Text = '{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","cwd":"' + (Esc $cwd1) + '","originCwd":"' + (Esc $cwd1) + '","createdAt":1793527200000,"lastActivityAt":1793527500000,"model":"claude-fable-5","isArchived":false,"title":"' + $title1 + '","titleSource":"auto","lastAssistantCliSessionId":"' + $id1 + '","priorCliSessionIds":["' + $idPrior + '"],"bridgeSessionIds":["session_0123456789abcdefghijklmnopqr"],"permissionMode":"bypassPermissions","bypassChosenInApp":true,"alwaysAllowedReasons":["x"],"sessionPermissionUpdates":[{"type":"addRules"}],"emailAddress":"a@example.invalid","sshConfig":{"h":1},"effort":"high","enabledMcpTools":{"a:b":true},"remoteMcpServersConfig":[{"name":"x","url":"https://example.invalid/mcp","tools":[{"name":"t","inputSchema":{"properties":{"password":{"type":"string"}}}}]}],"spawnSeed":{"n":1}}'
 New-File (Join-Path $deskA "$ds1.json") $rec1Text
 # Session 2: its code folder does not exist on the other computers; it also has worktree fields.
 $projGone = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwdGone)
@@ -174,7 +174,9 @@ $mf = @($man.files | Where-Object { $_.entry -eq "projects/$id1.jsonl" })[0]
 Check ($mf.sha256 -eq (Sha $t1) -and $mf.size -eq (Get-Item $t1).Length -and $mf.kind -eq 'transcript') 'manifest: size and SHA-256 of the transcript'
 $mfBig = @($man.files | Where-Object { $_.entry -like '*big.bin' })[0]
 Check ($mfBig.sha256 -eq (Sha (Join-Path $projA "$id1\tool-results\big.bin")) -and $mfBig.size -eq 3300000) 'manifest: SHA-256 of a 3 MB file (read in several blocks)'
-Check ((Zip-Text $pkg1 "desktop/$ds1.json") -eq $rec1Text) 'send: the Desktop record in the zip is byte for byte the record of A'
+# The record that a computer writes for a conversation: this list of fields and nothing else.
+$expect1 = '{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","lastAssistantCliSessionId":"' + $id1 + '","priorCliSessionIds":["' + $idPrior + '"],"cwd":"' + (Esc $cwd1) + '","originCwd":"' + (Esc $cwd1) + '","title":"' + $title1 + '","titleSource":"auto","createdAt":1793527200000,"lastActivityAt":1793527500000,"isArchived":false,"model":"claude-fable-5","effort":"high","permissionMode":"default","sessionPermissionUpdates":[],"bridgeSessionIds":[]}'
+Check ((Zip-Text $pkg1 "desktop/$ds1.json") -ceq $expect1) 'send: the Desktop record in the zip holds only the fields of the list: no permissions, no MCP servers, no e-mail address'
 $changedA = @($beforeA.Keys | Where-Object { -not (Test-Path -LiteralPath $_) -or (Sha $_) -ne $beforeA[$_] })
 $nowA = (Tree (Join-Path $Work 'A\projects')) + (Tree (Join-Path $Work 'A\desktop'))
 Check ($changedA.Count -eq 0 -and $nowA.Count -eq $beforeA.Count) 'send: the source is untouched (copy, not move)'
@@ -191,7 +193,7 @@ $projB = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwd1)
 $p1 = Invoke-SynTransferImport -Package $e1.package
 Check ([bool]$p1.ok -and -not $p1.applied -and $p1.pathMode -eq 'same' -and $p1.targetCwd -eq $cwd1) 'plan: ok, same code path, nothing applied'
 Check ($p1.add -eq 6 -and $p1.same -eq 0 -and $p1.replace -eq 0 -and $p1.conflict -eq 0 -and $p1.sidecar -eq 3) "plan: 6 new files (add=$($p1.add))"
-Check ($p1.desktop.mode -eq 'record' -and $p1.desktop.sameAccount -and $p1.desktop.dir -eq $deskB -and -not $p1.experimental -and $p1.bridgeCleared -eq 1) 'plan: the Desktop record goes to the same account and organization folder'
+Check ($p1.desktop.mode -eq 'record' -and $p1.desktop.sameAccount -and $p1.desktop.dir -eq $deskB -and -not $p1.experimental) 'plan: the Desktop record goes to the same account and organization folder'
 Check (@(Tree (Join-Path $Work 'B\projects')).Count -eq 0 -and @(Tree (Join-Path $Work 'B\desktop')).Count -eq 0 -and @(Tree (Join-Path $Work 'B\home\backups')).Count -eq 0) 'plan: no file written'
 
 foreach ($n in '..\x.zip', 'sub/x.zip', 'C:\x.zip', '..zip', 'x.zip:s', '', 'a..b.zip', 'missing.zip') {
@@ -216,7 +218,7 @@ Check ((Sha (Join-Path $projB "$id1\tool-results\big.bin")) -eq (Sha (Join-Path 
 Check (-not (Test-Path (Join-Path $projB 'memory')) -and -not (Test-Path (Join-Path $projB "$idOther.jsonl"))) 'take: no memory folder, no other conversation'
 $recB = Join-Path $deskB "$ds1.json"
 $recBText = [System.IO.File]::ReadAllText($recB, [System.Text.Encoding]::UTF8)
-Check ($recBText -eq $rec1Text.Replace('"bridgeSessionIds":["session_0123456789abcdefghijklmnopqr"]', '"bridgeSessionIds":[]')) 'take: Desktop record identical to A, except the Remote Control link of A (bridgeSessionIds) is empty'
+Check ($recBText -ceq $expect1) 'take: a new Desktop record, with the default permissions and no Remote Control link'
 $ro = ConvertFrom-Json $recBText
 Check ($ro.sessionId -eq $ds1 -and $ro.cliSessionId -eq $id1 -and $ro.cwd -eq $cwd1 -and $ro.title -eq $title1) 'take: same session ids, cwd and title (no duplicate conversation)'
 $bytesB = [System.IO.File]::ReadAllBytes($recB)
@@ -379,9 +381,7 @@ $recG = [System.IO.File]::ReadAllText((Join-Path $deskB "$dsGone.json"), [System
 $rg = ConvertFrom-Json $recG
 Check ($rg.cwd -eq $newCwd -and $rg.originCwd -eq $newCwd -and $rg.sessionId -eq $dsGone -and $rg.cliSessionId -eq $idGone -and $rg.title -eq 'proj2 talk') 'take: record has the new path in cwd and originCwd, same ids and title, still valid JSON'
 Check (-not $recG.Contains('worktreePath') -and -not $recG.Contains('worktreeName')) 'take: worktree fields of the sending computer removed'
-Check ($rg.shellFolders[0] -eq $cwdGone -and $rg.spawnSeed.cwd -eq $newCwd -and $rg.lastActivityAt -eq 1793700000000) 'take: only path fields changed (other fields as they were)'
-$expectG = $recGoneText.Replace('"worktreeName":"wt1",', '').Replace('"worktreePath":"' + (Esc ($cwdGone + '\.claude\worktrees\wt1')) + '",', '').Replace('"cwd":"' + (Esc $cwdGone) + '"', '"cwd":"' + (Esc $newCwd) + '"').Replace('"originCwd":"' + (Esc $cwdGone) + '"', '"originCwd":"' + (Esc $newCwd) + '"')
-Check ($recG -eq $expectG) 'take: every other byte of the record is as Claude Desktop wrote it'
+Check ($rg.lastActivityAt -eq 1793700000000 -and $rg.permissionMode -eq 'default' -and -not $recG.Contains((Esc $cwdGone))) 'take: nothing in the record names the folder of the other computer'
 # Undo of a transfer that only added files.
 $ug = Undo-SynTransferImport $ag2.manifest
 Check ([bool]$ug.ok -and $ug.back -eq 2 -and -not (Test-Path $tG) -and -not (Test-Path (Join-Path $deskB "$dsGone.json"))) 'undo of new files: they left the Claude folders'
@@ -500,6 +500,32 @@ foreach ($fake in 'memory', 'MEMORY', "$id1`n", ('x' + $id1), 'agent-a1') {
   Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage' -and $x.message.vars.error -eq 'bad session id') "hostile manifest: '$($fake.Trim())' as a session id is refused ($($x.message.vars.error))"
 }
 [System.IO.File]::Delete((Join-Path $xfer 'x-memory.zip'))
+# The Desktop record says something else than the manifest.
+$dEntry = "desktop/$ds1.json"
+$recChanges = [ordered]@{
+  'another folder'          = { param($t) $t.Replace('"cwd":"' + (Esc $cwd1) + '"', '"cwd":"C:\\Windows"') }
+  'another original folder' = { param($t) $t.Replace('"originCwd":"' + (Esc $cwd1) + '"', '"originCwd":"C:\\Windows"') }
+  'another conversation'    = { param($t) $t.Replace('"cliSessionId":"' + $id1 + '"', '"cliSessionId":"' + $idOther + '"') }
+  'another record id'       = { param($t) $t.Replace($ds1, $dsGone) }
+}
+function New-RecordZip([string]$text) {
+  $rb = $utf8.GetBytes($text)
+  New-ManifestZip 'x-record.zip' { param($m) foreach ($f in $m.files) { if ($f.entry -eq $dEntry) { $f.size = $rb.Length; $f.sha256 = (Get-SynSha256Bytes $rb) } } } ([ordered]@{ $dEntry = $rb })
+}
+foreach ($k in $recChanges.Keys) {
+  New-RecordZip (& $recChanges[$k] $expect1)
+  $x = Invoke-SynTransferImport -Package 'x-record.zip' -Apply
+  Check ((-not $x.ok) -and -not $x.applied -and $x.message.key -eq 'transfer.err.badPackage' -and $x.message.vars.error -like 'the Claude Desktop record names*' -or $x.message.vars.error -like 'the Claude Desktop record has*') "hostile record: ${k}, refused ($($x.message.vars.error))"
+}
+Assert-Clean 'hostile records: nothing written'
+# A package of 0.9.2 or older, or one written by hand: the whole record of A with every permission.
+New-RecordZip $rec1Text
+$x = Invoke-SynTransferImport -Package 'x-record.zip' -Apply
+$rf = Join-Path $Work "F\desktop\claude-code-sessions\$acc\$org\$ds1.json"
+Check ($x.ok -and ([System.IO.File]::ReadAllText($rf, [System.Text.Encoding]::UTF8)) -ceq $expect1) 'a record with bypassPermissions and MCP servers: only the fields of the list are written, with the default permissions'
+$x = Undo-SynTransferImport $x.manifest
+Check ([bool]$x.ok) 'the check above is undone'
+[System.IO.File]::Delete((Join-Path $xfer 'x-record.zip'))
 New-ManifestZip 'm-newer.zip' { param($m) $m.formatVersion = 99 } $null
 $x = Invoke-SynTransferImport -Package 'm-newer.zip' -Apply
 Check ((-not $x.ok) -and $x.message.key -eq 'transfer.err.newerFormat') 'package of a newer Synedria: refused with its own message'
@@ -510,10 +536,26 @@ $bad = @($lf.packages | Where-Object { -not $_.valid })
 Check ($lf.ok -and $bad.Count -eq 18 -and @($lf.packages | Where-Object { $_.valid }).Count -eq 7) "list: bad files are shown as not ready, good ones still listed (bad=$($bad.Count))"
 
 # ---------- the Desktop record text edits ----------
-$c = Convert-SynDesktopRecord '{"a":1,"bridgeSessionIds":[],"cwd":"C:\\x"}' @('C:\x') ''
-Check ($c.text -eq '{"a":1,"bridgeSessionIds":[],"cwd":"C:\\x"}' -and $c.bridgeCleared -eq 0) 'record: same path and no Remote Control link = not one byte changes'
-$c = Convert-SynDesktopRecord '{"cwd":"C:\\x","sub":{"cwd":"C:\\x\\y"},"worktreePath":"C:\\x\\w"}' @('C:\x') 'D:\new $1'
-Check ($c.text -eq '{"cwd":"D:\\new $1","sub":{"cwd":"C:\\x\\y"}}') 'record: only exact matches of the old path change; "$" in a path is safe; last key removed cleanly'
+$j = '{ "sub":{"title":"in, {side}"}, "title" : "old \\" , "n":[1,{"title":2}],"last":true}'
+Check ((Set-SynJsonTop $j ([ordered]@{ title = '"new"' })) -ceq '{ "sub":{"title":"in, {side}"}, "title" :"new", "n":[1,{"title":2}],"last":true}') 'record text: only the outermost key changes, also when the same key is inside before it'
+Check ((Set-SynJsonTop $j ([ordered]@{ last = 'false'; add = '5' })) -ceq '{"add":5, "sub":{"title":"in, {side}"}, "title" : "old \\" , "n":[1,{"title":2}],"last":false}') 'record text: the last key, and a key that was missing'
+Check ((Set-SynJsonTop '{}' ([ordered]@{ a = '1' })) -ceq '{"a":1}') 'record text: an empty object'
+foreach ($badJson in '', '[1]', '{"a":1', '{"a":1}}', '{"a":1}{"b":2}') {
+  $threw = $false
+  try { $null = Set-SynJsonTop $badJson ([ordered]@{ a = '2' }) } catch { $threw = $true }
+  Check $threw "record text: not one JSON object, refused ('$badJson')"
+}
+# Values with another type, or text that is no model name, do not go through.
+$odd = Get-SynRecordInfo ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","title":{"a":1},"model":"x --dangerously y","effort":["high"],"isArchived":"yes","createdAt":"soon","lastActivityAt":99999999999999999,"priorCliSessionIds":"' + $idPrior + '","titleSource":"a b"}')
+$odd = New-SynDesktopRecord $odd $ds1 $id1 @($id1) 'C:\x'
+Check ((ConvertTo-SynJson $odd -Compress) -ceq ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","priorCliSessionIds":[],"cwd":"C:\\x","originCwd":"C:\\x","isArchived":false,"permissionMode":"default","sessionPermissionUpdates":[],"bridgeSessionIds":[]}')) "record: a value with the wrong type is left out ($(ConvertTo-SynJson $odd -Compress))"
+# The record of this computer stays as it is, only the conversation part changes.
+$mine = '{"sessionId":"' + $ds1 + '","permissionMode":"bypassPermissions","cliSessionId":"' + $idPrior + '","cwd":"C:\\mine","title":"old","lastActivityAt":5,"spawnSeed":{"n":1}}'
+$inc = New-SynDesktopRecord (Get-SynRecordInfo $rec1Text) $ds1 $id1 @($id1, $idPrior) $cwd1
+$mrg = Merge-SynDesktopRecord $mine $inc
+$mo = ConvertFrom-Json $mrg
+Check ($mo.permissionMode -eq 'bypassPermissions' -and $mo.cwd -eq 'C:\mine' -and $mo.spawnSeed.n -eq 1 -and $mo.cliSessionId -eq $id1 -and $mo.title -eq $title1 -and $mo.lastActivityAt -eq 1793527500000 -and @($mo.priorCliSessionIds).Count -eq 1) 'record that is here: its own settings stay, ids, title and last activity come'
+Check ((Merge-SynDesktopRecord $mrg $inc) -ceq $mrg) 'record that is here: a second time not one character changes'
 
 # ---------- a team, or no shared folder: the send asks for a folder first (C, H) ----------
 Use-Pc 'A'

@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "Claude Desktop op deze computer heeft één accountmap, en dat is niet het account van de verzendende computer. De vermelding gaat naar die map. Experimenteel.",
   "transfer.plan.tombstone": "U hebt dit gesprek eerder verwijderd in Claude Desktop op deze computer. Synedria kan niet controleren of Claude Desktop het weer toont.",
   "transfer.plan.archived": "Dit gesprek is gearchiveerd. In Claude Desktop vindt u het bij de gearchiveerde sessies.",
-  "transfer.plan.bridge": "De Remote Control-koppeling van de verzendende computer wordt niet gekopieerd. Schakel Remote Control hier opnieuw in als u het gebruikt.",
   "transfer.experimental": "Experimenteel: op deze computer staat het project in een andere map ({target} in plaats van {source}). Synedria wijzigt alleen het pad in de vermelding van Claude Desktop. Synedria heeft dit niet met elke versie van Claude Desktop getest.",
   "transfer.choose": "De map {cwd} bestaat niet op deze computer. Kies waar het project hier staat:",
   "transfer.chooseOpt": "Kies een map...",

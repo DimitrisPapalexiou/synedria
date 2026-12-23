@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "Claude Desktop di komputer ini memiliki satu folder akun, dan itu bukan akun komputer pengirim. Entri disimpan di sana. Eksperimental.",
   "transfer.plan.tombstone": "Dulu Anda menghapus percakapan ini di Claude Desktop di komputer ini. Synedria tidak dapat memeriksa apakah Claude Desktop menampilkannya lagi.",
   "transfer.plan.archived": "Percakapan ini diarsipkan. Di Claude Desktop, Anda menemukannya bersama sesi yang diarsipkan.",
-  "transfer.plan.bridge": "Tautan Remote Control dari komputer pengirim tidak disalin. Aktifkan lagi Remote Control di sini jika Anda menggunakannya.",
   "transfer.experimental": "Eksperimental: di komputer ini proyek berada di folder lain ({target}, bukan {source}). Synedria hanya mengubah jalur di entri Claude Desktop. Synedria belum menguji ini dengan setiap versi Claude Desktop.",
   "transfer.choose": "Folder {cwd} tidak ada di komputer ini. Pilih lokasi proyek di sini:",
   "transfer.chooseOpt": "Pilih folder...",

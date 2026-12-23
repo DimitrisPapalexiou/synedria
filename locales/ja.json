@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "このコンピューターの Claude Desktop にはアカウント フォルダーが 1 つあり、送信元のコンピューターのアカウントとは異なります。エントリはそのフォルダーに書き込まれます。試験的な機能です。",
   "transfer.plan.tombstone": "この会話は、以前このコンピューターの Claude Desktop で削除されています。Claude Desktop が再び表示するかどうかは、Synedria では確認できません。",
   "transfer.plan.archived": "この会話はアーカイブ済みです。Claude Desktop では、アーカイブ済みのセッションの中にあります。",
-  "transfer.plan.bridge": "送信元のコンピューターの Remote Control のリンクはコピーされません。Remote Control を使う場合は、ここでもう一度オンにしてください。",
   "transfer.experimental": "試験的: このコンピューターでは、プロジェクトが別のフォルダーにあります ({source} ではなく {target})。Synedria は Claude Desktop のエントリにあるパスだけを変更します。Synedria は、すべてのバージョンの Claude Desktop でこれをテストしてはいません。",
   "transfer.choose": "フォルダー {cwd} はこのコンピューターにありません。このコンピューターでのプロジェクトの場所を選んでください:",
   "transfer.chooseOpt": "フォルダーを選択...",

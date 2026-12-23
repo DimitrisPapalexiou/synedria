@@ -541,7 +541,6 @@
   "transfer.plan.otherAccount": "这台计算机上的 Claude Desktop 有一个帐户文件夹，但它不是发送方计算机的帐户。记录将写入该文件夹。实验性功能。",
   "transfer.plan.tombstone": "你以前在这台计算机的 Claude Desktop 中删除过此对话。Synedria 无法检查 Claude Desktop 是否会再次显示它。",
   "transfer.plan.archived": "此对话已存档。在 Claude Desktop 中，可以在已存档的会话中找到它。",
-  "transfer.plan.bridge": "发送方计算机的 Remote Control 链接不会被复制。如果你使用 Remote Control，请在这里重新启用它。",
   "transfer.experimental": "实验性: 在这台计算机上，项目位于另一个文件夹中({target}，而不是 {source})。Synedria 只更改 Claude Desktop 记录中的路径。Synedria 尚未在每个 Claude Desktop 版本上测试过此功能。",
   "transfer.choose": "这台计算机上不存在文件夹 {cwd}。请选择项目在这里的位置:",
   "transfer.chooseOpt": "选择文件夹...",

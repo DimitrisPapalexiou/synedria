@@ -1017,7 +1017,7 @@ function xferPlanHtml(r) {
   if (d.mode === 'record' && !d.sameAccount) h += note('amber', esc(t('transfer.plan.otherAccount')));
   if (d.tombstone) h += note('amber', esc(t('transfer.plan.tombstone')));
   if (r.archived) h += note('', esc(t('transfer.plan.archived')));
-  if (r.bridgeCleared) h += note('', esc(t('transfer.plan.bridge')));
+  if (d.mode === 'record') h += note('', esc(t('transfer.plan.defaults')));
   var items = arr(r.items);
   if (items.length) {
     h += '<div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>' + esc(t('move.colItem')) + '</th><th>' + esc(t('move.colAction')) + '</th></tr></thead><tbody>';
