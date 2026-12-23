@@ -519,12 +519,30 @@ foreach ($k in $recChanges.Keys) {
 }
 Assert-Clean 'hostile records: nothing written'
 # A package of 0.9.2 or older, or one written by hand: the whole record of A with every permission.
-New-RecordZip $rec1Text
+# $entries still has the damaged transcript of the checks above: here the good one goes in.
+$goodTalk = [byte[]]$entries["projects/$id1.jsonl"].Clone()
+$goodTalk[20] = [byte]($goodTalk[20] -bxor 1)
+$rb1 = $utf8.GetBytes($rec1Text)
+New-ManifestZip 'x-record.zip' { param($m) foreach ($f in $m.files) { if ($f.entry -eq $dEntry) { $f.size = $rb1.Length; $f.sha256 = (Get-SynSha256Bytes $rb1) } } } ([ordered]@{ $dEntry = $rb1; "projects/$id1.jsonl" = $goodTalk })
 $x = Invoke-SynTransferImport -Package 'x-record.zip' -Apply
 $rf = Join-Path $Work "F\desktop\claude-code-sessions\$acc\$org\$ds1.json"
-Check ($x.ok -and ([System.IO.File]::ReadAllText($rf, [System.Text.Encoding]::UTF8)) -ceq $expect1) 'a record with bypassPermissions and MCP servers: only the fields of the list are written, with the default permissions'
-$x = Undo-SynTransferImport $x.manifest
-Check ([bool]$x.ok) 'the check above is undone'
+$got = ''
+if (Test-Path -LiteralPath $rf) { $got = [System.IO.File]::ReadAllText($rf, [System.Text.Encoding]::UTF8) }
+Check ([bool]$x.ok -and $x.applied) "a package of 0.9.2 (the whole record is in it) opens ($($x.message.key) $($x.message.vars.error) $(@($x.errors) -join '; '))"
+Check ($got -ceq $expect1) "a record with bypassPermissions and MCP servers: only the fields of the list are written, with the default permissions ($got)"
+$x = Undo-SynTransferImport ([string]$x.manifest)
+Check ([bool]$x.ok) "the check above is undone ($($x.message.key) $(@($x.errors) -join '; '))"
+# The forms of cwd and originCwd that a normal package of 0.9.1 and 0.9.2 has.
+$sm = [pscustomobject]@{ desktopSessionId = $ds1; mainCliSessionId = $id1; cliSessionIds = @($id1); cwd = 'C:\dev\app\.claude\worktrees\w1'; originCwd = 'C:\dev\app' }
+$forms = [ordered]@{
+  'a worktree: cwd and originCwd differ' = '"cwd":"C:\\dev\\app\\.claude\\worktrees\\w1","originCwd":"C:\\dev\\app"'
+  'the record is in the main folder'     = '"cwd":"C:\\dev\\app","originCwd":"C:\\dev\\app"'
+  'no originCwd'                         = '"cwd":"c:\\dev\\app\\"'
+}
+foreach ($k in $forms.Keys) {
+  $why = Test-SynRecordMatches (Get-SynRecordInfo ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '",' + $forms[$k] + '}')) $sm
+  Check ($why -eq '') "record of an older package, ${k}: accepted ($why)"
+}
 [System.IO.File]::Delete((Join-Path $xfer 'x-record.zip'))
 New-ManifestZip 'm-newer.zip' { param($m) $m.formatVersion = 99 } $null
 $x = Invoke-SynTransferImport -Package 'm-newer.zip' -Apply
@@ -549,6 +567,19 @@ foreach ($badJson in '', '[1]', '{"a":1', '{"a":1}}', '{"a":1}{"b":2}') {
 $odd = Get-SynRecordInfo ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","title":{"a":1},"model":"x --dangerously y","effort":["high"],"isArchived":"yes","createdAt":"soon","lastActivityAt":99999999999999999,"priorCliSessionIds":"' + $idPrior + '","titleSource":"a b"}')
 $odd = New-SynDesktopRecord $odd $ds1 $id1 @($id1) 'C:\x'
 Check ((ConvertTo-SynJson $odd -Compress) -ceq ('{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","priorCliSessionIds":[],"cwd":"C:\\x","originCwd":"C:\\x","isArchived":false,"permissionMode":"default","sessionPermissionUpdates":[],"bridgeSessionIds":[]}')) "record: a value with the wrong type is left out ($(ConvertTo-SynJson $odd -Compress))"
+# Every field with the right value inside a list, or as another type.
+$list1 = '{"sessionId":["' + $ds1 + '"],"cliSessionId":["' + $id1 + '"],"lastAssistantCliSessionId":["' + $id1 + '"],"cwd":["C:\\x"],"originCwd":["C:\\x"],"title":["t"],"titleSource":["auto"],"model":["claude-x"],"effort":["high"],"isArchived":[true],"createdAt":[1793527200000],"lastActivityAt":[1793527200000]}'
+$type2 = '{"title":5,"titleSource":true,"model":7,"effort":true,"isArchived":1,"createdAt":"1793527200000","lastActivityAt":true,"priorCliSessionIds":{"a":"' + $idPrior + '"}}'
+# The last one cannot be read by the JSON parser of PowerShell 5.1 (the same key in two forms): the second way.
+$type3 = $type2.Replace('{"title":5', '{"Zz":1,"zz":2,"title":5')
+foreach ($bad3 in $list1, $type2, $type3) {
+  $ri = Get-SynRecordInfo $bad3
+  $rn = ConvertTo-SynJson (New-SynDesktopRecord $ri $ds1 $id1 @($id1, $idPrior) 'C:\x') -Compress
+  $rx1 = '^\{"sessionId":"' + $ds1 + '","cliSessionId":"' + $id1 + '","priorCliSessionIds":\[\],"cwd":"C:\\\\x","originCwd":"C:\\\\x","isArchived":false,"permissionMode":"default","sessionPermissionUpdates":\[\],"bridgeSessionIds":\[\]\}\z'
+  Check (-not $ri.sessionId -and -not $ri.cwd -and $rn -cmatch $rx1) "record: a list or another type in the place of a value is left out ($rn)"
+}
+$ri = Get-SynRecordInfo $rec1Text
+Check ($ri.sessionId -ceq $ds1 -and $ri.title -ceq $title1 -and $ri.model -ceq 'claude-fable-5' -and @($ri.prior).Count -eq 1 -and $ri.lastActivityAt -eq 1793527500000) 'record: a normal record is read as before'
 # The record of this computer stays as it is, only the conversation part changes.
 $mine = '{"sessionId":"' + $ds1 + '","permissionMode":"bypassPermissions","cliSessionId":"' + $idPrior + '","cwd":"C:\\mine","title":"old","lastActivityAt":5,"spawnSeed":{"n":1}}'
 $inc = New-SynDesktopRecord (Get-SynRecordInfo $rec1Text) $ds1 $id1 @($id1, $idPrior) $cwd1

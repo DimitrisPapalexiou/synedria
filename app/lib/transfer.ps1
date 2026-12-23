@@ -312,12 +312,18 @@ function Get-SynRecordInfo([string]$text) {
   try { $o = ConvertFrom-Json -InputObject $text } catch { $o = $null }
   if ($o) {
     foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title', 'titleSource', 'model', 'effort') {
-      $v = Get-SynProp $o $k ''
-      if ($v -is [string]) { $info[$k] = $v }
+      # Straight from the property: a function that returns ["high"] gives the text "high", and the type is lost.
+      $pr = $o.PSObject.Properties[$k]
+      if ($pr -and $pr.Value -is [string]) { $info[$k] = $pr.Value }
     }
-    $info.prior = @(@(Get-SynProp $o 'priorCliSessionIds' @()) | Where-Object { $_ -is [string] -and $_ })
-    $info.archived = ((Get-SynProp $o 'isArchived' $false) -eq $true)
-    foreach ($k in 'lastActivityAt', 'createdAt') { try { $info[$k] = [int64](Get-SynProp $o $k 0) } catch { } }
+    $pr = $o.PSObject.Properties['priorCliSessionIds']
+    if ($pr -and $pr.Value -is [array]) { $info.prior = @($pr.Value | Where-Object { $_ -is [string] -and $_ }) }
+    $pr = $o.PSObject.Properties['isArchived']
+    if ($pr -and $pr.Value -is [bool]) { $info.archived = $pr.Value }
+    foreach ($k in 'lastActivityAt', 'createdAt') {
+      $pr = $o.PSObject.Properties[$k]
+      if ($pr -and ($pr.Value -is [int] -or $pr.Value -is [long] -or $pr.Value -is [decimal] -or $pr.Value -is [double])) { try { $info[$k] = [int64]$pr.Value } catch { } }
+    }
     $info.worktree = [bool](Get-SynProp $o 'worktreePath' '')
     return $info
   }
@@ -329,7 +335,10 @@ function Get-SynRecordInfo([string]$text) {
     if ($m.Groups[2].Success) { return (ConvertFrom-SynJsonFragment $m.Groups[2].Value) }
     return $m.Groups[1].Value
   }
-  foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title', 'titleSource', 'model', 'effort') { $info[$k] = [string](& $get $k) }
+  foreach ($k in 'sessionId', 'cliSessionId', 'lastAssistantCliSessionId', 'cwd', 'originCwd', 'title', 'titleSource', 'model', 'effort') {
+    # Text only: a value without quotes (true, 5) is not one.
+    if ([regex]::IsMatch($text, '"' + $k + '":\s*"')) { $info[$k] = [string](& $get $k) }
+  }
   $info.archived = ((& $get 'isArchived') -eq 'true')
   foreach ($k in 'lastActivityAt', 'createdAt') { $v = [string](& $get $k); if ($v -match '^\d+$') { $info[$k] = [int64]$v } }
   $pm = [regex]::Match($text, '"priorCliSessionIds":\s*\[([^\]]*)\]')
