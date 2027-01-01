@@ -150,14 +150,18 @@ function Get-SynKnownFolders([string]$CodeRoot) {
   return $map
 }
 
+$script:SynFolderScan = @{}
+
 # The folder of a conversation on THIS computer. A conversation that came from another computer, or that changed
 # its folder in the middle, names the old folder in its first lines. The history folder it is in decides.
 function Resolve-SynSessionCwd([string]$First, [string]$Project, $Desktop, [string]$Path, $Known) {
   if ($First -and (Get-ClaudeFolderName $First) -eq $Project) { return $First }
   if ($Desktop -and $Desktop.cwd -and (Get-ClaudeFolderName $Desktop.cwd) -eq $Project) { return [string]$Desktop.cwd }
   if ($Known.ContainsKey($Project)) { return [string]$Known[$Project] }
-  $in = Find-SynFolderInTranscript $Path $Project
-  if ($in) { return $in }
+  # The whole file is read for this, so the answer is kept while the program runs.
+  $key = $Path + '|' + (Get-Item -LiteralPath $Path).Length + '|' + $Project
+  if (-not $script:SynFolderScan.ContainsKey($key)) { $script:SynFolderScan[$key] = Find-SynFolderInTranscript $Path $Project }
+  if ($script:SynFolderScan[$key]) { return [string]$script:SynFolderScan[$key] }
   return $First
 }
 
