@@ -352,6 +352,18 @@ $a4 = Invoke-SynTransferImport -Package $e4.package -Apply
 Check ((-not $a4.ok) -and -not $a4.applied -and $a4.message.key -eq 'transfer.err.localNewer' -and $a4.needsConfirm) 'take: continued on both computers, stops and asks'
 Check ([System.IO.File]::ReadAllText($tB) -eq $tBBefore -and [System.IO.File]::ReadAllText($recB) -eq $recBBefore) 'take: nothing changed after the stop'
 
+# ---------- a conversation that changed its folder in the middle, without a Desktop record ----------
+Use-Pc 'A'
+$idMoved = 'aaaaaaaa-0000-4000-8000-0000000000a7'
+$cwdOld = Join-Path $Work 'code\old place'
+$projMoved = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwd1)
+$movedFile = Join-Path $projMoved "$idMoved.jsonl"
+New-File $movedFile ((Line $idMoved $cwdOld '2026-11-04T08:00:00.000Z' 'started there') + "`n" + '{"type":"relocated","relocatedCwd":"' + (Esc $cwd1) + '","sessionId":"' + $idMoved + '"}' + "`n")
+$srcMoved = Get-SynSessionSource (Split-Path -Leaf $projMoved) $idMoved $null
+Check ($srcMoved -and $srcMoved.cwd -eq $cwd1) "moved conversation: its folder is the new one, not the one of its first line ($($srcMoved.cwd))"
+Check ((Find-SynFolderInTranscript $movedFile 'C--no-such-folder') -eq '') 'moved conversation: no folder is made up when none fits'
+Remove-Item -LiteralPath $movedFile
+
 # ---------- project in another folder on the receiving computer (experimental) ----------
 Use-Pc 'A'
 # The package name has the project, the first 8 characters of the id and the time to the second; the fake

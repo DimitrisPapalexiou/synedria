@@ -635,6 +635,29 @@ function Add-SynZipBytes($zip, [byte[]]$bytes, [string]$entryName) {
   try { $out.Write($bytes, 0, $bytes.Length) } finally { $out.Close() }
 }
 
+# A conversation that changed its folder in the middle: its file is in the history folder of the new place, and
+# its first lines still name the old one. The folder whose history folder name is $Project, or ''. Read only.
+function Find-SynFolderInTranscript([string]$Path, [string]$Project) {
+  $pattern = '"(?:cwd|relocatedCwd)"\s*:\s*"((?:[^"\\]|\\.)+)"'
+  $rx = New-Object System.Text.RegularExpressions.Regex($pattern)
+  $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+  $fs = $null; $sr = $null
+  try {
+    $fs = New-Object System.IO.FileStream($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]'ReadWrite, Delete')
+    $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8, $false, 65536)
+    while ($null -ne ($line = $sr.ReadLine())) {
+      foreach ($m in $rx.Matches($line)) {
+        $raw = $m.Groups[1].Value
+        if (-not $seen.Add($raw)) { continue }
+        $v = ''
+        try { $v = [string](ConvertFrom-Json ('{"v":"' + $raw + '"}')).v } catch { continue }
+        if ($v -and (Get-ClaudeFolderName $v) -eq $Project) { return $v }
+      }
+    }
+  } catch { } finally { if ($sr) { $sr.Dispose() } elseif ($fs) { $fs.Dispose() } }
+  return ''
+}
+
 # What a conversation is on this computer: its Desktop record, its session ids, its code folder, its title
 # and the files that belong to it. Read only. $null when the conversation is not here.
 # $Index: see Get-SynDesktopRecordIndex.
@@ -675,6 +698,7 @@ function Get-SynSessionSource([string]$Project, [string]$Id, $Index) {
   foreach ($c in @($(if ($recInfo) { $recInfo.cwd } else { '' }), [string]$sinfo.cwd)) {
     if ($c -and (Get-ClaudeFolderName $c) -eq $Project) { $cwd = $c; break }
   }
+  if (-not $cwd) { $cwd = Find-SynFolderInTranscript $mainFile $Project }
   if (-not $cwd) { if ($recInfo -and $recInfo.cwd) { $cwd = $recInfo.cwd } else { $cwd = [string]$sinfo.cwd } }
   if (-not $cwd) { return $null }
   $originCwd = ''
