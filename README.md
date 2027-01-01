@@ -44,7 +44,7 @@ Words you will see:
 ## Limits of the preview
 
 - Synedria reads the conversation files of Claude Code and the session records of Claude Desktop. Anthropic does not publish their format. After a Claude update, check the release notes of Synedria before you move conversations.
-- After a move, the list on the left in Claude Desktop does not always show every moved conversation at once. The conversations are on the disk and open with `claude --resume`.
+- After a move with the **Server** tab, the conversations are on the Mac and open with `claude --resume`. Synedria does not put them in the list on the left of Claude Desktop on the Mac. From PC to PC it does; restart Claude Desktop to see them.
 - Tested in real use (with version 0.9.1): the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Version 0.9.3 changed the Server tab and the transfer between PCs, and added **Save to a file**. The Python and JavaScript parts have automatic tests. The test of the PowerShell part on a real Windows PC is written in the [changelog](CHANGELOG.md). Not tested yet: a clean PC that never had Synedria, and other people's setups.
 - Synedria reads your projects from `C:\dev`. If your projects are in another folder, open the **Status** tab and click **Change the folder with your projects**.
 
@@ -71,9 +71,9 @@ Is your Claude newer, or is the test not recorded? Before you move many conversa
 
 ## If you have a Mac
 
-- The Synedria window (`Synedria.cmd`) runs only on Windows. There is no Mac app yet. A Mac version of the window is the main goal of version 1.0.
+- The Synedria window (`Synedria.cmd`) runs only on Windows. There is no Mac app.
 - A Mac can be the **server** that holds your conversations. PC to Mac is the main use and is tested in real use (104 conversations). The Mac receives them with `scripts/mac/import-from-windows.py`. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md), which also says which Mac we tested.
-- Mac to PC: the script `scripts/mac/export-for-windows.py` packs the conversations and `.env` files of a Mac in the same format, so a Windows PC can take them. It runs in the Terminal and has no window. It has automatic tests. It is not yet tested in a real move.
+- Mac to PC: the script `scripts/mac/export-for-windows.py` packs the conversations and `.env` files of a Mac for a Windows PC. It runs in the Terminal and has no window. On the PC, the package opens with `python scripts\mac\import-from-windows.py PACKAGE` in PowerShell, not in the Synedria window. The PC needs Python 3.8 or newer. 7-Zip is needed on both sides, except when you pack with `--staging-only`: this makes a plain folder that is not encrypted and holds the `.env` files. It has automatic tests. It is not yet tested in a real move.
 - Not available yet: presence on a Mac (the presence check is a PowerShell program, so it runs only on Windows).
 - **Mac to Mac (new, phase 1, Terminal only).** The script `scripts/mac/move-to-server.py` moves the conversations of a MacBook to a Mac server over SSH. It was tested with real SSH between two accounts of a clean Mac (a GitHub runner, macOS 15 on Intel, 254 test conversations). It is not yet tested on two different Macs. <!-- TO CHECK MAC --> So run the dry run first, and before the first `--desktop` run keep a Time Machine copy or a `ditto` copy of your Desktop folder. The commands (the server needs SSH key or agent login, and Python 3.8 or newer):
   - `python3 scripts/mac/move-to-server.py --host user@macmini.local` is a **dry run** by default. It exports here, copies the package to the server, runs a test import there, shows the report and removes the package again. Nothing is imported. The report shows the projects, the conversations and the bytes, the SHA-256 of each file, paths that have no place on the server, the Desktop records, and the exact command for the real run.

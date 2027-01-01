@@ -27,6 +27,9 @@ Mac to Mac: the Terminal script was tested with real SSH between two accounts of
 - PC to PC, also with the transfer folder: the settings of a conversation do not come with it any more (permission mode, permissions that you gave, MCP servers, e-mail address). A conversation that is new on a computer starts with the default permissions, also between your own computers. A conversation that is already there keeps its settings.
 - The button **Copy the terminal command** writes a command for PowerShell or, when you choose it on the Sessions page, for Command Prompt (cmd).
 - Undo first says how many conversations continued after the import. An import that stopped in the middle (power cut) is in the list and can be undone.
+- Server tab and `move-to-server.py`: when `cleanupPeriodDays` of the server is below 365 or unknown, the warning is shown again after the move.
+- `move-to-server.py` names what it sends before it sends it: the number of conversations and of `.env` files, and the server.
+- README and `SECURITY.md`: what the PC needs to open a package of a Mac, where the moved conversations show, and what leaves your computer.
 - Synedria looks again right before it replaces a file: when Claude was opened or the file changed, that conversation stays out.
 
 ### Fixed
@@ -39,6 +42,8 @@ Mac to Mac: the Terminal script was tested with real SSH between two accounts of
 - PC to PC: sending a conversation stops and asks for a folder when Synedria is set up for a team and no own transfer folder is set (the ZIP is not encrypted), or when no shared folder is set at all (the package stayed on the same computer). Saving the automatic folder as your choice does not change that.
 - Server: one section "What was NOT transferred" on the ready card and at the end: conversations opened in the projects folder itself or outside it (counted as conversations, not folders), `.env` files that were not placed because the project folder is missing on the server, conversations not updated, memory and `.env` files that the server has with other content, and work that did not go to GitHub (box not checked, stash, commits without a branch, folders without git, files over 50 MB). The same in the reports of the Mac scripts.
 - Install by an AI agent (`windows/AI-INSTALL.md`): the user starts Synedria with a double-click. Started by Claude Desktop, its files could go to a private folder of the Claude app that Windows deletes with the app. `tools/check-install.ps1` warns when such a folder exists.
+- Server: a file like `agent-....jsonl` or `....orphaned-....jsonl` next to the conversations stopped the whole check after the move ("0 conversations checked"). Such files still travel, and the check looks at the conversations only.
+- A project folder named `video-work` was left out of the upload to GitHub without a message.
 - Server: the job folder on the server is 700 and files outside git placed there are 600.
 - Status, Presence: the message about a broken `settings.json` of Claude Code no longer shows the text of the JSON error. In Windows PowerShell 5.1 this text holds the contents of the file, also keys and tokens. It appeared only on the page of this computer.
 - Settings: a `config.json` that cannot be read (for example `"D:\Projects"` with one backslash) is never written over. The page says so, a copy goes to the backups folder, and no action answers "saved" while nothing is saved.
