@@ -421,7 +421,8 @@ class DryRun(Base):
             self.assertIn('/synedria-transfer/20261221-120000', c)
         joined = ' '.join(self.server.commands())
         self.assertNotIn('credentials', joined)
-        self.assertNotIn('.claude.json', joined)
+        # only whether it exists is asked (the sign-in check), it is never opened
+        self.assertNotIn('.claude.json', joined.replace('os.path.lexists(os.path.expanduser("~/.claude.json"))', ''))
 
     def test_second_dry_run_is_the_same(self):
         code1, out1, _ = self.run_main()
@@ -790,6 +791,7 @@ class Push(Base):
 class Check(Base):
 
     def test_check_with_the_fake_server_reads_and_changes_nothing(self):
+        write(os.path.join(self.server.home, '.claude.json'), '{}')
         write(os.path.join(self.server.state, 'pmset.txt'), PMSET_GOOD)
         write(os.path.join(self.server.state, 'pmset-custom.txt'), PMSET_CUSTOM_GOOD)
         write(os.path.join(self.server.state, 'filevault.txt'), 'FileVault is Off.\n')
