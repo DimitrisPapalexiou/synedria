@@ -966,6 +966,10 @@ class Run(object):
             self.fail(EXIT_COPY, 'The job folder could not be made on the server (it may exist already): %s'
                       % res.text[-500:])
         self.remote_created = True
+        kinds = [f.get('kind') for f in (self.manifest or {}).get('files', [])]
+        say('Sending to %s: %d conversations and %d .env files%s ...' % (
+            self.args.host, kinds.count('transcript'), kinds.count('env'),
+            '' if self.args.execute else ' (for the test import; removed again at the end)'))
         res = self.t.put(self.local_path('pkg'), self.rd + '/', recursive=True)
         if res.code == 0:
             res = self.t.put(IMPORTER, self.remote_path('import-from-windows.py'))
@@ -1475,6 +1479,11 @@ class Run(object):
         for f in files:
             L.append('  %s  %s  %s' % (f.get('sha256'), f.get('bytes'), f.get('path')))
         L.append('')
+        days = self.info.cleanup_days()
+        if days is None or days < MIN_CLEANUP_DAYS:
+            L.append('WARNING: before you open Claude Code on the server, set "cleanupPeriodDays": 3650 in '
+                     '~/.claude/settings.json there. Otherwise Claude Code deletes the old conversations that were moved.')
+            L.append('')
         L.append('Next steps:')
         L.append('  - Open a moved conversation on the server (claude --resume), or from the phone with Remote Control.')
         if self.args.desktop:

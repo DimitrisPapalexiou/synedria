@@ -464,6 +464,27 @@ class DryRun(Base):
 
 class Execute(Base):
 
+    def test_other_jsonl_files_do_not_stop_the_check(self):
+        folder = os.path.join(self.mac.projects, '-Users-a-dev-site')
+        write(os.path.join(folder, 'agent-a1b2c3.jsonl'), '{"type":"user"}\n')
+        write(os.path.join(folder, SIDS['site'] + '.orphaned-1793527200.jsonl'), '{"type":"user"}\n')
+        code, out, err = self.run_main('--execute')
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('Verify: OK (4 conversations checked)', out)
+        self.assertIn('Sending to', out)
+        self.assertIn('4 conversations and 1 .env files', out)
+        there = os.listdir(os.path.join(self.server.home, '.claude', 'projects', claude_code_folder(self.server.dev + '/site')))
+        self.assertEqual(len(there), 3, there)                   # they travel too, they are only not checked
+
+    def test_cleanup_warning_again_in_the_final_report(self):
+        self.server.set_settings({'cleanupPeriodDays': 30})
+        code, out, _ = self.run_main('--execute')
+        self.assertEqual(code, 0)
+        self.assertIn('WARNING: before you open Claude Code on the server', out)
+        self.server.set_settings({'cleanupPeriodDays': 3650})
+        code, out, _ = self.run_main('--execute')
+        self.assertNotIn('WARNING: before you open Claude Code on the server', out)
+
     def test_execute_end_to_end(self):
         server = self.server
         write(os.path.join(server.home, '.claude', 'projects', '-old-folder', 'old.jsonl'), '{"old":true}\n')

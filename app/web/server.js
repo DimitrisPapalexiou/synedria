@@ -302,7 +302,7 @@ function srvRenderJob() {
     // "Safe to archive" holds only the conversations that are on the server with every message of this computer.
     // "Do not open these here again" is about them alone; the others continue on this computer.
     var safe = srvSafeSessions(v, job);
-    h = srvProofHtml(v, job) + srvNotMovedHtml(v, job, true) +
+    h = srvProofHtml(v, job) + srvCleanupAfter(job) + srvNotMovedHtml(v, job, true) +
       (job.remoteLeft ? note('amber', th('server.done.remoteLeft', { dir: job.remoteDir })) : '') +
       srvPushHtml(v, job) + srvFilesHtml(v, job, true) +
       (safe.length ? '<h4 class="srv-h4">' + esc(t('server.done.archiveTitle')) + '</h4><p class="muted small-t mt0">' + th('server.done.archiveLead') + '</p>' +
@@ -451,6 +451,10 @@ function srvCleanupNote(job) {
   if (/^-?\d+$/.test(c)) return Number(c) >= 365 ? '' : note('warn', th('server.cleanup.low', { days: c }));
   return note('warn', th(c === 'missing' || c === 'nofile' ? 'server.cleanup.unset' : 'server.cleanup.unknown'));
 }
+
+// The same limit once more after the move, when Claude Code has not been opened there yet. The value is the one
+// that the server had before the move.
+function srvCleanupAfter(job) { return srvCleanupNote(job) ? note('warn', th('server.cleanup.after')) : ''; }
 
 // The proof that the move worked: what the server itself said after the import (verify-transfer.py).
 function srvProofHtml(v, job) {

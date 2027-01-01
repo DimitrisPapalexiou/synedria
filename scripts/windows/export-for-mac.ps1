@@ -883,6 +883,7 @@ try {
 
   # ----- history folders -----
   Write-Host 'Reading the history folders (listings and the first part of each transcript)...'
+  $TranscriptRx = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl$'
   $encRoot = Get-MigEnc ($SourceRoot.TrimEnd('\'))
   $encRootPrefix = Get-MigEnc ($SourceRoot.TrimEnd('\') + '\')
   $outside =[pscustomobject]@{ folders = 0; sessions = 0; bytes = [int64]0 }
@@ -896,7 +897,7 @@ try {
     foreach ($f in $files) {
       $bytes += $f.bytes
       if ($f.rel.EndsWith('.jsonl', [System.StringComparison]::OrdinalIgnoreCase)) {
-        if ($f.rel.IndexOf('/') -lt 0) { $transcripts.Add($f) } else { $otherJsonl.Add($f) }
+        if ($f.rel -match $TranscriptRx) { $transcripts.Add($f) } else { $otherJsonl.Add($f) }
       }
     }
     $isRootItself = [string]::Equals($hname, $encRoot, [System.StringComparison]::OrdinalIgnoreCase) -or [string]::Equals($hname, $encRootPrefix, [System.StringComparison]::OrdinalIgnoreCase)
@@ -1135,7 +1136,8 @@ try {
       foreach ($f in $h.files) {
         $parts = $f.rel -split '/'
         $kind = 'sidecar'
-        if ($parts.Length -eq 1 -and $f.rel.EndsWith('.jsonl', [System.StringComparison]::OrdinalIgnoreCase)) { $kind = 'transcript' }
+        # only <UUID>.jsonl is a conversation: agent-*.jsonl and *.orphaned-*.jsonl travel as other files
+        if ($f.rel -match $TranscriptRx) { $kind = 'transcript' }
         elseif ($parts[0] -ieq 'memory' -and $parts.Length -gt 1) { $kind = 'memory' }
         elseif ($parts.Length -ge 3 -and $parts[1] -ieq 'subagents') { $kind = 'subagent' }
         $plan.Add([pscustomobject]@{ path = ('projects/' + $h.name + '/' + $f.rel); src = $f.full; bytes = $f.bytes; time = $f.time; kind = $kind; project = $p.name; sha256 = '' })

@@ -159,6 +159,13 @@ for (const lang of ['en', 'el']) {
         check((b.innerHTML.indexOf('cleanupPeriodDays') >= 0) === warns && b.innerHTML.indexOf('{days}') < 0, lang + ' cleanup warning for "' + value + '"');
       }
     }
+    if (name === 'apply done, checked') {
+      // the limit is said once more at the end, next to "Safe to archive"
+      for (const [value, warns] of [['30', true], ['missing', true], ['invalid', true], ['3650', false], ['', false]]) {
+        ctx.SRV.view = { ...view, job: { ...view.job, cleanup: value } }; ctx.srvRenderJob();
+        check((b.innerHTML.indexOf('cleanupPeriodDays') >= 0) === warns, lang + ' after the move: cleanup warning for "' + value + '"');
+      }
+    }
     if (name === 'scan done, push plan') {
       const h = b.innerHTML;
       const box = h.indexOf('id="srvPush"'), btn = h.indexOf('id="srvPrepare"');
