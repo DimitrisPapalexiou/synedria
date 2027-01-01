@@ -96,7 +96,7 @@ N = {
 "start.1t": "Dois PCs com Windows",
 "start.1d": "Você envia uma conversa de um PC para o outro, com todas as mensagens.",
 "start.1n": "Do que você precisa: o Synedria nos dois PCs, o projeto nos dois PCs e uma pasta compartilhada (por exemplo, na nuvem) ou um arquivo salvo que você leva para o outro PC. Sem Mac e sem chave SSH.",
-"start.1s": "Testado em 2 PCs",
+"start.1s": "Pasta compartilhada: testado em 2 PCs",
 "start.2t": "Um PC e um Mac que fica ligado",
 "start.2d": "Você move projetos inteiros com todas as conversas e trabalha em qualquer dispositivo.",
 "start.2n": "Você precisa de um Mac e de uma chave SSH. A chave é configurada uma única vez.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "A máquina faz só esse trabalho, desde 29 de novembro de 2026.",
 "ba.who": "Dimitris Papalexiou, engenheiro civil. Fiz para mim.",
 "new.h": "Novidades da 0.9.3.",
-"new.p": "Salve conversas em um arquivo e abra-o no outro PC, sem pasta compartilhada. Por padrão, o Claude Code exclui conversas antigas depois de 30 dias: um botão aumenta esse limite para 3650 dias. A guia Status mostra se há um teste registrado para a sua versão do Claude. A guia Instruções lista o que sai do seu computador.",
+"new.p": "Salve conversas em um arquivo e abra-o no outro PC, sem pasta compartilhada. Por padrão, o Claude Code exclui conversas antigas depois de 30 dias: um botão aumenta esse limite para 3650 dias. O Claude Code 2.1.248 ou mais novo mantém as do Claude Desktop, a menos que uma configuração defina um limite para elas. A guia Status mostra se há um teste registrado para a sua versão do Claude. A guia Instruções lista o que sai do seu computador.",
 }

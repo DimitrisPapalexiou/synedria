@@ -96,7 +96,7 @@ N = {
 "start.1t": "Zwei Windows-PCs",
 "start.1d": "Sie senden eine Unterhaltung von einem PC an den anderen, mit allen Nachrichten.",
 "start.1n": "Das brauchen Sie: Synedria auf beiden PCs, das Projekt auf beiden PCs und einen freigegebenen Ordner (zum Beispiel im Cloudspeicher) oder eine gespeicherte Datei, die Sie auf den anderen PC bringen. Kein Mac und kein SSH-Schlüssel.",
-"start.1s": "Auf 2 PCs getestet",
+"start.1s": "Freigegebener Ordner: auf 2 PCs getestet",
 "start.2t": "Ein PC und ein Mac, der eingeschaltet bleibt",
 "start.2d": "Sie verschieben ganze Projekte mit allen Unterhaltungen und arbeiten von jedem Gerät aus.",
 "start.2n": "Sie brauchen einen Mac und einen SSH-Schlüssel. Den Schlüssel richten Sie einmal ein.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "Dieser Computer hat seit dem 29. November 2026 nur diese eine Aufgabe.",
 "ba.who": "Dimitris Papalexiou, Bauingenieur. Ich habe es für mich selbst gebaut.",
 "new.h": "Neu in 0.9.3.",
-"new.p": "Speichern Sie Unterhaltungen in einer Datei und öffnen Sie sie auf dem anderen PC, ohne freigegebenen Ordner. Claude Code löscht alte Unterhaltungen standardmäßig nach 30 Tagen: Eine Schaltfläche erhöht diese Grenze auf 3650 Tage. Die Registerkarte Status zeigt, ob für Ihre Claude-Version ein Test eingetragen ist. Die Registerkarte Anleitung führt auf, was Ihren Computer verlässt.",
+"new.p": "Speichern Sie Unterhaltungen in einer Datei und öffnen Sie sie auf dem anderen PC, ohne freigegebenen Ordner. Claude Code löscht alte Unterhaltungen standardmäßig nach 30 Tagen: Eine Schaltfläche verlängert diese Frist auf 3650 Tage. Claude Code 2.1.248 oder neuer behält die Unterhaltungen aus Claude Desktop, sofern keine Einstellung eine Frist für sie festlegt. Die Registerkarte Status zeigt, ob für Ihre Claude-Version ein Test eingetragen ist. Die Registerkarte Anleitung führt auf, was Ihren Computer verlässt.",
 }

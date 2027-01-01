@@ -19,7 +19,7 @@ Free and open source (MIT). The app runs on Windows. It is in 15 languages. It c
 These are in the Windows program.
 
 - **Save to a file** and **Open a file** (**Sessions** tab): save one or more conversations to one file and open it on the other PC. No shared folder is needed. The file is not encrypted. Nothing changes before you click **Import the conversations that you chose**.
-- **Automatic deletion of old conversations** (**Status** tab): Claude Code deletes conversations older than 30 days by default. The card shows how many are close to that limit. One button raises the limit to 3650 days, with a backup and an undo button.
+- **Automatic deletion of old conversations** (**Status** tab): Claude Code deletes conversations older than 30 days by default. Claude Code 2.1.248 or newer keeps the ones from Claude Desktop, unless a setting gives them a limit. The card shows how many are close to the limit. One button raises the limit to 3650 days, with a backup and an undo button.
 - **Tested versions**: the **Status** tab and the [table below](#tested-versions-of-claude) show with which Claude Desktop and Claude Code each version of Synedria was tested, or that no test is recorded.
 - **[What leaves this computer](#what-leaves-this-computer)**: the full list, also in the **Guide** tab.
 
@@ -67,7 +67,7 @@ Is your Claude newer, or is the test not recorded? Before you move many conversa
 - Git for Windows, version 2.29 or newer (`git --version`). Presence and the Server tab use it.
 - For the Server tab: a Mac that you reach with `ssh` from this PC, with Python 3. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md).
 - For presence and send/take between computers: a folder that all computers see, for example a cloud drive or a network drive.
-- Before you move conversations: set `"cleanupPeriodDays": 3650` in `~/.claude/settings.json` on the receiving computer. On a Windows PC, the button **Keep conversations for 3650 days** on the **Status** tab does it, with a backup and an undo button. Claude Code deletes conversations older than 30 days by default, and a moved conversation keeps its old date.
+- Before you move conversations: set `"cleanupPeriodDays": 3650` in `~/.claude/settings.json` on the receiving computer. On a Windows PC, the button **Keep conversations for 3650 days** on the **Status** tab does it, with a backup and an undo button. Claude Code deletes conversations older than 30 days by default, and a moved conversation keeps its old date. Claude Code 2.1.248 or newer keeps the ones from Claude Desktop, unless a setting gives them a limit.
 
 ## If you have a Mac
 

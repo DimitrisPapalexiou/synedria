@@ -96,7 +96,7 @@ N = {
 "start.1t": "Dua PC Windows",
 "start.1d": "Anda mengirim percakapan dari satu PC ke PC lain, lengkap dengan semua pesannya.",
 "start.1n": "Yang Anda perlukan: Synedria di kedua PC, proyek di kedua PC, dan folder bersama (misalnya di cloud) atau satu file tersimpan yang Anda bawa ke PC lainnya. Tanpa Mac dan tanpa kunci SSH.",
-"start.1s": "Diuji di 2 PC",
+"start.1s": "Folder bersama: diuji di 2 PC",
 "start.2t": "Satu PC dan satu Mac yang tetap menyala",
 "start.2d": "Anda memindahkan seluruh proyek dengan semua percakapannya, lalu bekerja dari perangkat mana pun.",
 "start.2n": "Anda perlu Mac dan kunci SSH. Kunci itu diatur satu kali.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "Mesin itu hanya mengerjakan tugas ini sejak 29 November 2026.",
 "ba.who": "Dimitris Papalexiou, insinyur sipil. Saya membuatnya untuk diri saya sendiri.",
 "new.h": "Baru di 0.9.3.",
-"new.p": "Simpan percakapan ke satu file dan buka di PC lainnya, tanpa folder bersama. Secara default, Claude Code menghapus percakapan lama setelah 30 hari: satu tombol menaikkan batas itu menjadi 3650 hari. Tab Status menunjukkan apakah ada uji yang tercatat untuk versi Claude Anda. Tab Panduan mencantumkan apa yang keluar dari komputer Anda.",
+"new.p": "Simpan percakapan ke satu file dan buka di PC lainnya, tanpa folder bersama. Secara default, Claude Code menghapus percakapan lama setelah 30 hari: satu tombol menaikkan batas itu menjadi 3650 hari. Claude Code 2.1.248 atau yang lebih baru menyimpan percakapan dari Claude Desktop, kecuali ada pengaturan yang memberinya batas. Tab Status menunjukkan apakah ada uji yang tercatat untuk versi Claude Anda. Tab Panduan mencantumkan apa yang keluar dari komputer Anda.",
 }

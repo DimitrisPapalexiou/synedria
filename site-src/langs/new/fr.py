@@ -96,7 +96,7 @@ N = {
 "start.1t": "Deux PC Windows",
 "start.1d": "Vous envoyez une conversation d'un PC à l'autre, avec tous ses messages.",
 "start.1n": "Ce qu'il vous faut : Synedria sur les deux PC, le projet sur les deux PC, et un dossier partagé (par exemple dans le cloud) ou un fichier enregistré que vous apportez sur l'autre PC. Pas de Mac et pas de clé SSH.",
-"start.1s": "Testé sur 2 PC",
+"start.1s": "Dossier partagé : testé sur 2 PC",
 "start.2t": "Un PC et un Mac qui reste allumé",
 "start.2d": "Vous déplacez des projets entiers avec toutes leurs conversations, et vous travaillez depuis n'importe quel appareil.",
 "start.2n": "Il vous faut un Mac et une clé SSH. La clé se configure une seule fois.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "La machine ne fait que ce travail, depuis le 29 novembre 2026.",
 "ba.who": "Dimitris Papalexiou, ingénieur civil. Je l'ai créé pour moi.",
 "new.h": "Nouveautés de la version 0.9.3.",
-"new.p": "Enregistrez des conversations dans un fichier et ouvrez-le sur l'autre PC, sans dossier partagé. Par défaut, Claude Code supprime les anciennes conversations après 30 jours : un bouton porte cette limite à 3650 jours. L'onglet État indique si un test est enregistré pour votre version de Claude. L'onglet Guide liste ce qui sort de votre ordinateur.",
+"new.p": "Enregistrez des conversations dans un fichier et ouvrez-le sur l'autre PC, sans dossier partagé. Par défaut, Claude Code supprime les anciennes conversations après 30 jours : un bouton porte ce délai à 3650 jours. Claude Code 2.1.248 ou plus récent conserve celles de Claude Desktop, sauf si un réglage leur fixe un délai. L'onglet État indique si un test est enregistré pour votre version de Claude. L'onglet Guide liste ce qui sort de votre ordinateur.",
 }

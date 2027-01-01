@@ -96,7 +96,7 @@ N = {
 "start.1t": "Windows yüklü iki PC",
 "start.1d": "Bir konuşmayı tüm iletileriyle birlikte bir PC'den diğerine gönderirsiniz.",
 "start.1n": "Gerekenler: iki PC'de de Synedria, iki PC'de de proje ve paylaşılan bir klasör (örneğin bulutta) ya da diğer PC'ye götürdüğünüz kaydedilmiş bir dosya. Mac ve SSH anahtarı gerekmez.",
-"start.1s": "2 PC'de test edildi",
+"start.1s": "Paylaşılan klasör: 2 PC'de test edildi",
 "start.2t": "Bir PC ve açık kalan bir Mac",
 "start.2d": "Projeleri tüm konuşmalarıyla birlikte taşır ve istediğiniz cihazdan çalışırsınız.",
 "start.2n": "Bir Mac ve bir SSH anahtarı gerekir. Anahtarı bir kez ayarlarsınız.",
@@ -105,7 +105,7 @@ N = {
 "start.3t": "İki Mac",
 "start.3d": "Bir MacBook'tan açık kalan bir Mac'e, Terminal üzerinden.",
 # TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Temiz bir Mac'in iki hesabı arasında gerçek SSH ile, 254 deneme konuşmasıyla denendi. Henüz iki farklı Mac'te denenmedi.",
+"start.3n": "Temiz bir Mac'in iki hesabı arasında gerçek SSH ile, 254 test konuşmasıyla test edildi. Henüz iki farklı Mac'te test edilmedi.",
 "start.3s": "Test edecek kişiler arıyoruz",
 "start.3l": "Teste yardım etmek istiyorum",
 "start.it": "Şirketlerde sunucuyu BT ekibi bir kez kurar. Konuşmalar yalnızca kendi sunucunuza gider.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "Bu makine 29 Kasım 2026'dan beri yalnızca bu işi yapıyor.",
 "ba.who": "Dimitris Papalexiou, inşaat mühendisi. Kendim için yaptım.",
 "new.h": "0.9.3'teki yenilikler.",
-"new.p": "Konuşmaları tek bir dosyaya kaydedin ve paylaşılan klasör olmadan diğer PC'de açın. Claude Code varsayılan olarak eski konuşmaları 30 gün sonra siler: tek bir düğme bu sınırı 3650 güne çıkarır. Durum sekmesi, Claude sürümünüz için kayıtlı bir deneme olup olmadığını gösterir. Kılavuz sekmesi bilgisayarınızdan neyin çıktığını listeler.",
+"new.p": "Konuşmaları tek bir dosyaya kaydedin ve paylaşılan klasör olmadan diğer PC'de açın. Claude Code varsayılan olarak eski konuşmaları 30 gün sonra siler: tek bir düğme bu sınırı 3650 güne çıkarır. Claude Code 2.1.248 veya daha yenisi, bir ayar onlar için sınır koymadıkça Claude Desktop konuşmalarını saklar. Durum sekmesi, Claude sürümünüz için kayıtlı bir test olup olmadığını gösterir. Kılavuz sekmesi bilgisayarınızdan neyin çıktığını listeler.",
 }

@@ -96,7 +96,7 @@ N = {
 "start.1t": "Dwa komputery z systemem Windows",
 "start.1d": "Wysyłasz konwersację z jednego komputera na drugi, ze wszystkimi wiadomościami.",
 "start.1n": "Co jest potrzebne: Synedria na obu komputerach, projekt na obu komputerach oraz folder udostępniony (na przykład w chmurze) albo zapisany plik, który przenosisz na drugi komputer. Bez Maca i bez klucza SSH.",
-"start.1s": "Sprawdzone na 2 komputerach",
+"start.1s": "Folder udostępniony: sprawdzone na 2 komputerach",
 "start.2t": "Komputer z Windows i Mac, który zostaje włączony",
 "start.2d": "Przenosisz całe projekty ze wszystkimi konwersacjami i pracujesz z dowolnego urządzenia.",
 "start.2n": "Potrzebujesz Maca i klucza SSH. Klucz konfigurujesz jeden raz.",
@@ -105,7 +105,7 @@ N = {
 "start.3t": "Dwa Maki",
 "start.3d": "Z MacBooka na Maca, który zostaje włączony, w Terminalu.",
 # TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Sprawdzone z prawdziwym SSH między dwoma kontami czystego Maca, na 254 testowych rozmowach. Nie zostało jeszcze sprawdzone na dwóch różnych Macach.",
+"start.3n": "Sprawdzone z prawdziwym SSH między dwoma kontami czystego Maca, na 254 testowych konwersacjach. Nie zostało jeszcze sprawdzone na dwóch różnych Macach.",
 "start.3s": "Szukamy osób do testów",
 "start.3l": "Chcę pomóc w teście",
 "start.it": "W firmie serwer konfiguruje dział IT, jeden raz. Konwersacje trafiają tylko na Wasz własny serwer.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "Maszyna wykonuje tylko to zadanie, od 29 listopada 2026 r.",
 "ba.who": "Dimitris Papalexiou, inżynier budownictwa. Zbudowałem to dla siebie.",
 "new.h": "Nowości w 0.9.3.",
-"new.p": "Zapisz rozmowy w jednym pliku i otwórz go na drugim komputerze, bez folderu udostępnionego. Claude Code domyślnie usuwa stare rozmowy po 30 dniach: jeden przycisk podnosi ten limit do 3650 dni. Karta Stan pokazuje, czy dla Twojej wersji Claude zapisano test. Karta Przewodnik wymienia, co opuszcza Twój komputer.",
+"new.p": "Zapisz konwersacje w jednym pliku i otwórz go na drugim komputerze, bez folderu udostępnionego. Claude Code domyślnie usuwa stare konwersacje po 30 dniach: jeden przycisk podnosi ten limit do 3650 dni. Claude Code 2.1.248 lub nowszy zachowuje konwersacje z Claude Desktop, chyba że ustawienie wyznacza dla nich limit. Karta Stan pokazuje, czy dla Twojej wersji Claude zapisano test. Karta Przewodnik wymienia, co opuszcza Twój komputer.",
 }

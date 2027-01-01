@@ -96,7 +96,7 @@ N = {
 "start.1t": "Twee Windows-pc's",
 "start.1d": "U stuurt een gesprek van de ene pc naar de andere, met alle berichten.",
 "start.1n": "Dit hebt u nodig: Synedria op beide pc's, het project op beide pc's, en een gedeelde map (bijvoorbeeld in de cloud) of een opgeslagen bestand dat u naar de andere pc brengt. Geen Mac en geen SSH-sleutel.",
-"start.1s": "Getest op 2 pc's",
+"start.1s": "Gedeelde map: getest op 2 pc's",
 "start.2t": "Een pc en een Mac die aan blijft",
 "start.2d": "U verplaatst hele projecten met al hun gesprekken en werkt vanaf elk apparaat.",
 "start.2n": "U hebt een Mac en een SSH-sleutel nodig. De sleutel stelt u één keer in.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "De machine doet alleen dit werk, sinds 29 november 2026.",
 "ba.who": "Dimitris Papalexiou, civiel ingenieur. Ik heb het voor mezelf gemaakt.",
 "new.h": "Nieuw in 0.9.3.",
-"new.p": "Sla gesprekken op in een bestand en open het op de andere pc, zonder gedeelde map. Claude Code verwijdert oude gesprekken standaard na 30 dagen: een knop verhoogt die grens naar 3650 dagen. Het tabblad Status laat zien of er voor uw versie van Claude een test is vastgelegd. Het tabblad Uitleg noemt wat uw computer verlaat.",
+"new.p": "Sla gesprekken op in een bestand en open het op de andere pc, zonder gedeelde map. Claude Code verwijdert oude gesprekken standaard na 30 dagen: een knop verlengt die termijn tot 3650 dagen. Claude Code 2.1.248 of nieuwer bewaart de gesprekken uit Claude Desktop, tenzij een instelling er een termijn voor vastlegt. Het tabblad Status laat zien of er voor uw versie van Claude een test is vastgelegd. Het tabblad Uitleg noemt wat uw computer verlaat.",
 }

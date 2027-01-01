@@ -96,7 +96,7 @@ N = {
 "start.1t": "Dos PC con Windows",
 "start.1d": "Envías una conversación de un PC al otro, con todos sus mensajes.",
 "start.1n": "Qué necesitas: Synedria en los dos PC, el proyecto en los dos PC y una carpeta compartida (por ejemplo, en la nube) o un archivo guardado que llevas al otro PC. Sin Mac y sin clave SSH.",
-"start.1s": "Probado en 2 PC",
+"start.1s": "Carpeta compartida: probado en 2 PC",
 "start.2t": "Un PC y un Mac que se queda encendido",
 "start.2d": "Mueves proyectos completos con todas sus conversaciones y trabajas desde cualquier dispositivo.",
 "start.2n": "Necesitas un Mac y una clave SSH. La clave se configura una sola vez.",
@@ -122,5 +122,5 @@ N = {
 "ba.n3": "La máquina hace solo este trabajo desde el 29 de noviembre de 2026.",
 "ba.who": "Dimitris Papalexiou, ingeniero civil. Lo hice para mí.",
 "new.h": "Novedades de la 0.9.3.",
-"new.p": "Guarda conversaciones en un archivo y ábrelo en el otro PC, sin carpeta compartida. De forma predeterminada, Claude Code elimina las conversaciones antiguas a los 30 días: un botón sube ese límite a 3650 días. La pestaña Estado muestra si hay una prueba registrada para tu versión de Claude. La Guía indica qué sale de tu equipo.",
+"new.p": "Guarda conversaciones en un archivo y ábrelo en el otro PC, sin carpeta compartida. De forma predeterminada, Claude Code elimina las conversaciones antiguas a los 30 días: un botón amplía ese plazo a 3650 días. Claude Code 2.1.248 o posterior conserva las de Claude Desktop, salvo que un ajuste les fije un plazo. La pestaña Estado muestra si hay una prueba registrada para tu versión de Claude. La Guía indica qué sale de tu equipo.",
 }

@@ -96,8 +96,7 @@ N = {
 "start.1t": "Two Windows PCs",
 "start.1d": "You send a conversation from one PC to the other, with all its messages.",
 "start.1n": "What you need: Synedria on both PCs, the project on both PCs, and a shared folder (for example, on a cloud drive) or one saved file that you take to the other PC. No Mac and no SSH key.",
-# TO CHECK AFTER THE TEST: "Tested on 2 PCs" stands for send and take (0.9.1), not yet for Save to a file
-"start.1s": "Tested on 2 PCs",
+"start.1s": "Shared folder: tested on 2 PCs",
 "start.2t": "A PC and a Mac that stays on",
 "start.2d": "You move whole projects with all their conversations, and work from any device.",
 "start.2n": "You need a Mac and an SSH key. You set up the key once.",
@@ -123,5 +122,5 @@ N = {
 "hero.need": "What you need: Synedria on both PCs, the project on both PCs, and a shared folder (for example, on a cloud drive) or one saved file that you take to the other PC.",
 "hero.adv": "For advanced users",
 "new.h": "New in 0.9.3.",
-"new.p": "Save conversations to one file and open it on the other PC, without a shared folder. Claude Code deletes old conversations after 30 days by default: one button raises that limit to 3650 days. The Status tab shows whether your Claude version has a recorded test. The Guide lists what leaves your computer.",
+"new.p": "Save conversations to one file and open it on the other PC, without a shared folder. Claude Code deletes old conversations after 30 days by default: one button raises that limit to 3650 days. Claude Code 2.1.248 or newer keeps the ones from Claude Desktop, unless a setting gives them a limit. The Status tab shows whether your Claude version has a recorded test. The Guide lists what leaves your computer.",
 }
