@@ -20,7 +20,7 @@ These are in the Windows program.
 
 - **Save to a file** and **Open a file** (**Sessions** tab): save one or more conversations to one file and open it on the other PC. No shared folder is needed. The file is not encrypted. Nothing changes before you click **Import the conversations that you chose**.
 - **Automatic deletion of old conversations** (**Status** tab): Claude Code deletes conversations older than 30 days by default. The card shows how many are close to that limit. One button raises the limit to 3650 days, with a backup and an undo button.
-- **Tested versions**: the **Status** tab and the [table below](#tested-versions-of-claude) show with which Claude Desktop and Claude Code a version of Synedria was tested.
+- **Tested versions**: the **Status** tab and the [table below](#tested-versions-of-claude) show with which Claude Desktop and Claude Code each version of Synedria was tested, or that no test is recorded.
 - **[What leaves this computer](#what-leaves-this-computer)**: the full list, also in the **Guide** tab.
 
 ## What it does

@@ -5,7 +5,7 @@ N = {
 "hero.l1": "Synedria takes the conversation from one PC and puts it on the other, with its whole history. You continue where you stopped.",
 "hero.l2": "If you want, you put all your conversations on one computer that always stays on. Then you work from anywhere, and from your phone, with the Remote Control of Claude.",
 "pres.folder": "shared folder",
-"hero.free": "Free · MIT · version 0.9.2 preview",
+"hero.free": "Free · MIT · version 0.9.3 preview",
 "hero.hook": "Did it work on a real office PC?",
 "term.example": "example",
 "proof.p2": "A move like that needs care. Here is what it does first.",
@@ -95,7 +95,8 @@ N = {
 "start.p": "Choose by the computers you already have.",
 "start.1t": "Two Windows PCs",
 "start.1d": "You send a conversation from one PC to the other, with all its messages.",
-"start.1n": "What you need: Synedria on both PCs, a shared folder (for example, on a cloud drive) and the project on both PCs. No Mac and no SSH key.",
+"start.1n": "What you need: Synedria on both PCs, the project on both PCs, and a shared folder (for example, on a cloud drive) or one saved file that you take to the other PC. No Mac and no SSH key.",
+# TO CHECK AFTER THE TEST: "Tested on 2 PCs" stands for send and take (0.9.1), not yet for Save to a file
 "start.1s": "Tested on 2 PCs",
 "start.2t": "A PC and a Mac that stays on",
 "start.2d": "You move whole projects with all their conversations, and work from any device.",
@@ -104,7 +105,8 @@ N = {
 "start.2l": "The steps, in the guide",
 "start.3t": "Two Macs",
 "start.3d": "From a MacBook to a Mac that stays on, in the Terminal.",
-"start.3n": "It has passed automatic tests only. It has not been tested on two real Macs yet.",
+# TO CHECK MAC: true only while the MacBook test has not finished
+"start.3n": "Tested with real SSH between two accounts of a clean Mac, with 254 test conversations. Not tested yet on two different Macs.",
 "start.3s": "We are looking for testers",
 "start.3l": "I want to help with the test",
 "start.it": "In a company, IT sets up the server, once. The conversations go only to your own server.",
@@ -118,6 +120,8 @@ N = {
 "ba.n3": "The machine does only this job, since 29 November 2026.",
 "ba.who": "Dimitris Papalexiou, civil engineer. I built it for myself.",
 "hero.win": "The app runs only on Windows.",
-"hero.need": "What you need: Synedria on both PCs, a shared folder (for example, on a cloud drive) and the project on both PCs.",
+"hero.need": "What you need: Synedria on both PCs, the project on both PCs, and a shared folder (for example, on a cloud drive) or one saved file that you take to the other PC.",
 "hero.adv": "For advanced users",
+"new.h": "New in 0.9.3.",
+"new.p": "Save conversations to one file and open it on the other PC, without a shared folder. Claude Code deletes old conversations after 30 days by default: one button raises that limit to 3650 days. The Status tab shows whether your Claude version has a recorded test. The Guide lists what leaves your computer.",
 }
