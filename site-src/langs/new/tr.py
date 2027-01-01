@@ -104,8 +104,7 @@ N = {
 "start.2l": "Adımlar kılavuzda (İngilizce)",
 "start.3t": "İki Mac",
 "start.3d": "Bir MacBook'tan açık kalan bir Mac'e, Terminal üzerinden.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Temiz bir Mac'in iki hesabı arasında gerçek SSH ile, 254 test konuşmasıyla test edildi. Henüz iki farklı Mac'te test edilmedi.",
+"start.3n": "Bir MacBook'tan bir Mac mini'ye bir test konuşmasıyla bir kez, temiz bir Mac'in iki hesabı arasında ise 254 konuşmayla test edildi. --desktop seçeneği iki Mac arasında test edilmedi.",
 "start.3s": "Test edecek kişiler arıyoruz",
 "start.3l": "Teste yardım etmek istiyorum",
 "start.it": "Şirketlerde sunucuyu BT ekibi bir kez kurar. Konuşmalar yalnızca kendi sunucunuza gider.",

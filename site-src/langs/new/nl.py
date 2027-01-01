@@ -104,8 +104,7 @@ N = {
 "start.2l": "De stappen in de handleiding (Engels)",
 "start.3t": "Twee Macs",
 "start.3d": "Van een MacBook naar een Mac die aan blijft, in de Terminal.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Getest met echte SSH tussen twee accounts van een schone Mac, met 254 testgesprekken. Het is nog niet getest op twee verschillende Macs.",
+"start.3n": "Eén keer getest van een MacBook naar een Mac mini met één testgesprek, en met 254 tussen twee accounts van een schone Mac. De optie --desktop is niet getest tussen twee Macs.",
 "start.3s": "Wij zoeken testers",
 "start.3l": "Ik wil helpen met testen",
 "start.it": "In een bedrijf stelt de IT-afdeling de server in, één keer. De gesprekken gaan alleen naar uw eigen server.",

@@ -104,8 +104,7 @@ N = {
 "start.2l": "手順はガイドにあります（英語）",
 "start.3t": "Mac が 2 台",
 "start.3d": "MacBook から、電源を入れたままの Mac へ。ターミナルで行います。",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "まっさらな Mac の 2 つのアカウント間で、実際の SSH を使い、テスト用の会話 254 件でテストしました。別々の 2 台の Mac ではまだテストしていません。",
+"start.3n": "MacBook から Mac mini へ、テスト用の会話 1 件で 1 回テストしました。まっさらな Mac の 2 つのアカウント間では 254 件でテストしました。--desktop オプションは 2 台の Mac の間ではテストしていません。",
 "start.3s": "テストに協力してくれる方を探しています",
 "start.3l": "テストに協力したい",
 "start.it": "会社では、IT 部門がサーバーを 1 回だけ設定します。会話は自社のサーバーにだけ送られます。",

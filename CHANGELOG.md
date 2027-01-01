@@ -8,7 +8,7 @@ This version has the new work of 0.9.3 and the fixes of an independent review of
 
 TO CHECK AFTER THE TEST: the PowerShell part was tested on a real Windows PC (write here what was tested and the result; if it was not, write "not yet tested on a real Windows PC").
 
-Mac to Mac: the Terminal script was tested with real SSH between two accounts of a clean Mac (a GitHub runner, macOS 15 on Intel, 254 test conversations). It is not yet tested on two different Macs. <!-- TO CHECK MAC -->
+Mac to Mac: the Terminal script was tested with real SSH between two accounts of a clean Mac (a GitHub runner, macOS 15 on Intel, 254 test conversations). On 1 January 2027 one test conversation moved over the local network from a MacBook (Intel, macOS 13.7.7) to a Mac mini (Apple silicon, macOS 27.2); it arrived with every message and continued there with Claude Code 2.1.358. The option `--desktop` is not tested between two real Macs.
 
 ### Added
 
@@ -61,7 +61,7 @@ Mac to Mac: the Terminal script was tested with real SSH between two accounts of
 
 ### Added
 
-- Mac to Mac, phase 1 (Terminal only): `scripts/mac/move-to-server.py` moves the conversations of a MacBook to a Mac server over SSH. Dry run by default; `--execute`, `--desktop`, `--files`, `--push`, `--check`. New: automatic tests pass, but it is not yet tested on two real Macs (2026-12-21).
+- Mac to Mac, phase 1 (Terminal only): `scripts/mac/move-to-server.py` moves the conversations of a MacBook to a Mac server over SSH. Dry run by default; `--execute`, `--desktop`, `--files`, `--push`, `--check`. New: automatic tests pass, but on 2026-12-21 it was not tested on two real Macs.
 - New website with 15 languages (2026-12-20). New layout with alternating sections (2026-12-21).
 - "If you have a Mac" section in the README and a "Which Mac" note in the Mac server guide (2026-12-20).
 - Remote access with Tailscale, as a fifth item of the Mac mini block on the website and in the README (2026-12-21).

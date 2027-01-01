@@ -104,8 +104,7 @@ N = {
 "start.2l": "The steps, in the guide",
 "start.3t": "Two Macs",
 "start.3d": "From a MacBook to a Mac that stays on, in the Terminal.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Tested with real SSH between two accounts of a clean Mac, with 254 test conversations. Not tested yet on two different Macs.",
+"start.3n": "Tested once from a MacBook to a Mac mini with one test conversation, and with 254 between two accounts of a clean Mac. The option --desktop is not tested between two Macs.",
 "start.3s": "We are looking for testers",
 "start.3l": "I want to help with the test",
 "start.it": "In a company, IT sets up the server, once. The conversations go only to your own server.",

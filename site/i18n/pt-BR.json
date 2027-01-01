@@ -142,7 +142,7 @@
  "start.2t": "Um PC e um Mac que fica ligado",
  "start.3d": "De um MacBook para um Mac que fica ligado, no Terminal.",
  "start.3l": "Quero ajudar no teste",
- "start.3n": "Testado com SSH real entre duas contas de um Mac limpo, com 254 conversas de teste. Ainda não foi testado em dois Macs diferentes.",
+ "start.3n": "Testado uma vez de um MacBook para um Mac mini com uma conversa de teste, e com 254 entre duas contas de um Mac limpo. A opção --desktop não foi testada entre dois Macs.",
  "start.3s": "Procuramos pessoas para testar",
  "start.3t": "Dois Macs",
  "start.h2": "Você pode começar sem um Mac mini.",

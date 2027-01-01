@@ -142,7 +142,7 @@
  "start.2t": "Komputer z Windows i Mac, który zostaje włączony",
  "start.3d": "Z MacBooka na Maca, który zostaje włączony, w Terminalu.",
  "start.3l": "Chcę pomóc w teście",
- "start.3n": "Sprawdzone z prawdziwym SSH między dwoma kontami czystego Maca, na 254 testowych konwersacjach. Nie zostało jeszcze sprawdzone na dwóch różnych Macach.",
+ "start.3n": "Sprawdzone raz z MacBooka na Maca mini z jedną testową konwersacją, a z 254 między dwoma kontami czystego Maca. Opcja --desktop nie została sprawdzona między dwoma Macami.",
  "start.3s": "Szukamy osób do testów",
  "start.3t": "Dwa Maki",
  "start.h2": "Możesz zacząć bez Maca mini.",

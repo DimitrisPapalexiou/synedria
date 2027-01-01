@@ -104,8 +104,7 @@ N = {
 "start.2l": "Kroki w przewodniku (po angielsku)",
 "start.3t": "Dwa Maki",
 "start.3d": "Z MacBooka na Maca, który zostaje włączony, w Terminalu.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Sprawdzone z prawdziwym SSH między dwoma kontami czystego Maca, na 254 testowych konwersacjach. Nie zostało jeszcze sprawdzone na dwóch różnych Macach.",
+"start.3n": "Sprawdzone raz z MacBooka na Maca mini z jedną testową konwersacją, a z 254 między dwoma kontami czystego Maca. Opcja --desktop nie została sprawdzona między dwoma Macami.",
 "start.3s": "Szukamy osób do testów",
 "start.3l": "Chcę pomóc w teście",
 "start.it": "W firmie serwer konfiguruje dział IT, jeden raz. Konwersacje trafiają tylko na Wasz własny serwer.",
