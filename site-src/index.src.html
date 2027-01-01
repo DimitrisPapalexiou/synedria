@@ -57,6 +57,10 @@ h1, h2, .quote { text-wrap: balance; hyphens: manual; }
 .rt-tok.mrun { display: none; left: 1.1rem; top: auto; bottom: -.42rem; width: 1.35rem; height: 1.1rem; margin: 0; }
 .top.fit3 .rt-tok.mrun { display: block; }
 .top.fit3 .nav, .top.fit2 .lang summary .lname { display: none; }
+.top.fit4 .hbtn.pri .ic { display: none; }
+/* last step on a very narrow phone: the download button keeps only its icon (the text stays for screen readers) */
+.top.fit5 .hbtn.pri .ic { display: inline-block; }
+.top.fit5 .hbtn.pri > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .nav a { display: flex; flex-direction: column; align-items: center; gap: .12rem; padding: .1rem .38rem .2rem; color: var(--mute); text-decoration: none; font-size: .82rem; line-height: 1.3; border-radius: 8px; transition: color .15s; }
 .nav a.rt-pc { padding-left: 0; padding-right: 0; }
 .nav b { position: relative; z-index: 1; display: grid; place-items: center; height: 1.6rem; }
@@ -325,11 +329,11 @@ html:lang(el) h1, html:lang(el) h2, html:lang(ru) h1, html:lang(ru) h2, html:lan
 .copy:hover { border-color: var(--blue-t); background: rgba(61, 116, 255, .2); }
 .how { margin-top: 2.4rem; }
 .how-t { font-size: 1.2rem; font-weight: 600; margin: 0 0 .4rem; }
-.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.steps { list-style: none; counter-reset: none; padding: 0; margin: 1.2rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .steps li { display: flex; gap: 1rem; align-items: flex-start; background: rgba(7, 10, 14, .55); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
 .steps li.wide { grid-column: 1 / -1; }
 .steps .n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; font: 500 1rem var(--mono); color: #fff; background: linear-gradient(135deg, var(--blue), var(--green)); }
-.steps .st { min-width: 0; flex: 1; }
+.steps .st { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .steps p { margin: .15rem 0 0; color: var(--text); max-width: none; }
 .steps .cmd { margin-top: .9rem; max-width: none; }
 .how-intro { margin: .8rem 0 0; color: var(--mute); }
@@ -524,7 +528,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
 /* footer:end */
 
 @media (max-width: 960px) {
-  .steps { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
   .nav { display: none; }
   .rt-tok.mrun { display: block; }
   .split { display: block; }
@@ -536,15 +540,17 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   ul.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body { font-size: 17px; }
   .checks { grid-template-columns: 1fr; }
-  .hbtn.pri { padding: 0 .8rem; }
-  .brand { font-size: 1.25rem; }
-  .brand svg { width: 2.2rem; height: 2.2rem; }
+  .top .wrap { gap: .4rem; }
+  .top .hbtn { padding: 0 .6rem; }
+  .top .hbtn.pri { padding: 0 .65rem; }
+  .brand { font-size: 1.15rem; gap: .55rem; }
+  .brand svg { width: 2rem; height: 2rem; }
   .lang summary .lname { display: none; }
   .lang-list { position: fixed; left: .75rem; right: .75rem; top: 4.1rem; width: auto; }
   .hero .wrap { padding-top: 2.6rem; }
 }
 @media (min-width: 961px) { .split .checks { grid-template-columns: 1fr; } }
-@media (max-width: 360px) { .wrap { padding: 0 16px; } .hbtn.pri .ic { display: none; } }
+@media (max-width: 360px) { .wrap { padding: 0 16px; } }
 @media (prefers-reduced-motion: reduce) { .sq * { animation: none !important; } html { scroll-behavior: auto; } .cur { animation: none; } .hbtn, .btn, .ghost, .copy, .lang-list a, .hook a, .hook a::before, .rt-tok, .rt-line::after, .nav b:empty::before { transition: none; } .nav b:empty::before { animation: none !important; } .btn:hover, .hbtn.pri:hover { transform: none; } }
 </style>
 @@GO@@</head>
@@ -646,7 +652,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
         <circle cx="40.6" cy="32" r="15.5" fill="none" stroke="#1fbf6a" stroke-width="6"/>
         <path d="M26.62 16.84A15.5 15.5 0 0 1 35.61 22.46" fill="none" stroke="#3d74ff" stroke-width="6"/>
       </svg>
-      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.1</span></span>
+      <span class="bname"><span>synedria</span><span class="bver" translate="no">v0.9.2</span></span>
     </a>
     <!-- the route: a conversation leaves the PC, stops at every part of the page and goes into the Mac mini (script: "route") -->
     <nav class="nav" id="nav" aria-label="{{nav.label}}" data-i18n-attr="aria-label:nav.label">
@@ -681,7 +687,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     <p class="lead"><b data-i18n="hero.adv">{{hero.adv}}</b><span data-i18n="hero.l2">{{hero.l2}}</span></p>
     <div class="cta">
       <div class="dlw">
-        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+        <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
           <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
           <span><span data-i18n="hero.download">{{hero.download}}</span><small data-i18n="hero.free">{{hero.free}}</small></span>
         </a>
@@ -869,7 +875,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <div class="term-body" id="term" aria-hidden="true" lang="en">
         <div class="tl"><span class="p">&gt;</span> Server: connect macserver ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> read <b>104</b> conversations</div>
-        <div class="tl"><span class="p">&gt;</span> push work that is only on this PC <span class="dim">-&gt;</span> transfer/... branches</div>
+        <div class="tl"><span class="p">&gt;</span> list work that is only on this PC, GitHub upload ... <span class="ok">off</span></div>
         <div class="tl"><span class="p">&gt;</span> copy 104 conversations, SHA-256 check ... <span class="ok">104/104</span></div>
         <div class="tl"><span class="p">&gt;</span> test import on the server (no changes) ... <span class="ok">ok</span></div>
         <div class="tl"><span class="p">&gt;</span> import ... <span class="ok">ok</span></div>
@@ -990,7 +996,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <p data-i18n="get.p2">{{get.p2}}</p>
   <p data-i18n="get.mac">{{get.mac}}</p>
   <div class="cta">
-    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip">
+    <a class="btn" href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip">
       <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
       <span><span data-i18n="hero.download">{{hero.download}}</span><small data-i18n="hero.version">{{hero.version}}</small></span>
     </a>
@@ -1000,7 +1006,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
   <div class="how" id="how">
     <h3 class="how-t" data-i18n="get.how">{{get.how}}</h3>
     <ol class="steps">
-      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p data-i18n-html="howopen.1">{{{howopen.1}}}</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.1.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div></div></li>
+      <li class="wide"><span class="n" aria-hidden="true">1</span><div class="st"><p data-i18n-html="howopen.1">{{{howopen.1}}}</p><div class="cmd"><code id="c-hash">Get-FileHash -Algorithm SHA256 $env:USERPROFILE\Downloads\synedria-0.9.2.zip</code><button type="button" class="copy" data-copy="c-hash" aria-label="{{copy.label}}" data-i18n-attr="aria-label:copy.label"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy.btn">{{copy.btn}}</span></button></div></div></li>
       <li><span class="n" aria-hidden="true">2</span><div class="st"><p data-i18n-html="howopen.2">{{{howopen.2}}}</p></div></li>
       <li><span class="n" aria-hidden="true">3</span><div class="st"><p data-i18n-html="howopen.3">{{{howopen.3}}}</p></div></li>
       <li class="wide"><span class="n" aria-hidden="true">4</span><div class="st"><p data-i18n-html="howopen.4">{{{howopen.4}}}</p><p data-i18n-html="howopen.5">{{{howopen.5}}}</p></div></li>
@@ -1020,7 +1026,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       <nav class="fcol" aria-label="{{f.project}}" data-i18n-attr="aria-label:f.project">
         <h3 data-i18n="f.project">{{f.project}}</h3>
         <ul>
-          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.1/synedria-0.9.1.zip" data-i18n="nav.download">{{nav.download}}</a></li>
+          <li><a href="https://github.com/DimitrisPapalexiou/synedria/releases/download/v0.9.2/synedria-0.9.2.zip" data-i18n="nav.download">{{nav.download}}</a></li>
           <li><a href="presentation/" data-i18n="f.slides">{{f.slides}}</a></li>
           <li><a href="roadmap/" data-i18n="f.roadmap">{{f.roadmap}}</a></li>
           <li><a href="https://github.com/DimitrisPapalexiou/synedria/blob/main/CHANGELOG.md" data-i18n="f.changelog">{{f.changelog}}</a></li>
@@ -1053,7 +1059,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     </div>
     <div class="fbot">
       <div class="fsmall">
-        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.1</span></p>
+        <p class="fcopy" translate="no">&copy; 2026 &middot; Created by <b>Dimitris Papalexiou</b>, Civil Engineer, M.Sc.<span class="fver">v0.9.2</span></p>
         <p data-i18n="footer.indep">{{footer.indep}}</p>
         <!-- mt:start -->
         <p class="fmt"@@MTHIDDEN@@><span data-i18n="mt.note">{{mt.note}}</span> <a href="https://github.com/DimitrisPapalexiou/synedria/issues/new?template=translation.md@@TRQ@@" data-i18n="mt.link">{{mt.link}}</a></p>
@@ -1163,8 +1169,8 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
     return topWrap.lastElementChild.getBoundingClientRect().right > topWrap.getBoundingClientRect().right - parseFloat(getComputedStyle(topWrap).paddingRight) + 1;
   }
   function fitTop() {
-    topEl.classList.remove("fit1", "fit2", "fit3");
-    for (var f = 1; f <= 3 && topTight(); f++) topEl.classList.add("fit" + f);
+    topEl.classList.remove("fit1", "fit2", "fit3", "fit4", "fit5");
+    for (var f = 1; f <= 5 && topTight(); f++) topEl.classList.add("fit" + f);
   }
   fitTop();
   var fitTimer = 0;

@@ -6,3 +6,4 @@ tests/out/
 .claude/worktrees/
 __pycache__/
 *.pyc
+site/srv.pid
