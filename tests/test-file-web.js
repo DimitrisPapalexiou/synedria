@@ -15,7 +15,7 @@ function check(cond, what) {
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
 const root = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
-const APP = read('app', 'web', 'app.js'), FILE = read('app', 'web', 'file.js');
+const APP = read('app', 'web', 'app.js'), FILE = read('app', 'web', 'file.js'), READABLE = read('app', 'web', 'readable.js');
 const TEXT = { en: JSON.parse(read('locales', 'en.json')), el: JSON.parse(read('locales', 'el.json')) };
 const EVIL = '<img src=x onerror=alert(1)>';
 
@@ -51,6 +51,7 @@ function makePage(lang, stored) {
   vm.createContext(ctx);
   vm.runInContext(APP, ctx, { filename: 'app.js' });
   vm.runInContext(FILE, ctx, { filename: 'file.js' });
+  vm.runInContext(READABLE, ctx, { filename: 'readable.js' });
   ctx.EN = TEXT.en; ctx.STR = TEXT[lang];
   vm.runInContext('LANG = "' + lang + '"; EN = this.EN; STR = this.STR;', ctx);
   ctx.api = (method, p, body) => new Promise((resolve) => { calls.push({ method, path: p, body: body && JSON.parse(JSON.stringify(body)), resolve }); });
@@ -64,6 +65,8 @@ function makePage(lang, stored) {
   page.timers = timers;
   page.of = (p) => calls.filter((c) => c.path === p);
   page.answer = async (p, v) => { const c = page.of(p).filter((x) => !x.done)[0]; if (!c) throw new Error('no call to ' + p); c.done = true; c.resolve(v); await flush(); };
+  // The check for keys and passwords that comes before the question.
+  page.checked = (v) => page.answer('/api/file/check', Object.assign({ ok: true, found: [], complete: true }, v));
   page.plan = () => EL['#filePlan'].innerHTML;
   page.msg = () => EL['#fileMsg'].innerHTML;
   // A click or a change inside the card. attrs: what the element has.
@@ -99,14 +102,14 @@ async function opened(lang, list, more) {
   // ---------- 0. the files of the page ----------
   const html = read('app', 'web', 'index.html');
   check(html.indexOf('/app.js') > 0 && html.indexOf('/file.js') > html.indexOf('/app.js'), '0 index.html loads file.js after app.js');
-  const keys = Array.from(new Set((FILE.match(/'(?:file|transfer|sessions|move|app|presence)\.[A-Za-z0-9.]+'/g) || []).map((k) => k.slice(1, -1)))).filter((k) => !/\.$/.test(k));
-  const ps = ['sessionfile.ps1', 'transfer.ps1'].map((f) => read('app', 'lib', f)).join('\n');
+  const keys = Array.from(new Set(((FILE + READABLE).match(/'(?:file|transfer|sessions|move|app|presence)\.[A-Za-z0-9.]+'/g) || []).map((k) => k.slice(1, -1)))).filter((k) => !/\.$/.test(k));
+  const ps = ['sessionfile.ps1', 'transfer.ps1', 'readable.ps1', 'secrets.ps1'].map((f) => read('app', 'lib', f)).join('\n');
   const keysPs = Array.from(new Set((ps.match(/'(?:file|transfer)\.[A-Za-z0-9.]*[A-Za-z0-9]'/g) || []).map((k) => k.slice(1, -1))));
   for (const lang of ['en', 'el']) {
     const none = keys.concat(keysPs).filter((k) => !(k in TEXT[lang]));
     check(keys.length > 40 && none.length === 0, '0 ' + lang + ': every text of file.js and of the server part exists (' + none.join(', ') + ')');
   }
-  check(!/ title="/.test(FILE), '0 file.js uses no title= of the browser');
+  check(!/ title="/.test(FILE + READABLE), '0 file.js uses no title= of the browser');
   check(!/pill/.test(FILE), '0 file.js uses no pill');
 
   // ---------- 1. every state, both languages ----------
@@ -200,6 +203,7 @@ async function opened(lang, list, more) {
   check(pg.of('/api/sessions?refresh=1').length === 0, '3 still no answer: the page waits');
   c.pickSet('p', 'i', 'x', true);
   c.fileSave(c.pickList(), null, true); await flush();
+  await pg.checked();
   await pg.answer('/api/file/save', { ok: false, lost: true, error: 'x' });
   check(pg.msg().indexOf(c.esc(TEXT.en['file.lostSave'])) > 0 && c.pickList().length === 1, '3 a save without an answer: look in Downloads');
 
@@ -256,21 +260,58 @@ async function opened(lang, list, more) {
   c.SynFile.onListChange({ target: boxes[0] });
   pg.say = false;
   c.SynFile.onBarClick({ target: pg.node({ 'data-fsave': '' }) }); await flush();
+  await pg.checked();
   check(pg.of('/api/file/save').length === 0 && pg.asked[0].text.indexOf(TEXT.en['file.privacy']) > 0, '6 before the save: what the file holds and that it is not encrypted; "cancel" saves nothing');
   pg.say = true;
   c.SynFile.onBarClick({ target: pg.node({ 'data-fsave': '' }) }); await flush();
+  await pg.checked();
   check(JSON.stringify(pg.of('/api/file/save')[0].body.sessions.map((x) => [x.project, x.id]).sort()) === '[["C--dev-a","id1"],["C--dev-a","id2"]]', '6 one call for all the chosen conversations');
   await pg.answer('/api/file/save', { ok: true, conversations: 1, failed: [{ title: EVIL, error: 'x' }], warnings: [{ key: 'file.warn.merged', vars: { n: 1 } }], message: { key: 'file.saved', vars: { n: 1, file: 'Synedria - a.zip', dir: 'C:\\Users\\d\\Downloads' } } });
   check(pg.msg().indexOf('Synedria - a.zip') > 0 && pg.msg().indexOf('data-fshow') > 0 && pg.msg().indexOf(TEXT.en['file.failed']) > 0 && pg.msg().indexOf('<img') < 0 && c.pickList().length === 0, '6 after the save: the name, the folder, what is not in the file; the choice is empty');
   await pg.click({ 'data-fshow': '' });
   check(pg.of('/api/open-folder')[0].body.which === 'saved', '6 "Show the file in its folder"');
   c.SynFile.onListClick(pg.node({ 'data-save': 'C--dev-a|id2', 'data-title': 'two' })); await flush();
+  await pg.checked();
   check(pg.asked[pg.asked.length - 1].text.indexOf('"two"') > 0 && pg.of('/api/file/save')[1].body.sessions.length === 1, '6 the button of one conversation saves only that one');
   await pg.answer('/api/file/save', { ok: false, message: { key: 'file.err.save', vars: { error: 'disk' } } });
   check(pg.msg().indexOf('note warn') >= 0 && pg.msg().indexOf('data-fshow') < 0, '6 a save that failed: a warning, no "show the file"');
   c.pickSet('C--dev-a', 'gone', 'x', true); c.pickSet('C--dev-a', 'id1', 'x', true);
   c.SynFile.listDrawn(sess);
   check(c.pickList().length === 1, '6 a conversation that is not here any more leaves the choice');
+
+  // ---------- 10. keys and passwords ----------
+  for (const lang of ['en', 'el']) {
+    pg = makePage(lang); c = pg.ctx; pg.say = false;
+    c.fileSave([{ project: 'p', id: 'i', title: 'x' }], null, false); await flush();
+    check(pg.asked.length === 0 && pg.of('/api/file/check')[0].body.sessions[0].id === 'i' && c.fileBusy === true, '10 ' + lang + ' save: first the check, no question yet');
+    await pg.checked({ found: [{ kind: 'aws', n: 2 }, { kind: 'privatekey', n: 1 }, { kind: 'assignment', n: 3 }] });
+    const q = pg.asked[0].text;
+    check(q.indexOf('AWS (AKIA): 2') > 0 && q.indexOf(TEXT[lang]['file.secrets.kind.privatekey'] + ': 1') > 0 && q.indexOf(TEXT[lang]['file.secrets.kind.assignment'] + ': 3') > 0 && q.indexOf(TEXT[lang]['file.secrets.advice']) > 0, '10 ' + lang + ' the question has the number per kind and the advice');
+    check(c.fileBusy === false && pg.of('/api/file/save').length === 0, '10 ' + lang + ' "cancel" saves nothing');
+    check(c.secretText({ ok: true, found: [], complete: true }) === '' && c.secretText({ ok: true, found: [], complete: false }).indexOf(TEXT[lang]['file.secrets.partial']) > 0, '10 ' + lang + ' nothing found: no line; not all checked: says so');
+    pg.say = true;
+    c.sendSession(pg.node({ 'data-send': 'p|i', 'data-title': 'x' })); await flush();
+    await pg.checked({ ok: false, lost: true });
+    check(pg.asked[1].text.indexOf(TEXT[lang]['file.secrets.failed']) > 0 && pg.of('/api/transfer/export').length === 1, '10 ' + lang + ' send: a check that fails warns and does not block');
+  }
+
+  // ---------- 11. readable copy ----------
+  for (const lang of ['en', 'el']) {
+    pg = makePage(lang); c = pg.ctx;
+    const b = c.SynReadable.button('p', { id: 'i', title: EVIL });
+    check(b.indexOf('<img') < 0 && b.indexOf('data-readable="p|i"') > 0 && b.indexOf(c.esc(TEXT[lang]['file.readable.btn'])) > 0, '11 ' + lang + ' the button of a conversation');
+    c.SynReadable.onClick(pg.node({ 'data-readable': 'p|i', 'data-title': 'talk' })); await flush();
+    await pg.checked({ found: [{ kind: 'github', n: 1 }] });
+    check(pg.asked[0].text.indexOf('talk') > 0 && pg.asked[0].text.indexOf('GitHub (ghp_, github_pat_): 1') > 0, '11 ' + lang + ' the question names the conversation and warns');
+    const call = pg.of('/api/file/readable')[0];
+    check(call.method === 'POST' && call.body.project === 'p' && call.body.id === 'i' && call.body.language === lang, '11 ' + lang + ' one conversation, in the language of the page');
+    await pg.answer('/api/file/readable', { ok: true, message: { key: 'file.readable.saved', vars: { file: 'Synedria - talk.html', dir: 'C:\\D' } } });
+    check(pg.msg().indexOf('Synedria - talk.html') > 0 && pg.msg().indexOf('data-fshow') > 0 && c.fileBusy === false, '11 ' + lang + ' after it: the name and "show the file"');
+    pg.say = false;
+    c.SynReadable.onClick(pg.node({ 'data-readable': 'p|i' })); await flush();
+    await pg.checked();
+    check(pg.of('/api/file/readable').length === 1, '11 ' + lang + ' "cancel" writes nothing');
+  }
 
   // ---------- 7. drag a file into the page ----------
   pg = makePage('en'); c = pg.ctx;

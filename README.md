@@ -19,6 +19,7 @@ Free and open source (MIT). The app runs on Windows. It is in 15 languages. It c
 These are in the Windows program.
 
 - **Save to a file** and **Open a file** (**Sessions** tab): save one or more conversations to one file and open it on the other PC. No shared folder is needed. The file is not encrypted. Nothing changes before you click **Import the conversations that you chose**.
+- **Save a readable copy** (**Sessions** tab): one conversation as one web page for reading. Before a conversation goes into a file, Synedria warns about well known formats of keys and passwords (numbers only; it does not find every secret).
 - **Automatic deletion of old conversations** (**Status** tab): Claude Code deletes conversations older than 30 days by default. Claude Code 2.1.248 or newer keeps the ones from Claude Desktop, unless a setting gives them a limit. The card shows how many are close to the limit. One button raises the limit to 3650 days, with a backup and an undo button.
 - **Tested versions**: the **Status** tab and the [table below](#tested-versions-of-claude) show with which Claude Desktop and Claude Code each version of Synedria was tested, or that no test is recorded.
 - **[What leaves this computer](#what-leaves-this-computer)**: the full list, also in the **Guide** tab.

@@ -109,7 +109,7 @@ try {
     'the Origin of another port' = @{ 'X-Synedria' = '1'; 'Origin' = 'http://localhost:1' }
     'Sec-Fetch-Site: cross-site' = @{ 'X-Synedria' = '1'; 'Origin' = $base; 'Sec-Fetch-Site' = 'cross-site' }
   }
-  foreach ($route in '/api/file/open', '/api/file/save', '/api/file/plan', '/api/file/import', '/api/file/close') {
+  foreach ($route in '/api/file/open', '/api/file/save', '/api/file/plan', '/api/file/import', '/api/file/close', '/api/file/readable', '/api/file/check') {
     $codes = @($bad.Keys | ForEach-Object { (Send-Request 'POST' $route $bad[$_] '{}' '' $json).status })
     Check (@($codes | Where-Object { $_ -ne 403 }).Count -eq 0) "$route refuses: $($bad.Keys -join ', ') ($($codes -join ','))"
     $g = Send-Request 'GET' $route $ours '' '' ''
@@ -123,6 +123,10 @@ try {
   $r = Send-Request 'POST' '/api/file/save' $ours ('{"sessions":[{"project":"' + $folder + '","id":"' + $sid + '"}]}') '' $json
   Check ($r.body.ok -and (Test-Path -LiteralPath $r.body.path) -and $r.body.file -like 'Synedria - hello file - *.zip') "save: one file in Downloads ($($r.body.file))"
   $saved = [string]$r.body.path
+  $c = Send-Request 'POST' '/api/file/check' $ours ('{"sessions":[{"project":"' + $folder + '","id":"' + $sid + '"}]}') '' $json
+  Check ($c.status -eq 200 -and $c.body.ok -and $c.body.complete -and @($c.body.found).Count -eq 0) "check for keys: nothing found ($($c.status))"
+  $h = Send-Request 'POST' '/api/file/readable' $ours ('{"project":"' + $folder + '","id":"' + $sid + '","language":"el"}') '' $json
+  Check ($h.body.ok -and (Test-Path -LiteralPath $h.body.path) -and $h.body.file -like 'Synedria - hello file - *.html') "readable copy: one page in Downloads ($($h.body.file))"
   [System.IO.File]::Move((Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder\$sid.jsonl"), (Join-Path $Work 'moved.jsonl'))
   $r = Send-Request 'POST' '/api/file/open' $ours '' $saved $bin
   Check ($r.body.ok -and @($r.body.conversations).Count -eq 1 -and $r.body.conversations[0].state -eq 'new' -and $r.body.id -match '^[0-9a-f]{32}$') 'open: the plan comes back'

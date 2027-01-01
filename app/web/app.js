@@ -795,6 +795,8 @@ TABS.sessions = function (el, refresh) {
     if (sb) { e.stopPropagation(); sendSession(sb); return; }
     var fb = e.target.closest('button[data-save]');
     if (fb) { e.stopPropagation(); if (window.SynFile) SynFile.onListClick(fb); return; }
+    var rb = e.target.closest('button[data-readable]');
+    if (rb) { e.stopPropagation(); if (window.SynReadable) SynReadable.onClick(rb); return; }
     var head = e.target.closest('.ph');
     if (head) toggle(head);
   });
@@ -889,6 +891,7 @@ function renderSessions() {
         '<div class="x">' + sub + '</div>' + extra + '</div>' +
         '<div class="s-btns"><button type="button" class="btn btn-sm" data-cmd="' + esc(cmd) + '" data-cwd="' + esc(cwd) + '" data-id="' + esc(s.id) + '">' + ic('copy') + '<span>' + esc(t('sessions.copyResume')) + '</span></button>' +
         '<button type="button" class="btn btn-sm" data-save="' + esc(p.folder) + '|' + esc(s.id) + '" data-title="' + esc(s.title || '') + '">' + ic('archive') + '<span>' + esc(t('file.btnSave')) + '</span></button>' +
+        (window.SynReadable ? SynReadable.button(p.folder, s) : '') +
         '<button type="button" class="btn btn-sm" data-send="' + esc(p.folder) + '|' + esc(s.id) + '" data-title="' + esc(s.title || '') + '">' + ic('computers') + '<span>' + esc(t('transfer.btnSend')) + '</span></button></div></div>';
     });
     if (!its.length) h += '<div class="s"><div></div><div class="t muted">' + esc(t('sessions.none')) + '</div><div></div></div>';
@@ -1206,7 +1209,12 @@ function sendSession(btn) {
   var parts = (btn.getAttribute('data-send') || '').split('|');
   var title = btn.getAttribute('data-title') || t('sessions.noTitle');
   var dir = XFER ? XFER.dir : '';
-  confirmDialog(tt('transfer.sendConfirm', { title: title, dir: dir }), tt('transfer.btnSend'), false).then(function (yes) {
+  // First the check for keys and passwords (readable.js): its warning is part of the question.
+  busy(btn, true);
+  (window.SynReadable ? SynReadable.warning([{ project: parts[0], id: parts[1] }]) : Promise.resolve('')).then(function (warn) {
+    busy(btn, false);
+    return confirmDialog(tt('transfer.sendConfirm', { title: title, dir: dir }) + warn, tt('transfer.btnSend'), false);
+  }).then(function (yes) {
     if (!yes) return;
     busy(btn, true);
     var done = workingToast(tt('transfer.working'));
