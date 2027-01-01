@@ -38,7 +38,8 @@ function Get-SynSaveName($packed) {
   $list = @($packed)
   $what = ''
   if ($list.Count -eq 1) {
-    $what = Get-SynFileNameText $list[0].title 60
+    # A title with a key or a password never becomes a file name.
+    if (-not (Test-SynHasSecret $list[0].title)) { $what = Get-SynFileNameText $list[0].title 60 }
     if (-not $what) { $what = Get-SynFileNameText $list[0].projectName 60 }
   } else {
     $names = New-Object System.Collections.Generic.List[string]
@@ -181,10 +182,10 @@ function Join-SynPackages($packed, [string]$path, $from) {
 }
 
 # Moves a finished file to $dir as "<name>.zip", or "<name> (2).zip" ... Never replaces a file.
-function Move-SynFileNew([string]$src, [string]$dir, [string]$name) {
+function Move-SynFileNew([string]$src, [string]$dir, [string]$name, [string]$ext = '.zip') {
   for ($i = 1; $i -le 999; $i++) {
-    $leaf = $name + '.zip'
-    if ($i -gt 1) { $leaf = '{0} ({1}).zip' -f $name, $i }
+    $leaf = $name + $ext
+    if ($i -gt 1) { $leaf = '{0} ({1}){2}' -f $name, $i, $ext }
     $dst = [System.IO.Path]::Combine($dir, $leaf)
     if (Test-Path -LiteralPath $dst) { continue }
     [System.IO.File]::Move($src, $dst)

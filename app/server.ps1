@@ -272,6 +272,10 @@ $Routes['POST /api/file/close'] = {
   if (Test-SynFileOpen ([string](Get-SynProp $body 'id' ''))) { Close-SynFile }
   @{ ok = $true }
 }
+# A readable copy of one conversation (app\lib\readable.ps1), and the search for keys and passwords
+# before a conversation goes into a file (app\lib\secrets.ps1). Both only read the conversations.
+$Routes['POST /api/file/readable'] = { param($ctx, $body, $q) Save-SynReadableFile ([string](Get-SynProp $body 'project' '')) ([string](Get-SynProp $body 'id' '')) ([string](Get-SynProp $body 'language' '')) $LocalesDir }
+$Routes['POST /api/file/check'] = { param($ctx, $body, $q) Find-SynSecrets (Get-SynProp $body 'sessions' @()) }
 # The body of this one is the file itself. It is read as a stream (see $StreamRoutes).
 $Routes['POST /api/file/open'] = {
   param($ctx, $body, $q)

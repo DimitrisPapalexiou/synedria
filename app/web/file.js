@@ -87,7 +87,14 @@ function pickClear() {
 function fileSave(list, btn, fromChoice) {
   if (!list.length || fileBusy) return Promise.resolve();
   var ask = list.length === 1 ? tt('file.saveOne', { title: list[0].title || t('sessions.noTitle') }) : tt('file.saveMany', { n: list.length });
-  return confirmDialog(ask + ' ' + tt('file.privacy'), tt('file.btnSave'), false).then(function (yes) {
+  fileBusy = true;
+  busy(btn, true);
+  // First the check for keys and passwords (readable.js): its warning is part of the question.
+  return (window.SynReadable ? SynReadable.warning(list) : Promise.resolve('')).then(function (warn) {
+    fileBusy = false;
+    busy(btn, false);
+    return confirmDialog(ask + ' ' + tt('file.privacy') + warn, tt('file.btnSave'), false);
+  }).then(function (yes) {
     if (!yes || fileBusy) return;
     fileBusy = true;
     busy(btn, true);
