@@ -4,15 +4,17 @@
 'use strict';
 
 // Names of services and formats are the same in every language.
-var SECRET_NAMES = { aws: 'AWS (AKIA)', github: 'GitHub (ghp_, github_pat_)', anthropic: 'Anthropic (sk-ant-)', openai: 'OpenAI (sk-)', google: 'Google (AIza)', slack: 'Slack (xox)', stripe: 'Stripe (sk_live_)', jwt: 'JWT' };
+var SECRET_NAMES = { aws: 'AWS (AKIA)', github: 'GitHub (ghp_, github_pat_)', anthropic: 'Anthropic (sk-ant-)', openai: 'OpenAI (sk-)', google: 'Google (AIza)', slack: 'Slack (xox)', stripe: 'Stripe (sk_live_)', jwt: 'JWT', supabase: 'Supabase (sb_secret_)', bearer: 'Authorization: Bearer', url: 'URL (user:password@host)' };
 
 // The answer of /api/file/check as lines for the confirmation. It has numbers only, never a value.
 function secretText(x) {
-  if (!x || !x.ok) return '\n\n' + tt('file.secrets.failed');
+  // Always said, also when the check found no key: it knows only some formats.
+  var limits = '\n\n' + tt('file.secrets.limits');
+  if (!x || !x.ok) return '\n\n' + tt('file.secrets.failed') + limits;
   var lines = arr(x.found).map(function (f) { return (SECRET_NAMES[f.kind] || tt('file.secrets.kind.' + f.kind)) + ': ' + (+f.n); });
   var h = lines.length ? '\n\n' + tt('file.secrets.found') + '\n' + lines.join('\n') + '\n' + tt('file.secrets.advice') : '';
   if (!x.complete) h += '\n\n' + tt('file.secrets.partial');
-  return h;
+  return h + limits;
 }
 
 // list: [{ project, id }]. It warns and never stops the person: a check that fails gives one more line.

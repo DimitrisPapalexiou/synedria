@@ -288,7 +288,11 @@ async function opened(lang, list, more) {
     const q = pg.asked[0].text;
     check(q.indexOf('AWS (AKIA): 2') > 0 && q.indexOf(TEXT[lang]['file.secrets.kind.privatekey'] + ': 1') > 0 && q.indexOf(TEXT[lang]['file.secrets.kind.assignment'] + ': 3') > 0 && q.indexOf(TEXT[lang]['file.secrets.advice']) > 0, '10 ' + lang + ' the question has the number per kind and the advice');
     check(c.fileBusy === false && pg.of('/api/file/save').length === 0, '10 ' + lang + ' "cancel" saves nothing');
-    check(c.secretText({ ok: true, found: [], complete: true }) === '' && c.secretText({ ok: true, found: [], complete: false }).indexOf(TEXT[lang]['file.secrets.partial']) > 0, '10 ' + lang + ' nothing found: no line; not all checked: says so');
+    const limits = TEXT[lang]['file.secrets.limits'];
+    check(c.secretText({ ok: true, found: [], complete: true }) === '\n\n' + limits && c.secretText({ ok: true, found: [], complete: false }).indexOf(TEXT[lang]['file.secrets.partial']) > 0, '10 ' + lang + ' nothing found: only the line about known formats; not all checked: says so');
+    check([q, c.secretText(null)].every((x) => x.indexOf(limits) > 0), '10 ' + lang + ' the line about known formats is always there');
+    const more = c.secretText({ ok: true, complete: true, found: [{ kind: 'supabase', n: 1 }, { kind: 'bearer', n: 1 }, { kind: 'url', n: 1 }] });
+    check(more.indexOf('Supabase (sb_secret_): 1') > 0 && more.indexOf('Authorization: Bearer: 1') > 0 && more.indexOf('URL (user:password@host): 1') > 0, '10 ' + lang + ' the names of the other formats');
     pg.say = true;
     c.sendSession(pg.node({ 'data-send': 'p|i', 'data-title': 'x' })); await flush();
     await pg.checked({ ok: false, lost: true });
