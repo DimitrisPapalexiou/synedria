@@ -197,6 +197,9 @@ $Routes['POST /api/config'] = {
 
 $Routes['GET /api/status'] = { param($ctx, $body, $q) Get-SynStatus }
 
+# Asks GitHub only when the person clicks (app\lib\newversion.ps1).
+$Routes['POST /api/version/check'] = { param($ctx, $body, $q) Get-SynNewVersion $RepoDir }
+
 # Automatic deletion of old conversations (app\lib\retention.ps1).
 $Routes['GET /api/retention'] = { param($ctx, $body, $q) Get-SynRetention }
 $Routes['POST /api/retention'] = {
@@ -296,7 +299,7 @@ $Routes['POST /api/server/test'] = {
   $h = [string](Get-SynProp $body 'host' '')
   $set = Get-SynServerSettings
   if (-not $h) { $h = [string]$set.host }
-  $x = Test-SynServer $h ([string]$set.codeRoot)
+  $x = Test-SynServer $h ([string]$set.codeRoot) -Claude
   # The second source (a cloud drive folder): is it there, and may the SSH session read it?
   if ($x.ok -and $set.source2 -and $set.target2) {
     $y = Test-SynServer $h ([string]$set.target2)

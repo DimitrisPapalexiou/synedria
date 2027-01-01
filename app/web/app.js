@@ -569,6 +569,34 @@ function statusSkeleton() {
     '<div class="section grid-2">' + skCard(5) + skCard(5) + '</div>';
 }
 
+// "Check for a new version": the last answer stays on the page when the tab is drawn again.
+var NEWVER = null;
+var RELEASE_PAGE = 'https://github.com/DimitrisPapalexiou/synedria/releases/tag/';
+function newVersionResult(r) {
+  if (!r) return '';
+  var h;
+  if (r.ok && r.state === 'latest') h = note('ok', th('status.newVer.latest', { v: r.current }));
+  else if (r.ok && r.state === 'newer' && /^v\d+\.\d+\.\d+$/.test(r.tag)) {
+    h = note('amber', th('status.newVer.newer', { latest: r.tag.slice(1), v: r.current }) +
+      ' <a href="' + RELEASE_PAGE + r.tag + '" target="_blank" rel="noopener noreferrer">' + esc(t('status.newVer.link')) + '</a>');
+  } else h = note('warn', th('status.newVer.failed'));
+  return h + (r.git ? note('', th('status.newVer.git')) : '');
+}
+function newVersionCard() {
+  return '<div class="card" id="newVerCard"><div class="card-head"><span class="tile">' + ic('refresh') + '</span><div><h3>' + esc(t('status.newVer.title')) + '</h3><p>' +
+    esc(t('status.newVer.text')) + '</p></div></div><div class="actions" style="margin-top:0"><button type="button" class="btn" id="newVerBtn">' + ic('external') +
+    '<span>' + esc(t('status.newVer.btn')) + '</span></button></div><div id="newVerOut" aria-live="polite">' + newVersionResult(NEWVER) + '</div></div>';
+}
+function checkNewVersion(b) {
+  busy(b, true);
+  $('#newVerOut').innerHTML = '';
+  return api('POST', '/api/version/check').then(function (r) {
+    busy(b, false);
+    NEWVER = r;
+    $('#newVerOut').innerHTML = newVersionResult(r);
+  });
+}
+
 TABS.status = function (el) {
   el.innerHTML = statusSkeleton();
   api('GET', '/api/status').then(function (s) {
@@ -655,6 +683,7 @@ TABS.status = function (el) {
       '<button type="button" class="btn btn-ghost" id="backupsBtn">' + ic('folder') + '<span>' + esc(t('status.openBackups')) + '</span></button>' +
       '<button type="button" class="btn btn-ghost js-stop">' + ic('power') + '<span>' + esc(t('app.stop')) + '</span></button></div><div id="shortcutMsg"></div></div>' +
       '</div></section>';
+    h += '<section class="section">' + newVersionCard() + '</section>';
 
     el.innerHTML = h;
     $('#statusRefresh').addEventListener('click', function () { reload('status'); });
@@ -662,6 +691,7 @@ TABS.status = function (el) {
       var b = this; busy(b, true);
       api('POST', '/api/shortcut').then(function (x) { busy(b, false); showActionResult('#shortcutMsg', x); });
     });
+    $('#newVerBtn').addEventListener('click', function () { checkNewVersion(this); });
     $('#backupsBtn').addEventListener('click', function () { api('POST', '/api/open-folder', { which: 'backups' }); });
     $('#codeRootSave').addEventListener('click', function () {
       var b = this; busy(b, true);

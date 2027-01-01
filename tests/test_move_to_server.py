@@ -176,7 +176,18 @@ STUBS = {
     'fdesetup': '#!/bin/sh\n[ -f "$FAKE_STATE/filevault.txt" ] || exit 1\ncat "$FAKE_STATE/filevault.txt"\n',
     'defaults': '#!/bin/sh\n[ -f "$FAKE_STATE/autologin.txt" ] || exit 1\ncat "$FAKE_STATE/autologin.txt"\n',
     'sw_vers': '#!/bin/sh\necho 15.0\n',
-    'claude': '#!/bin/sh\necho fake claude\n',
+    # $FAKE_STATE/claude_mode: '' signed in, out, junk, broken, old (no "auth"), hang
+    'claude': ('#!/bin/sh\nm=$(cat "$FAKE_STATE/claude_mode" 2>/dev/null)\n[ "$m" = old ] && echo "$*" >> "$FAKE_STATE/claude_calls"\n'
+               '[ "$m" = broken ] && exit 126\ncase "$*" in\n'
+               '--version) echo "2.1.358 (Claude Code)";;\n'
+               '"auth status --help") if [ "$m" = old ]; then echo "Usage: claude [options]"; else echo "Usage: claude auth status [options]"; fi;;\n'
+               '"auth status --json") case "$m" in\n'
+               '  out) echo \'{"loggedIn": false}\'; exit 1;;\n'
+               '  junk) echo "someone@example.com Secret Org";;\n'
+               '  hang) exec sleep 30;;\n'
+               '  *) echo \'{"loggedIn": true, "email": "someone@example.com", "orgName": "Secret Org", "orgId": "org-123"}\';;\n'
+               '  esac; echo "someone@example.com" >&2;;\n'
+               '*) echo fake claude;;\nesac\n'),
     'hostname': '#!/bin/sh\necho "$FAKE_HOSTNAME"\n',
     'id': '#!/bin/sh\ncase "$1" in -un) echo "$FAKE_USER";; *) exec /usr/bin/id "$@";; esac\n',
 }
@@ -795,7 +806,7 @@ class Check(Base):
         self.assertNotIn(SETTINGS_SECRET, text)
         self.assertNotIn(CRED_SECRET, text)
         rows = dict((l[7:].split('  ')[0].strip(), l[:6].strip()) for l in text.splitlines()[3:] if l[:2] in ('OK', 'WA', 'FA'))
-        for item in ('SSH login', 'Remote Login', 'Python 3', 'Claude CLI', 'cleanupPeriodDays', 'Project folder',
+        for item in ('SSH login', 'Remote Login', 'Python 3', 'Claude CLI', 'Claude sign-in', 'cleanupPeriodDays', 'Project folder',
                      'Start after power failure (AC Power)', 'Sleep (AC Power)', 'FileVault', 'Automatic login', 'Claude app',
                      'Transfer leftovers', 'Disk space'):
             self.assertEqual(rows.get(item), 'OK', (item, text))
@@ -811,7 +822,7 @@ class Check(Base):
 
     GOOD = ('home=/Users/b\nuser=b\nos=Darwin\nosver=15.0\nname=mini\npython=3.11.2\npythonPath=/opt/homebrew/bin/python3\n'
             'root=/Users/b/dev\nrootExists=1\ncleanup=3650\nclaudeRunning=0\npmset_autorestart=1\npmset_sleep=0\n'
-            'pmset_displaysleep=10\nfilevault=FileVault is Off.\nautologin=b\nclaude=/Users/b/.local/bin/claude\n'
+            'pmset_displaysleep=10\nfilevault=FileVault is Off.\nautologin=b\nclaude=/Users/b/.local/bin/claude\nclaudeVer=2.1.358\nclaudeAuth=yes\n'
             'diskKb=209715200\n')
     BAD = ('home=/Users/b\nuser=b\nos=Darwin\nosver=15.0\nname=mini\npython=3.7.1\npythonPath=/usr/bin/python3\n'
            'root=/Users/b/dev\nrootExists=0\ncleanup=30\nclaudeRunning=1\npmset_autorestart=0\npmset_sleep=1\n'
@@ -832,6 +843,73 @@ class Check(Base):
         self.assertEqual(len(calls), 1)
         for word in ('mkdir', 'rm -', 'sudo', 'defaults write', 'pmset -a', 'kill', 'tee ', 'mv ', 'scp'):
             self.assertNotIn(word, calls[0])
+
+    def claude(self, mode, used=True):
+        write(os.path.join(self.server.state, 'claude_mode'), mode)
+        if used:
+            write(os.path.join(self.server.home, '.claude.json'), '{}')
+        info, res = mts.probe(self.server, '', 'full')
+        self.assertIsNotNone(info, res.text)
+        shown = res.out + res.err + json.dumps(info.kv) + repr(mts.evaluate_check(info))
+        for secret in ('someone@example.com', 'Secret Org', 'org-123'):
+            self.assertNotIn(secret, shown, mode)
+        return info
+
+    def test_claude_code_and_its_sign_in(self):
+        for mode, version, auth in (('', '2.1.358', 'yes'), ('out', '2.1.358', 'no'), ('junk', '2.1.358', 'unknown'),
+                                    ('broken', '', 'unknown'), ('old', '2.1.358', 'unknown')):
+            info = self.claude(mode)
+            self.assertTrue(info.kv['claude'].endswith('/claude'), mode)
+            self.assertEqual((info.kv.get('claudeVer'), info.kv.get('claudeAuth')), (version, auth), mode)
+        # an older claude without "auth" is never asked: it could take the words as a question to Claude
+        calls = os.path.join(self.server.state, 'claude_calls')
+        os.remove(calls)
+        self.claude('old')
+        self.assertNotIn(b'auth status --json', read(calls))
+
+    def test_an_account_that_never_opened_claude_is_not_asked(self):
+        # there "claude auth status" itself would make ~/.claude.json, and --check changes nothing
+        before = tree(self.server.home)
+        info = self.claude('', used=False)
+        self.assertEqual((info.kv.get('claudeVer'), info.kv.get('claudeAuth')), ('2.1.358', 'unknown'))
+        self.assertEqual(tree(self.server.home), before)
+        self.assertFalse(os.path.exists(os.path.join(self.server.home, '.claude.json')))
+
+    def test_a_claude_that_does_not_answer_is_stopped(self):
+        with mock.patch.object(mts, 'PROBE', mts.PROBE.replace('timeout=15', 'timeout=1')):
+            start = time.time()
+            self.assertEqual(self.claude('hang').kv.get('claudeAuth'), 'unknown')
+        self.assertLess(time.time() - start, 20)
+
+    def test_sign_in_rows(self):
+        def row(os_name, auth, path='/Users/b/.local/bin/claude'):
+            info = mts.ServerInfo({'os': os_name, 'claude': path, 'claudeVer': '2.1.358', 'claudeAuth': auth})
+            return dict((r[1], (r[0], r[2])) for r in mts.evaluate_check(info))
+        self.assertEqual(row('Darwin', 'yes')['Claude sign-in'], ('OK', 'signed in'))
+        # the keychain of a Mac is locked over SSH: "no" is not certain there
+        status, detail = row('Darwin', 'no')['Claude sign-in']
+        self.assertEqual(status, 'WARN')
+        self.assertIn('could not be checked over SSH', detail)
+        self.assertIn('security unlock-keychain, then /Users/b/.local/bin/claude auth status --text', detail)
+        status, detail = row('Linux', 'no')['Claude sign-in']
+        self.assertEqual((status, detail), ('WARN', 'not signed in. On the server: /Users/b/.local/bin/claude auth login'))
+        self.assertIn('"/Users/b/Library/Application Support/x/claude" auth login',
+                      row('Linux', 'no', '/Users/b/Library/Application Support/x/claude')['Claude sign-in'][1])
+        self.assertNotIn('$(', row('Linux', 'no', '/tmp/$(id)/claude')['Claude sign-in'][1])
+        missing = row('Darwin', '', '')
+        self.assertNotIn('Claude sign-in', missing)
+        self.assertEqual(missing['Claude CLI'][0], 'WARN')
+        self.assertIn('curl -fsSL https://claude.ai/install.sh | bash', missing['Claude CLI'][1])
+
+    def test_the_server_tab_and_the_script_ask_the_same_way(self):
+        ps = read(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app', 'lib', 'servermove.ps1')).decode('ascii').replace('\r\n', '\n')
+        block = ps.split('$script:SynClaudeProbe = @(\n')[1].split('\n)\n')[0]
+        lines = [l.strip().rstrip(',')[1:-1].replace("''", "'") for l in block.split('\n')]
+        shared = '\n'.join(lines)
+        find = shared.split('\nif [ -n "$CL" ]')[0]
+        python = shared.split("python3 -c '\n")[1].split("\n' \"$CL\"")[0]
+        self.assertIn(find, mts.PROBE)
+        self.assertIn("-c '\n" + python + "\n' \"$CL\"", mts.PROBE)
 
     def test_autorestart_pitfall_of_the_guide(self):
         # autorestart 1 but autorestartatconnect 0 (guide section 2.2): a warning, not OK

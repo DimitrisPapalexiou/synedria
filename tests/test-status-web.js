@@ -108,6 +108,29 @@ const ret = (x) => Object.assign({}, base, x);
   check(calls[1] === 'POST /api/retention {"action":"raise"}' && calls[2] === 'GET /api/retention null', '5 one click: the change, then the new numbers');
   check(p.EL['#keepMsg'].innerHTML.includes('3650') && p.EL['#keepMsg'].innerHTML.includes('C:\\b.json') && p.EL['#keep'].innerHTML.includes('id="keepUndo"'), '5 the answer names the backup and stays under the new card');
 
+  // ---------- 6. check for a new version ----------
+  for (const lang of ['en', 'el']) {
+    const c = load(lang), S = c.STR;
+    const ans = (x) => Object.assign({ ok: true, state: 'latest', current: '0.9.3', latest: '0.9.3', tag: 'v0.9.3', url: '', git: false }, x);
+    let v = c.newVersionResult(ans({}));
+    check(v.includes(S['status.newVer.latest'].replace('{v}', '0.9.3')) && !v.includes('<a ') && clean(v), '6 ' + lang + ' the latest version');
+    v = c.newVersionResult(ans({ state: 'newer', tag: 'v0.10.0', url: 'javascript:alert(1)' }));
+    check(v.includes('href="https://github.com/DimitrisPapalexiou/synedria/releases/tag/v0.10.0"') && v.includes('rel="noopener noreferrer"') && !v.includes('javascript') && clean(v), '6 ' + lang + ' a newer version: our own link, never one of the answer');
+    for (const tag of ['"><img src=x>', 'v1.2.3/../x', 'v1.2.3\n', '']) {
+      v = c.newVersionResult(ans({ state: 'newer', tag }));
+      check(!v.includes('<a ') && !v.includes('<img') && v.includes('GitHub'), '6 ' + lang + ' a hostile tag gives no link: ' + JSON.stringify(tag));
+    }
+    v = c.newVersionResult(ans({ state: 'failed', git: true }));
+    check(v.includes('GitHub') && v.includes('Synedria.cmd') && clean(v), '6 ' + lang + ' could not ask; a git copy says how it updates');
+    check(c.newVersionResult({ ok: false, error: '<x>' }).includes('note warn') && !c.newVersionResult({ ok: false, error: '<x>' }).includes('<x>'), '6 ' + lang + ' a server error');
+    const calls = [];
+    c.api = (m, u) => { calls.push(m + ' ' + u); return Promise.resolve(ans({})); };
+    c.EL['#newVerOut'] = { innerHTML: '' };
+    check(c.newVersionCard().includes('id="newVerBtn"') && calls.length === 0, '6 ' + lang + ' drawing the card asks nothing');
+    await c.checkNewVersion({ classList: { toggle() { } } });
+    check(calls.length === 1 && calls[0] === 'POST /api/version/check' && c.EL['#newVerOut'].innerHTML.includes('0.9.3') && c.newVersionCard().includes('note ok'), '6 ' + lang + ' one click, one request; the answer stays on the card');
+  }
+
   console.log('');
   console.log('Passed: ' + pass + '  Failed: ' + fail);
   process.exit(fail ? 1 : 0);

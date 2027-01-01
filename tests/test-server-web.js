@@ -308,6 +308,29 @@ for (const lang of ['en', 'el']) {
   ctx.SRV.push = false; ctx.SRV.picked = {};
 }
 
+// The connection check: Claude Code on the server, and the next step.
+for (const lang of ['en', 'el']) {
+  ctx.EN = JSON.parse(fs.readFileSync(path.join(root, 'locales', 'en.json'), 'utf8'));
+  ctx.STR = JSON.parse(fs.readFileSync(path.join(root, 'locales', lang + '.json'), 'utf8'));
+  vm.runInContext('LANG = "' + lang + '"; EN = this.EN; STR = this.STR;', ctx);
+  const S = ctx.STR, base = { ok: true, host: 'tango', user: 'd', name: 'tango', os: 'Darwin', home: '/Users/d', python: '3.12.1', pythonOk: true, homeOk: true, root: '/Users/d/dev', rootExists: true, dirs: [], repos: [] };
+  const show = (claude, extra) => ctx.srvTestHtml(Object.assign({}, base, extra, { claude: Object.assign({ found: true, path: '/Users/d/.local/bin/claude', version: '2.1.358', signedIn: 'yes' }, claude) }));
+  const raw = (h) => /\{\w+\}/.test(h) || /\bserver\.[a-z]+\./.test(h);
+  let h = show({});
+  check(h.includes('v2.1.358') && h.includes(S['server.claude.yes']) && !h.includes('auth login') && !h.includes('note amber') && !raw(h), lang + ' C1 signed in: version and path, no next step');
+  h = show({ signedIn: 'unknown' });
+  check(h.includes(S['server.claude.unknown']) && h.includes('security unlock-keychain') && h.includes('/Users/d/.local/bin/claude auth status --text') && !h.includes('auth login') && h.includes(S['server.conn.ok'].replace('{host}', 'tango')) && !raw(h), lang + ' C2 a Mac that cannot be checked: said so, a warning, the connection is still OK');
+  h = show({ signedIn: 'no' }, { os: 'Linux' });
+  check(h.includes(S['server.claude.no']) && h.includes('/Users/d/.local/bin/claude auth login') && h.includes('ssh tango') && !raw(h), lang + ' C3 not signed in: the command');
+  h = show({ signedIn: 'unknown' }, { os: 'Linux' });
+  check(!h.includes('unlock-keychain') && h.includes('auth status --text') && !raw(h), lang + ' C4 unknown on Linux: no keychain command');
+  h = show({ found: false, path: '', version: '', signedIn: 'unknown' });
+  check(h.includes('curl -fsSL https://claude.ai/install.sh | bash') && !h.includes(S['server.claude.signin']) && h.includes(S['server.conn.ok'].replace('{host}', 'tango')) && !raw(h), lang + ' C5 not found: how to install, no stop');
+  h = show({ path: '/tmp/<img src=x>/claude', signedIn: 'no' }, { os: 'Linux' });
+  check(!h.includes('<img src=x') && h.includes('&lt;img') && h.includes('<code>claude auth login</code>'), lang + ' C6 a hostile path is escaped and does not go into the command');
+  check(!ctx.srvTestHtml(base).includes('Claude Code</th>'), lang + ' C7 without the answer about Claude Code: no rows');
+}
+
 console.log('');
 console.log('Passed: ' + pass + '  Failed: ' + fail);
 process.exit(fail ? 1 : 0);
