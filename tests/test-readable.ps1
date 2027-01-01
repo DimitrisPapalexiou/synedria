@@ -195,9 +195,50 @@ $u = Find-SynSecrets @((Pick $sid), (Pick 'ffffffff-0000-4000-8000-0000000000ff'
 Check ($u.ok -and -not $u.complete) 'a conversation that cannot be read: not complete'
 Check ((Snap) -ceq $before) 'the search changed nothing'
 
+# More formats, and what looks like them but is not a secret. Put together here, as above.
+$v40 = 'wJalr7UtnFEMI/K7MDENG/bPxRfiCY' + 'Q4kTz9LmNp'
+$more = [ordered]@{
+  aws    = ('AWS_SECRET_' + 'ACCESS_KEY=' + $v40)
+  enc    = ('DATA_ENCRYPTION_' + 'KEY=' + $a40)
+  priv   = ('WALLET_PRIVATE_' + 'KEY="' + $a40 + 'q"')
+  access = ('MINIO_ACCESS_' + 'KEY=' + $a40 + 'z')
+  paren  = ('pass' + 'word=(Q7!zz)Kite9vb')
+  dollar = ('pass' + 'word=$Pa55!word#z')
+  bearer = ('Authorization: ' + 'Bearer tok_' + $a40)
+  url    = ('postgres://admin:' + 'S3cr3t-Pa55@db.example.invalid:5432/x')
+  redis  = ('redis://:' + 'hunter2hunter@10.0.0.1:6379')
+  supa   = ('sb_' + 'secret_' + $a40)
+}
+$want = @{ assignment = 6; bearer = 1; url = 2; supabase = 1 }
+$mid = 'ffffffff-0000-4000-8000-000000000005'
+New-File (Join-Path $proj "$mid.jsonl") (Msg 'user' (@($more.Values) -join "`n") 'm1' '2026-12-01T10:00:00.000Z' $null)
+$m = Find-SynSecrets @(Pick $mid)
+$got = @{}
+foreach ($x in $m.found) { $got[$x.kind] = $x.n }
+Check (@($m.found).Count -eq $want.Count -and @($want.Keys | Where-Object { $got[$_] -ne $want[$_] }).Count -eq 0) "other formats: $(@($m.found | ForEach-Object { $_.kind + ':' + $_.n }) -join ' ')"
+$flat = ConvertTo-SynJson $m -Compress
+Check (-not ($flat.Contains('S3cr3t') -or $flat.Contains('hunter2') -or $flat.Contains('Kite9') -or $flat.Contains('Pa55') -or $flat.Contains($a40.Substring(0, 10)))) 'no value of them in the answer'
+foreach ($k in $more.Keys) { Check (Test-SynHasSecret ('fix ' + $more[$k])) "a title with it never becomes a file name: $k" }
+$not = @('password=$env:DBPASS1', 'password=${DB_PASS1}', 'password=$(cat /run/secret1)', 'password=$DB_PASSWORD1', 'password=$config.password2', 'password=(process.env.PASS1)',
+  'password=(Get-Secret1 x)', 'password=process.env.PASS1', 'password=getpass(1)abc2', 'Authorization: Bearer $TOKEN_1', 'Authorization: Bearer ${API_TOKEN1}', 'Authorization: Bearer <your-token-here-1>',
+  'postgres://user:password@localhost/db', 'postgres://user:${DB_PASS}@host/db', 'postgres://user:$PASS@host', 'postgres://user:<password>@host', 'https://example.invalid:8080/a@b', 'git@github.com:org/repo.git',
+  'AWS_SECRET_ACCESS_KEY=$AWS_KEY1', 'PRIVATE_KEY=/home/u2/id_rsa1', 'PRIVATE_KEY=certs/server1.pem', 'ENCRYPTION_KEY=process.env.ENC_KEY1', 'sb_secret_xxxxxxxxxxxxxxxxxxxx', 'the sort_key=name and primary_key: id')
+$fp = 'ffffffff-0000-4000-8000-000000000006'
+New-File (Join-Path $proj "$fp.jsonl") (Msg 'user' ($not -join "`n") 'n1' '2026-12-01T10:00:00.000Z' $null)
+$f = Find-SynSecrets @(Pick $fp)
+Check (@($f.found).Count -eq 0) "no false alarm ($(@($f.found | ForEach-Object { $_.kind + ':' + $_.n }) -join ' '))"
+$wrong = @($not | Where-Object { Test-SynHasSecret $_ })
+Check ($wrong.Count -eq 0) "none of them takes the title out of a file name ($($wrong -join ' | '))"
+# A title with a password in a web address: not in the file name, not in the log.
+$tid = 'ffffffff-0000-4000-8000-000000000007'
+New-File (Join-Path $proj "$tid.jsonl") (Msg 'user' $more.url 't1' '2026-12-01T10:00:00.000Z' $null)
+$a = Save-SynSessionsFile @(Pick $tid)
+$h = Save-SynReadableFile $folder $tid 'en' $locales
+Check ($a.ok -and $h.ok -and -not ($a.file + $h.file).Contains('S3cr3t') -and -not (Get-Logs).Contains('S3cr3t')) "a title with a password: not in the file names, not in actions.log"
+
 # Text that makes a careless regular expression run for minutes.
 $bad = 'ffffffff-0000-4000-8000-000000000003'
-New-File (Join-Path $proj "$bad.jsonl") (Msg 'user' (('-----BEGIN ' + ('A ' * 200000)) + ('eyJ' + ('a' * 1000000)) + (' password=' * 50000) + (' sk-' * 100000)) 'r1' '2026-12-01T10:00:00.000Z' $null)
+New-File (Join-Path $proj "$bad.jsonl") (Msg 'user' (('-----BEGIN ' + ('A ' * 200000)) + ('eyJ' + ('a' * 1000000)) + (' password=' * 50000) + (' sk-' * 100000) + (' a://b:' * 100000) + (' Authorization: Bearer ' * 30000)) 'r1' '2026-12-01T10:00:00.000Z' $null)
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 $v = Find-SynSecrets @(Pick $bad)
 Check ($v.ok -and $sw.Elapsed.TotalSeconds -lt 30) "hostile text: $([math]::Round($sw.Elapsed.TotalSeconds, 1)) s"
