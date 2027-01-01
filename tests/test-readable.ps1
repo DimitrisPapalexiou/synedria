@@ -119,6 +119,16 @@ Check (-not $r5.ok -and -not $r6.ok -and $r5.message.key -eq 'transfer.err.noSes
 Check ((Snap) -ceq $before) 'the conversations and the records are as before'
 Check (@(Get-ChildItem -LiteralPath (Join-Path $env:SYNEDRIA_HOME 'tmp') -Force -ErrorAction SilentlyContinue).Count -eq 0) 'no temporary file left'
 
+# A message with a pasted screenshot, and two messages of the same person some minutes apart.
+$shot = 'dddddddd-0000-4000-8000-000000000003'
+New-File (Join-Path $proj "$shot.jsonl") (('{"type":"user","uuid":"s1","cwd":"' + $cwd.Replace('\', '\\') + '","timestamp":"2026-12-01T10:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"look at this screen"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"' + ('QUJD' * 750000) + '"}}]}}' + "`n") +
+  (Msg 'user' 'and one more thing' 's2' '2026-12-01T10:07:00.000Z' $null))
+$p = Save-SynReadableFile $folder $shot 'en' $locales
+$h = [System.IO.File]::ReadAllText($p.path, [System.Text.Encoding]::UTF8)
+Check ($p.ok -and $p.skipped -eq 0 -and $h.Contains('look at this screen') -and $h.Contains('(image)') -and $h.Length -lt 100000) "a message with a large screenshot: its text and (image) ($($p.skipped) left out)"
+Check ($h.Contains('<time>' + (Format-SynReadableTime '2026-12-01T10:00:00.000Z') + '</time>') -and $h.Contains('<time>' + (Format-SynReadableTime '2026-12-01T10:07:00.000Z') + '</time>')) 'every message has its time'
+$before = Snap
+
 Write-Host ''
 Write-Host 'Keys and passwords:'
 # Fake values, put together here so that no scanner of the repository sees a key.

@@ -60,6 +60,7 @@ QUOTES = [
     ('transfer.err.teamFolder', 'transfer.changeFolder'), ('transfer.err.localFolder', 'transfer.changeFolder'),
     ('transfer.err.severalInFile', 'file.btnOpen'), ('file.lead', 'file.btnSave'), ('file.saved', 'file.btnOpen'), ('file.saved', 'tab.sessions'),
     ('transfer.interrupted', 'move.btnUndo'), ('transfer.lost', 'transfer.history'), ('file.inDeleted', 'sessions.copyResume'), ('transfer.importedDeleted', 'sessions.copyResume'), ('file.importNote', 'transfer.history'), ('file.importNote', 'move.btnUndo'), ('file.confirmReplace', 'move.btnUndo'), ('file.importedErrors', 'move.btnUndo'),
+    ('file.readable.tooLarge', 'file.btnSave'),
     ('file.terminalOnly', 'sessions.copyResume'), ('file.err.claudeRunning', 'file.btnImport'),
     ('sessions.resumeHelpCmd', 'sessions.copyResume'), ('guide.missing.lead', 'tab.sessions'),
     ('guide.leaves.list', 'transfer.btnSend'), ('guide.leaves.list', 'file.btnSave'), ('guide.leaves.list', 'presence.install'),

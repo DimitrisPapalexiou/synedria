@@ -93,8 +93,10 @@ function Add-SynReadablePart([string]$path, $out, $st, $tx) {
       if (-not ($line.Contains('"type":"user"') -or $line.Contains('"type":"assistant"'))) { continue }
       if ($line.Contains('"type":"tool_result"') -and -not $line.Contains('"type":"text"')) { continue }
       $o = $null
+      # The picture of a screenshot is not shown: without its data the line is small and quick to parse.
+      if ($line.Length -gt 1000000) { $line = [regex]::Replace($line, '"data":"[A-Za-z0-9+/=]{1000,}"', '"data":""') }
       # The message of a parse error holds the text of the line: it is never written or answered.
-      try { $o = ConvertFrom-Json -InputObject $line } catch { $st.bad++; continue }
+      try { $o = ConvertFrom-Json -InputObject $line } catch { if ($line.Length -gt 2000000) { $st.long++ } else { $st.bad++ }; continue }
       $type = [string](Get-SynProp $o 'type' '')
       if ($type -ne 'user' -and $type -ne 'assistant') { continue }
       if ((Get-SynProp $o 'isMeta' $false) -or (Get-SynProp $o 'isSidechain' $false) -or (Get-SynProp $o 'isCompactSummary' $false) -or (Get-SynProp $o 'isVisibleInTranscriptOnly' $false)) { continue }
@@ -129,7 +131,8 @@ function Add-SynReadablePart([string]$path, $out, $st, $tx) {
         if ($st.who) { $out.Write("</section>`n") }
         $out.Write('<section class="' + $type + '"><h2>' + (ConvertTo-SynHtml $who) + ' <time>' + $time + "</time></h2>`n")
         $st.who = $type
-      }
+      } elseif ($time -ne $st.time) { $out.Write("<time>$time</time>`n") }
+      $st.time = $time
       foreach ($p in $parts) { $out.Write($p + "`n") }
       $st.messages++
     }
@@ -145,6 +148,7 @@ h1{font-size:22px;margin:0 0 4px;overflow-wrap:anywhere}
 h2{font-size:13px;margin:0 0 6px}
 time,.muted,dl,summary{color:var(--mu)}
 time{font-weight:400;margin-left:8px}
+section>time{display:block;margin:10px 0 2px;font-size:12px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 12px}
 dd{margin:0;overflow-wrap:anywhere}
 .note{border:1px solid var(--line);border-radius:6px;padding:10px 12px}
@@ -177,7 +181,7 @@ function Save-SynReadableFile([string]$Project, [string]$Id, [string]$Lang, [str
     Initialize-SynDir $dir | Out-Null
 
     # The messages go to a temporary file first: the top of the page needs what is known only at the end.
-    $st = @{ seen = @{}; who = ''; first = ''; last = ''; bad = 0; long = 0; messages = 0; watch = [System.Diagnostics.Stopwatch]::StartNew() }
+    $st = @{ seen = @{}; who = ''; time = ''; first = ''; last = ''; bad = 0; long = 0; messages = 0; watch = [System.Diagnostics.Stopwatch]::StartNew() }
     $bodyPath = Join-Path $dir 'body.tmp'
     $out = New-Object System.IO.StreamWriter($bodyPath, $false, $script:Utf8NoBom)
     try {
