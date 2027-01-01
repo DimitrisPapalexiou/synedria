@@ -44,6 +44,18 @@ function Test-SynSecretValue([string]$v) {
   return $true
 }
 
+# Does a short text (a title) hold a secret? A title often is the first message, and it goes into the name
+# of a file and into the log.
+function Test-SynHasSecret([string]$text) {
+  if ($text -cmatch 'eyJ[A-Za-z0-9_-]{20,}|PRIVATE KEY') { return $true }
+  foreach ($k in $script:SynSecretKinds) {
+    foreach ($m in $k.rx.Matches($text)) {
+      if ($k.kind -ne 'assignment' -or (Test-SynSecretValue $m.Groups[1].Value)) { return $true }
+    }
+  }
+  return $false
+}
+
 # One file in blocks, so that a huge line costs no memory. $found: kind -> HashSet of the values seen.
 function Search-SynSecretFile([string]$path, $found, $state) {
   $lim = $script:SynSecretLimits

@@ -38,7 +38,8 @@ function Get-SynSaveName($packed) {
   $list = @($packed)
   $what = ''
   if ($list.Count -eq 1) {
-    $what = Get-SynFileNameText $list[0].title 60
+    # A title with a key or a password never becomes a file name.
+    if (-not (Test-SynHasSecret $list[0].title)) { $what = Get-SynFileNameText $list[0].title 60 }
     if (-not $what) { $what = Get-SynFileNameText $list[0].projectName 60 }
   } else {
     $names = New-Object System.Collections.Generic.List[string]

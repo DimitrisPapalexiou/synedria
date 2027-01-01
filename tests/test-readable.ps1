@@ -165,6 +165,8 @@ Check ($s.ok -and $s.complete) 'everything was checked'
 Check (Test-NoValue (ConvertTo-SynJson $s -Compress)) 'no value and no part of it in the answer'
 $rr = Save-SynReadableFile $folder $sid 'en' $locales
 Check ($rr.ok -and $rr.skipped -eq 1 -and (Test-NoValue (ConvertTo-SynJson $rr -Compress))) 'a broken line with a key: no value in the answer of the readable copy'
+$sv = Save-SynSessionsFile @(Pick $sid)
+Check ($sv.ok -and (Test-NoValue (ConvertTo-SynJson $sv -Compress))) "Save to a file: the title holds a key, the file name does not ($($sv.file.Length))"
 Check (Test-NoValue (Get-Logs)) 'no value in the logs'
 $c = Find-SynSecrets @(Pick $clean)
 Check ($c.ok -and $c.complete -and @($c.found).Count -eq 0) "placeholders, variables and paths are not counted ($(@($c.found | ForEach-Object { $_.kind + ':' + $_.n }) -join ' '))"

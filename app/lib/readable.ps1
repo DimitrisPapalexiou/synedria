@@ -187,7 +187,7 @@ function Save-SynReadableFile([string]$Project, [string]$Id, [string]$Lang, [str
 
     $title = [string]$source.title
     if (-not $title) { $title = [string]$tx['sessions.noTitle'] }
-    $project = Split-Path -Leaf $source.cwd
+    $folderName = Split-Path -Leaf $source.cwd
     $code = 'en'
     if (Test-SynLanguageCode $Lang) { $code = $Lang }
     $head = New-Object System.Text.StringBuilder
@@ -196,7 +196,7 @@ function Save-SynReadableFile([string]$Project, [string]$Id, [string]$Lang, [str
     [void]$head.Append("<meta name=""referrer"" content=""no-referrer"">`n<meta name=""viewport"" content=""width=device-width, initial-scale=1"">`n")
     [void]$head.Append('<title>' + (ConvertTo-SynHtml $title) + "</title>`n<style>`n" + $script:SynReadableCss + "`n</style>`n</head>`n<body>`n<main>`n")
     [void]$head.Append('<h1>' + (ConvertTo-SynHtml $title) + "</h1>`n<dl>")
-    [void]$head.Append('<dt>' + (ConvertTo-SynHtml ([string]$tx['file.readable.project'])) + '</dt><dd>' + (ConvertTo-SynHtml $project) + '</dd>')
+    [void]$head.Append('<dt>' + (ConvertTo-SynHtml ([string]$tx['file.readable.project'])) + '</dt><dd>' + (ConvertTo-SynHtml $folderName) + '</dd>')
     if ($st.first) { [void]$head.Append('<dt>' + (ConvertTo-SynHtml ([string]$tx['file.readable.dates'])) + '</dt><dd>' + $st.first + ' - ' + $st.last + '</dd>') }
     [void]$head.Append("</dl>`n")
     $note = ([string]$tx['file.readable.note']).Replace('{button}', [string]$tx['file.btnSave'])
@@ -218,7 +218,7 @@ function Save-SynReadableFile([string]$Project, [string]$Id, [string]$Lang, [str
 
     $target = Get-SynDownloadsDir
     Initialize-SynDir $target | Out-Null
-    $name = Get-SynSaveName @(@{ title = [string]$source.title; projectName = $project })
+    $name = Get-SynSaveName @(@{ title = [string]$source.title; projectName = $folderName })
     $final = Move-SynFileNew $page $target $name '.html'
     $script:SynSavedFile = $final
     $r.ok = $true
