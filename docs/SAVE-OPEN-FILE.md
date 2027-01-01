@@ -2,7 +2,7 @@
 
 Design for Synedria 0.9.3. The idea (choose sessions, save one `.zip`; choose the `.zip` on the other computer, import) comes from [claude-code-export-import](https://github.com/Dangelo123/claude-code-export-import). No code was copied.
 
-It works without a shared folder. "Send to another computer" (the transfer folder) stays as it is in 0.9.2, with its protection for team folders and folders of this computer only.
+It works without a shared folder. "Send to another computer" (the transfer folder) stays as it is, with its protection for team folders and folders of this computer only.
 
 ## What the person does
 
@@ -22,7 +22,7 @@ The file is always a ZIP with a `manifest.json` (`format: "synedria-transfer"`).
 | 3 and up | Not known here. Refused with "made by a newer version, update Synedria". | |
 
 - One conversation is saved as version 1, so an older Synedria can take it from its transfer folder.
-- 0.9.2 refuses version 2 with its own "newer version" text.
+- 0.9.1 refuses version 2 with its own "newer version" text.
 - The packages inside are stored without a second compression.
 - File name: `Synedria - <title> - 2026-12-23.zip`, or `Synedria - <project> (12) - 2026-12-23.zip`. An existing file is never replaced: the new one gets ` (2)`.
 - Two rows of the list can be one conversation (an older transcript of the same Claude Desktop record). The file has it once, and the page says so.
@@ -45,7 +45,7 @@ All are `POST` and need the header `X-Synedria: 1`, a local address and the righ
 
 `app/lib/sessionfile.ps1` holds only what is new. Packing, the checks of a package, the plan, the backup, the copy and the undo are the functions of `app/lib/transfer.ps1`. `Export-SynSession` and `Invoke-SynTransferImport` were split into steps, and both ways use the same steps, so everything below is also true for "Send" and "Import this conversation":
 
-- The rules of 0.9.2 do not change. A file here is replaced without a question only when it is the exact start of the incoming one.
+- The rules for replacing a conversation do not change. A file here is replaced without a question only when it is the exact start of the incoming one.
 - First every file of every chosen conversation is unpacked to `tmp` and its SHA-256 is checked. Only then the Claude folders change.
 - Every file that is replaced is first copied to `backups`.
 - Right before each conversation Synedria looks again: Claude must still be closed, a new file must still be missing here, and a file that is replaced must have the SHA-256 of the plan. If not, that conversation stays out and the page names it.
