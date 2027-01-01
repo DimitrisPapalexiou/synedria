@@ -101,6 +101,22 @@ class PushTransferBranches(unittest.TestCase):
                 rows.add((parts[1], parts[2], parts[3]))
         return rows
 
+    def test_work_without_a_commit_goes_up_when_git_has_no_name(self):
+        cfg = os.path.join(self.tmp, 'gitconfig')
+        with open(cfg, 'w') as f:
+            f.write('[user]\n\tuseConfigOnly = true\n')
+        env = dict((k, v) for k, v in os.environ.items() if not k.startswith('GIT_'))
+        env.update(TMP=self.tmp, GIT_CONFIG_GLOBAL=cfg, GIT_CONFIG_NOSYSTEM='1')
+        r = subprocess.run(['bash', SCRIPT, '--tag', 'transfer/test-1', '--root', self.root, '--execute', 'proj'],
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn('RESULT failed', r.stdout)
+        wip = [x for x in self.remote_refs() if '/wip/' in x]
+        self.assertTrue(wip, r.stdout)
+        who = subprocess.run(['git', '-C', self.origin, 'log', '-1', '--format=%an', wip[0]], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(who, 'Synedria transfer')
+        self.assertEqual(open(cfg).read(), '[user]\n\tuseConfigOnly = true\n')
+
     def test_dry_run_lists_the_files_that_would_go(self):
         # The page shows this list next to the box "upload to GitHub" before anything is uploaded.
         rows = self.listed(self.run_script())

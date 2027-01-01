@@ -91,6 +91,13 @@ KEEP=(':(exclude).claude/worktrees')
 NOENV=(':(exclude,glob,icase)**/.env' ':(exclude,glob,icase)**/.env/**' ':(exclude,glob,icase)**/.env.*' ':(exclude,glob,icase)**/.env.*/**')
 TPLS=(':(glob,icase)**/.env.example' ':(glob,icase)**/.env.sample' ':(glob,icase)**/.env.template' ':(glob,icase)**/.env.dist')
 
+# git in folder $1. The snapshot is a commit, and a commit needs a name: where git has none (user.name and
+# user.email were never set), this one command gets one. No setting changes.
+snapshot_git() {
+  if git -C "$1" var GIT_AUTHOR_IDENT >/dev/null 2>&1 && git -C "$1" var GIT_COMMITTER_IDENT >/dev/null 2>&1; then git -C "$@"
+  else GIT_AUTHOR_NAME='Synedria transfer' GIT_AUTHOR_EMAIL='synedria@localhost' GIT_COMMITTER_NAME='Synedria transfer' GIT_COMMITTER_EMAIL='synedria@localhost' git -C "$@"; fi
+}
+
 # NUL-separated names on stdin -> one plain name per line, sorted.
 plain_names() { LC_ALL=C tr '\n\r\t\000' '???\n' | LC_ALL=C sed -e 's:/$::' -e '/^$/d' | LC_ALL=C sort -u; }
 # The names on stdin that are .env files. No match is fine; it fails only when grep itself fails.
@@ -426,7 +433,7 @@ for p in "${PROJECTS[@]}"; do
       echo "RESULT kept $TAG/$to"
       continue
     fi
-    if [ "$state" = free ] && cm=$(git -C "$w" commit-tree "$t" -p "$base" -m "Snapshot of uncommitted work, $name (Synedria transfer; working folder unchanged)") \
+    if [ "$state" = free ] && cm=$(snapshot_git "$w" commit-tree "$t" -p "$base" -m "Snapshot of uncommitted work, $name (Synedria transfer; working folder unchanged)") \
       && git -C "$R" push -q --no-follow-tags --recurse-submodules=no "$url" "$cm:refs/heads/$TAG/$to"; then
       printf '^%s\n' "$cm" >> "$SCR/known"
       printf '%s\trefs/heads/%s\n' "$cm" "$TAG/$to" >> "$SCR/refs"

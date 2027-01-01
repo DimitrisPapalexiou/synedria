@@ -50,6 +50,7 @@ Mac to Mac: the Terminal script was tested with real SSH between two accounts of
 - Sessions: a conversation that came from another computer into a different folder showed the folder of the other computer, and **Copy the terminal command** did not start Claude. Now it is the folder of this computer.
 - PC to PC: a conversation that changed its folder in the middle, and has no record in Claude Desktop, went to its old folder on the other computer. Now it goes to the folder where it is.
 - Mac scripts with `--desktop`: the permissions, MCP servers and e-mail address of a conversation do not come with it any more, as from PC to PC. Claude asks for permission again.
+- Server, **Also upload to GitHub**: work without a commit did not go up from a computer where git has no name and e-mail. Now it does; the settings of git stay as they are.
 - A project folder named `video-work` was left out of the upload to GitHub without a message.
 - Server: the job folder on the server is 700 and files outside git placed there are 600.
 - Status, Presence: the message about a broken `settings.json` of Claude Code no longer shows the text of the JSON error. In Windows PowerShell 5.1 this text holds the contents of the file, also keys and tokens. It appeared only on the page of this computer.

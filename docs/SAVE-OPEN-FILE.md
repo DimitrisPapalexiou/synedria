@@ -21,7 +21,7 @@ The file is always a ZIP with a `manifest.json` (`format: "synedria-transfer"`).
 | 2 | Several conversations: `packages/0001.zip`, `packages/0002.zip`, ... Each one is a complete version 1 package. The outer manifest lists `entry`, `size`, `sha256`, `title`, `project`. | 0.9.3 and newer |
 | 3 and up | Not known here. Refused with "made by a newer version, update Synedria". | |
 
-- One conversation is saved as version 1, so an older Synedria can take it from its transfer folder.
+- One conversation is saved as version 1, so an older Synedria can take it from its transfer folder, after you rename the file to a name without spaces (for example `conversation.zip`). The list of the transfer folder shows only such names.
 - 0.9.1 refuses version 2 with its own "newer version" text.
 - The packages inside are stored without a second compression.
 - File name: `Synedria - <title> - 2026-12-23.zip`, or `Synedria - <project> (12) - 2026-12-23.zip`. An existing file is never replaced: the new one gets ` (2)`.
