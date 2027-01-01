@@ -221,6 +221,14 @@ Rule: start every new conversation from the server's environment (named `dev · 
 
 ### 4.2 Run it as a launchd service
 
+Install Claude Code on the Mac once, from SSH, if it does not have the `claude` command yet:
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+Source: [Set up Claude Code](https://code.claude.com/docs/en/setup).
+
 Command (in your projects folder, for example `~/dev`):
 
 ```
