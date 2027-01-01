@@ -178,7 +178,7 @@ STUBS = {
     'sw_vers': '#!/bin/sh\necho 15.0\n',
     # $FAKE_STATE/claude_mode: '' signed in, out, junk, broken, old (no "auth"), hang
     'claude': ('#!/bin/sh\nm=$(cat "$FAKE_STATE/claude_mode" 2>/dev/null)\n[ "$m" = old ] && echo "$*" >> "$FAKE_STATE/claude_calls"\n'
-               '[ "$m" = broken ] && exit 126\ncase "$*" in\n'
+               '[ "$m" = broken ] && exit 126\n[ "$m" = hangall ] && exec sleep 30\ncase "$*" in\n'
                '--version) echo "2.1.358 (Claude Code)";;\n'
                '"auth status --help") if [ "$m" = old ]; then echo "Usage: claude [options]"; else echo "Usage: claude auth status [options]"; fi;;\n'
                '"auth status --json") case "$m" in\n'
@@ -878,10 +878,17 @@ class Check(Base):
         self.assertFalse(os.path.exists(os.path.join(self.server.home, '.claude.json')))
 
     def test_a_claude_that_does_not_answer_is_stopped(self):
-        with mock.patch.object(mts, 'PROBE', mts.PROBE.replace('timeout=15', 'timeout=1')):
+        with mock.patch.object(mts, 'PROBE', mts.PROBE.replace('time.time() + 20', 'time.time() + 2')):
             start = time.time()
             self.assertEqual(self.claude('hang').kv.get('claudeAuth'), 'unknown')
-        self.assertLess(time.time() - start, 20)
+        self.assertLess(time.time() - start, 12)
+        # every question hangs: still one time limit for all of them together, not one each
+        self.assertIn('time.time() + 20', mts.PROBE)
+        with mock.patch.object(mts, 'PROBE', mts.PROBE.replace('time.time() + 20', 'time.time() + 4')):
+            start = time.time()
+            info = self.claude('hangall')
+        self.assertEqual((info.kv.get('claudeVer'), info.kv.get('claudeAuth')), ('', 'unknown'))
+        self.assertLess(time.time() - start, 12)
 
     def test_sign_in_rows(self):
         def row(os_name, auth, path='/Users/b/.local/bin/claude'):

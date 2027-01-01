@@ -162,7 +162,8 @@ function Get-SynServerSource([int]$id) {
 # scripts/mac/move-to-server.py (a test compares them). The answer of "claude auth status" holds an e-mail
 # address and an organization: it stays on the server, only yes, no or unknown comes back.
 # It is asked only where Claude Code was opened before: on a new account the command itself makes ~/.claude.json,
-# and this check changes nothing. (Only whether that file exists is looked at, never what is in it.)
+# and Synedria changes nothing there. Where it was used, claude can still update that file itself when it is
+# asked (seen after an update of Claude Code). Only whether the file exists is looked at, never what is in it.
 $script:SynClaudeProbe = @(
   'CL=$(command -v claude 2>/dev/null </dev/null)',
   'if [ -z "$CL" ]; then',
@@ -176,11 +177,14 @@ $script:SynClaudeProbe = @(
   'fi',
   'echo "claude=$CL"',
   'if [ -n "$CL" ] && command -v python3 >/dev/null 2>&1; then python3 -c ''',
-  'import json, os, re, subprocess, sys',
+  'import json, os, re, subprocess, sys, time',
+  '',
+  '# All the questions together end within 20 seconds: a claude that hangs must not hold the page.',
+  'end = time.time() + 20',
   '',
   'def run(args):',
   '    try:',
-  '        p = subprocess.run([sys.argv[1]] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15)',
+  '        p = subprocess.run([sys.argv[1]] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=max(0.1, end - time.time()))',
   '        return p.stdout.decode("utf-8", "replace")',
   '    except Exception:',
   '        return ""',

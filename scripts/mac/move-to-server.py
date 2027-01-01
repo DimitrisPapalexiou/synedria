@@ -9,7 +9,7 @@ system ssh and scp. No password is asked: key or agent authentication only.
   python3 scripts/mac/move-to-server.py --host user@macmini.local                 dry run (default)
   python3 scripts/mac/move-to-server.py --host H --only rook,site --report r.md   one or two projects
   python3 scripts/mac/move-to-server.py --host H --execute [--desktop all] [--files] [--push]
-  python3 scripts/mac/move-to-server.py --host H --check                          read only server check
+  python3 scripts/mac/move-to-server.py --host H --check                          server check
 
 What it does (a dry run stops after step 5 and removes the package from the server again):
   1. Preflight on the server: home, user, system, Python 3.8+, the project folder, cleanupPeriodDays
@@ -287,7 +287,8 @@ def ssh_hint(text):
 
 
 # ---------------------------------------------------------------------------
-# The server: one read-only script that prints key=value lines
+# The server: one script that prints key=value lines and changes nothing itself (claude, when asked about
+# the sign-in, can update its own settings file)
 # ---------------------------------------------------------------------------
 
 PROBE = r'''
@@ -372,11 +373,14 @@ fi
 echo "claude=$CL"
 if [ -n "$CL" ] && [ -n "$PY" ]; then
 "$PY" -c '
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
+
+# All the questions together end within 20 seconds: a claude that hangs must not hold the page.
+end = time.time() + 20
 
 def run(args):
     try:
-        p = subprocess.run([sys.argv[1]] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15)
+        p = subprocess.run([sys.argv[1]] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=max(0.1, end - time.time()))
         return p.stdout.decode("utf-8", "replace")
     except Exception:
         return ""
@@ -867,7 +871,7 @@ class Run(object):
             self.fail(EXIT_ARGS, '--report: the folder of the report does not exist: ' + os.path.dirname(full))
 
     def preflight(self):
-        say('Server check (read only) on %s ...' % self.args.host)
+        say('Server check on %s ...' % self.args.host)
         info, res = probe(self.t, self.args.root, 'basic')
         if info is None:
             connect_failure(res, self.args.host)
@@ -1568,7 +1572,7 @@ class Run(object):
 # ---------------------------------------------------------------------------
 
 def do_check(transport, args):
-    say('Server check (read only) on %s ...' % args.host)
+    say('Server check on %s ...' % args.host)
     info, res = probe(transport, args.root, 'full')
     if info is None:
         connect_failure(res, args.host)
@@ -1589,7 +1593,7 @@ def do_check(transport, args):
     fails = sum(1 for r in rows if r[0] == 'FAIL')
     warns = sum(1 for r in rows if r[0] == 'WARN')
     say('')
-    say('%d FAIL, %d WARN. Nothing was changed on the server.' % (fails, warns))
+    say('%d FAIL, %d WARN. This script changed nothing on the server. Claude Code can update its own settings file when it is asked.' % (fails, warns))
     return EXIT_SERVER if fails else EXIT_OK
 
 
@@ -1624,7 +1628,7 @@ def build_parser():
     p.add_argument('--push', action='store_true',
                    help='first push unsaved work to transfer/... branches on GitHub (scripts/transfer/push-transfer-branches.sh)')
     p.add_argument('--check', action='store_true',
-                   help='only read and print the state of the server (power, FileVault, login, Python, ...)')
+                   help='print the state of the server (power, FileVault, login, Python, Claude Code); the script changes nothing there')
     p.add_argument('--report', metavar='FILE', default='', help='also write the report to this NEW file (Markdown)')
     p.add_argument('--root', metavar='DIR', default='',
                    help='the folder of the projects on the server (default: ~/dev there)')
@@ -1673,7 +1677,7 @@ def parse_args(argv):
                                      or args.desktop.startswith('-')):
         raise ArgError('--desktop needs "all" or project names (not starting with "-")')
     if args.check and (args.execute or args.files or args.push or args.desktop is not None):
-        raise ArgError('--check only reads: do not combine it with --execute, --files, --push or --desktop')
+        raise ArgError('--check is only a check: do not combine it with --execute, --files, --push or --desktop')
     return args
 
 

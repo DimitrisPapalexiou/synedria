@@ -82,7 +82,7 @@ Is your Claude newer, or is the test not recorded? Before you move many conversa
   - `--desktop all` (or some names) also imports the Claude Desktop records. The Claude app on the server must be closed. The script never closes it, because the Claude app of the server carries Remote Control for all your conversations.
   - `--files` also moves the files outside git (never over an existing file; a different existing file gets a copy in a side folder).
   - `--push` first pushes work that is not saved to `transfer/...` branches on GitHub, never to `main`. A branch with a `.env` file inside its commits is not pushed.
-  - `--check` only reads and prints the state of the server (sleep, FileVault, login, Python), and changes nothing.
+  - `--check` prints the state of the server (sleep, FileVault, login, Python, Claude Code). The script changes nothing there. Claude Code can update its own settings file when it is asked.
   - `--only name1,name2` limits the move to some projects, and `--report file.md` also writes the report to a new file.
 - To continue a conversation from any computer or phone after the move, use Claude's Remote Control or claude.ai/code. The guide explains how.
 
@@ -133,7 +133,7 @@ Synedria has no account, no server of its own and no usage statistics. It sends 
 - Both files, from **Send to another computer** and from **Save to a file**, hold more than the messages: the folder of the project, the name of the computer and of the Windows user, the versions of Synedria, Claude Code and Claude Desktop, and the ids of your Claude account and organization. With these ids, the other computer finds the right list in Claude Desktop.
 - **Create and check this folder** (in **Setup**): Synedria writes a small test file in the shared folder and deletes it at once.
 - **Install the presence check**: from then on, each session in a project with a git address (origin) or a .claude/project.json file writes a small file in the shared folder. It has your name, the computer, the project, the branch, the times and ids of the session and of you. A warning also goes to Claude, as part of the conversation.
-- **Check the connection** and **Find the projects**: Synedria connects to your server with SSH and only reads there. **Find the projects**, and later **Prepare the transfer**, also ask the git address (origin) of each project which commits it has.
+- **Check the connection** and **Find the projects**: Synedria connects to your server with SSH and changes nothing there. Claude Code can update its own settings file when it is asked. **Find the projects**, and later **Prepare the transfer**, also ask the git address (origin) of each project which commits it has.
 - **Prepare the transfer**: the conversations of the projects that you chose, their entries in Claude Desktop, the memory of Claude for them, their .env files and a list of the files that are not in git go to your server with SSH. After **Transfer now**, these files go too. **Check again on the server** sends only the ids of the conversations.
 - **Also upload to GitHub the work that exists only on this computer**: only if you check this box, this work goes to the git address of each project when you prepare the transfer.
 
