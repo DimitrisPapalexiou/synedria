@@ -76,7 +76,7 @@ The record of Claude Desktop also holds permissions that were given, MCP servers
 
 Every other field is left out, also a field that a later Claude Desktop adds. There is no option for "copy everything". This is also true between the owner's own computers.
 
-- A record that names another conversation than the manifest refuses the conversation. Another folder is accepted only when the package names it: in the manifest, or as a `cwd` in a transcript (a conversation that changed its folder, saved by 0.9.2). The value itself is never used.
+- A record that names another conversation than the manifest refuses the conversation. Another folder is accepted only when the package names it: in the manifest, or as a `cwd` in a transcript (a conversation that changed its folder, saved by an older Synedria). The value itself is never used.
 - When this computer already has a record of the conversation, it stays, with its own settings. Only the ids, the title and `lastActivityAt` come from the file. "The same" means: none of these differs.
 - Not known: whether every version of Claude Desktop opens a record with only these fields. It must be checked on a real PC.
 
