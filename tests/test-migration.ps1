@@ -432,7 +432,7 @@ if ($null -ne $m) {
   $a1 = Sort-Ordinal $staged
   $a2 = Sort-Ordinal $listed
   Check (($a1 -join "`n") -ceq ($a2 -join "`n")) "staging: the folder holds manifest.json and exactly the listed files, nothing else ($($staged.Count) files)"
-  Check ($files.Count -eq 25) "manifest: 25 files (got $($files.Count))"
+  Check ($files.Count -eq 26) "manifest: 26 files (got $($files.Count))"
   $pathsOk = $true; $shaOk = $true; $sizeOk = $true; $kindOk = $true; $projOk = $true
   foreach ($f in $files) {
     $fp = [string]$f.path
