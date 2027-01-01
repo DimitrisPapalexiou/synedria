@@ -2,17 +2,25 @@
 
 All notable changes to Synedria are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The versions are preview versions until 1.0.
 
-## 0.9.3 preview, not released yet
+## 0.9.3 preview, 2027-01-01
+
+This version has the new work of 0.9.3 and the fixes of an independent review of 0.9.1 (23 December 2026). The fixes were prepared as 0.9.2, which was never published on its own.
+
+TO CHECK AFTER THE TEST: the PowerShell part was tested on a real Windows PC (write here what was tested and the result; if it was not, write "not yet tested on a real Windows PC").
+
+Mac to Mac: the Terminal script was tested with real SSH between two accounts of a clean Mac (a GitHub runner, macOS 15 on Intel, 254 test conversations). It is not yet tested on two different Macs. <!-- TO CHECK MAC -->
 
 ### Added
 
-- Sessions: **Save to a file** and **Open a file**. Choose one conversation, several, or all of one project, and save them to one file in Downloads. On the other PC, open the file or drag it into the page. The plan shows each conversation (new, continued on the other computer, the same, longer here, continued on both, project folder missing), and nothing changes before you click **Import**. One **Undo** for the whole import. No shared folder is needed. Design: `docs/SAVE-OPEN-FILE.md`. The idea comes from [claude-code-export-import](https://github.com/Dangelo123/claude-code-export-import).
+- Sessions: **Save to a file** and **Open a file**. Choose one conversation, several, or all of one project, and save them to one file in Downloads. On the other PC, open the file or drag it into the page. The plan shows each conversation (new, continued on the other computer, the same, longer here, continued on both, project folder missing), and nothing changes before you click **Import the conversations that you chose**. One **Undo** for the whole import. No shared folder is needed. Design: `docs/SAVE-OPEN-FILE.md`. The idea comes from [claude-code-export-import](https://github.com/Dangelo123/claude-code-export-import).
 - The plan has a warning when Claude worked without asking for permission in a conversation, or in a git worktree.
 - Status: **Automatic deletion of old conversations**. The card shows how many conversations of this PC pass the limit of Claude Code (`cleanupPeriodDays`, 30 days by default) in the next 14 days, when the first one does, and how many are older already. One button sets the limit to 3650 days. It never lowers a higher value, saves a backup first, changes only this value, and can be undone. When a project has a smaller value in its own settings, the card names the file: Claude Code then deletes conversations of all projects with that value.
 - Status and README: with which Claude Desktop and Claude Code each version of Synedria was tested (`app/compatibility.json`). When the Claude of this PC is newer, or no test is recorded, the page says: make a test with one conversation first.
 - Guide and README: what leaves this computer, and what Synedria does not transfer.
 - Guide: how to find a conversation that is missing from the list in Claude Desktop, with the official ways.
 - Tests: a workflow on macOS for the tests that Linux skips.
+- Status: a field to change the folder with your projects.
+- `scripts/mac/import-from-windows.py --summary FILE` and `scripts/mac/verify-transfer.py --package DIR`.
 
 ### Changed
 
@@ -20,16 +28,6 @@ All notable changes to Synedria are listed here. The format follows [Keep a Chan
 - The button **Copy the terminal command** writes a command for PowerShell or, when you choose it on the Sessions page, for Command Prompt (cmd).
 - Undo first says how many conversations continued after the import. An import that stopped in the middle (power cut) is in the list and can be undone.
 - Synedria looks again right before it replaces a file: when Claude was opened or the file changed, that conversation stays out.
-
-### Fixed
-
-- **Copy the terminal command**: folders with a `$`, a backtick or brackets in the name, and another drive or a network folder in Command Prompt. When the folder cannot be opened, Claude does not start in another one. A folder text with a double quote or a line break (a conversation from another person) never goes into the command.
-- A path that is too long for Windows PowerShell has its own text, not "the package is damaged".
-- A second start of Synedria during a long job says that Synedria is busy, not that another program uses the port.
-
-## 0.9.2 preview, not released yet
-
-Fixes of an independent review of 0.9.1 (23 December 2026). TO CHECK AFTER THE TEST: the PowerShell part was tested on a real Windows PC (write here what was tested and the result; if it was not, write "not yet tested on a real Windows PC").
 
 ### Fixed
 
@@ -44,16 +42,9 @@ Fixes of an independent review of 0.9.1 (23 December 2026). TO CHECK AFTER THE T
 - Server: the job folder on the server is 700 and files outside git placed there are 600.
 - Status, Presence: the message about a broken `settings.json` of Claude Code no longer shows the text of the JSON error. In Windows PowerShell 5.1 this text holds the contents of the file, also keys and tokens. It appeared only on the page of this computer.
 - Settings: a `config.json` that cannot be read (for example `"D:\Projects"` with one backslash) is never written over. The page says so, a copy goes to the backups folder, and no action answers "saved" while nothing is saved.
-
-### Added
-
-- Status: a field to change the folder with your projects.
-- `scripts/mac/import-from-windows.py --summary FILE` and `scripts/mac/verify-transfer.py --package DIR`.
-
-### Changed
-
-- Mac server guide: the login of the Claude Code CLI ends about 4 weeks after the sign-in (measured on 23 December 2026), and using Claude does not extend it. The guide shows how to see the date, a daily check with a phone alert 7 days before, and the keychain step over SSH.
-- Website: the texts about GitHub say that nothing goes to GitHub unless you check the box. The card "Two Windows PCs" lists what you need. The page no longer scrolls sideways on a phone in French and Chinese. The roadmap lists the field for the projects folder as done.
+- **Copy the terminal command**: folders with a `$`, a backtick or brackets in the name, and another drive or a network folder in Command Prompt. When the folder cannot be opened, Claude does not start in another one. A folder text with a double quote or a line break (a conversation from another person) never goes into the command.
+- A path that is too long for Windows PowerShell has its own text, not "the package is damaged".
+- A second start of Synedria during a long job says that Synedria is busy, not that another program uses the port.
 
 ## 0.9.1 preview, 2026-12-22
 

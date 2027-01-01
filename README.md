@@ -14,6 +14,15 @@ Free and open source (MIT). The app runs on Windows. It is in 15 languages. It c
 >
 > Synedria is an independent program. It is not made by Anthropic and is not affiliated with Anthropic.
 
+## New in 0.9.3
+
+These are in the Windows program.
+
+- **Save to a file** and **Open a file** (**Sessions** tab): save one or more conversations to one file and open it on the other PC. No shared folder is needed. The file is not encrypted. Nothing changes before you click **Import the conversations that you chose**.
+- **Automatic deletion of old conversations** (**Status** tab): Claude Code deletes conversations older than 30 days by default. The card shows how many are close to that limit. One button raises the limit to 3650 days, with a backup and an undo button.
+- **Tested versions**: the **Status** tab and the [table below](#tested-versions-of-claude) show with which Claude Desktop and Claude Code a version of Synedria was tested.
+- **[What leaves this computer](#what-leaves-this-computer)**: the full list, also in the **Guide** tab.
+
 ## What it does
 
 Double-click `Synedria.cmd`. A page opens in your browser at `http://localhost:4747/`. The page runs only on your computer. It has six tabs:
@@ -21,7 +30,7 @@ Double-click `Synedria.cmd`. A page opens in your browser at `http://localhost:4
 | Tab | What it does |
 |---|---|
 | **Status** | Shows what is installed (Claude Code, Claude Desktop, Git). Turns off sleep while plugged in and puts the old settings back. Turns **Remote Control** on or off. Shows how many old conversations Claude Code will delete in the next 14 days, and keeps them for 3650 days with one click. |
-| **Sessions** | Shows every project and every session that Claude Code saved on this computer, with the titles of Claude Desktop. **Send to another computer** puts one conversation into one file in a shared folder. On the other computer, **Import this conversation** adds it to Claude Desktop with all its messages. A backup is kept, and you can undo. |
+| **Sessions** | Shows every project and every session that Claude Code saved on this computer, with the titles of Claude Desktop. **Send to another computer** puts one conversation into one file in a shared folder. On the other computer, **Import this conversation** adds it to Claude Desktop with all its messages. A backup is kept, and you can undo. Without a shared folder: **Save to a file** here, **Open a file** on the other PC. |
 | **Server** | Moves the conversations of this PC to your server (for example a Mac mini that stays on), over SSH. It takes the whole history of each conversation, the files of each project that are not in git, the `.env` files, and, only if you check the box "Also upload to GitHub", the work that exists only on this PC (to separate `transfer/...` branches, never to `main`; a branch with a `.env` file inside its commits is not uploaded). Before you check the box, the page shows the list of files that would go. First it runs a test import on the server and shows the report. It checks every file with SHA-256. |
 | **Presence** | Adds 4 small hooks to Claude Code. When you open a session, Synedria checks if someone else, or you on another computer, already works in the same project. If yes, it writes a warning in the session. |
 | **Move history** | If you moved the code of a project to another folder, it moves the history to the right place. First it shows the plan. Then it moves, with an undo button. It never deletes. |
@@ -36,7 +45,7 @@ Words you will see:
 
 - Synedria reads the conversation files of Claude Code and the session records of Claude Desktop. Anthropic does not publish their format. After a Claude update, check the release notes of Synedria before you move conversations.
 - After a move, the list on the left in Claude Desktop does not always show every moved conversation at once. The conversations are on the disk and open with `claude --resume`.
-- Tested in real use (with version 0.9.1): the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Version 0.9.2 changed the Server tab and the transfer between PCs. The Python and JavaScript parts have automatic tests. The test of the PowerShell part on a real Windows PC is written in the [changelog](CHANGELOG.md). Not tested yet: a clean PC that never had Synedria, and other people's setups.
+- Tested in real use (with version 0.9.1): the move of 104 conversations from a Windows 11 PC to a Mac mini (Server tab), send and take between 2 PCs, and presence between 2 PCs. Version 0.9.3 changed the Server tab and the transfer between PCs, and added **Save to a file**. The Python and JavaScript parts have automatic tests. The test of the PowerShell part on a real Windows PC is written in the [changelog](CHANGELOG.md). Not tested yet: a clean PC that never had Synedria, and other people's setups.
 - Synedria reads your projects from `C:\dev`. If your projects are in another folder, open the **Status** tab and click **Change the folder with your projects**.
 
 ## Tested versions of Claude
@@ -66,7 +75,7 @@ Is your Claude newer, or is the test not recorded? Before you move many conversa
 - A Mac can be the **server** that holds your conversations. PC to Mac is the main use and is tested in real use (104 conversations). The Mac receives them with `scripts/mac/import-from-windows.py`. See the [Mac server guide](docs/MAC-SERVER-GUIDE.md), which also says which Mac we tested.
 - Mac to PC: the script `scripts/mac/export-for-windows.py` packs the conversations and `.env` files of a Mac in the same format, so a Windows PC can take them. It runs in the Terminal and has no window. It has automatic tests. It is not yet tested in a real move.
 - Not available yet: presence on a Mac (the presence check is a PowerShell program, so it runs only on Windows).
-- **Mac to Mac (new, phase 1, Terminal only).** The script `scripts/mac/move-to-server.py` moves the conversations of a MacBook to a Mac server over SSH. It is NEW and it is NOT yet tested on two real Macs. The automatic tests pass, but the real tests are still pending: on a clean test user on the Mac mini and from a MacBook. So run the dry run first, and before the first `--desktop` run keep a Time Machine copy or a `ditto` copy of your Desktop folder. The commands (the server needs SSH key or agent login, and Python 3.8 or newer):
+- **Mac to Mac (new, phase 1, Terminal only).** The script `scripts/mac/move-to-server.py` moves the conversations of a MacBook to a Mac server over SSH. It was tested with real SSH between two accounts of a clean Mac (a GitHub runner, macOS 15 on Intel, 254 test conversations). It is not yet tested on two different Macs. <!-- TO CHECK MAC --> So run the dry run first, and before the first `--desktop` run keep a Time Machine copy or a `ditto` copy of your Desktop folder. The commands (the server needs SSH key or agent login, and Python 3.8 or newer):
   - `python3 scripts/mac/move-to-server.py --host user@macmini.local` is a **dry run** by default. It exports here, copies the package to the server, runs a test import there, shows the report and removes the package again. Nothing is imported. The report shows the projects, the conversations and the bytes, the SHA-256 of each file, paths that have no place on the server, the Desktop records, and the exact command for the real run.
   - `--execute` does the real import. It makes a backup first (`~/synedria-backups` on the server), never overwrites a file, never deletes one, checks everything with SHA-256 and removes the package copies.
   - `--desktop all` (or some names) also imports the Claude Desktop records. The Claude app on the server must be closed. The script never closes it, because the Claude app of the server carries Remote Control for all your conversations.
