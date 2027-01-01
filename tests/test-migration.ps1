@@ -265,6 +265,8 @@ $rnd = New-Object byte[] 70000
 (New-Object System.Random(7)).NextBytes($rnd)
 New-Bytes (Join-Path $h1Dir ((Sid 1) + '\tool-results\' + $oddFile)) $rnd
 New-File (Join-Path $h1Dir ((Sid 1) + '\note.json')) '{"k":1}'
+# next to the conversations, but not one: the check on the server must not ask for it
+New-File (Join-Path $h1Dir ((Sid 1) + '.orphaned-1793527200.jsonl')) ((UserLine (Sid 1) $pRook 'left over') + "`n")
 New-File (Join-Path $h1Dir 'memory\MEMORY.md') "- memory index`n"
 New-File (Join-Path $h1Dir ('memory\' + $greek + ' note.md')) ("note " + $greek + "`n")
 New-File (Join-Path $projRoot ($h2 + '\' + (Sid 3) + '.jsonl')) (Transcript (Sid 3) $rookDocs '')
@@ -465,7 +467,7 @@ if ($null -ne $m) {
   Check ($listed -ccontains ($pre1 + (Sid 1) + '/tool-results/' + $oddFile)) 'a file name with spaces and brackets is packed'
   $kinds = @{}
   foreach ($f in $files) { $kinds[[string]$f.kind] = 1 + [int]$kinds[[string]$f.kind] }
-  Check ($kinds['transcript'] -eq 10 -and $kinds['subagent'] -eq 2 -and $kinds['memory'] -eq 2 -and $kinds['sidecar'] -eq 4 -and $kinds['desktop'] -eq 3 -and $kinds['env'] -eq 4) 'kinds: 10 transcripts, 2 subagent files, 2 memory, 4 sidecar, 3 desktop, 4 env'
+  Check ($kinds['transcript'] -eq 10 -and $kinds['subagent'] -eq 2 -and $kinds['memory'] -eq 2 -and $kinds['sidecar'] -eq 5 -and $kinds['desktop'] -eq 3 -and $kinds['env'] -eq 4) 'kinds: 10 transcripts, 2 subagent files, 2 memory, 5 sidecar, 3 desktop, 4 env'
 
   # .env
   $envPaths = @($files | Where-Object { $_.kind -eq 'env' } | ForEach-Object { [string]$_.path })
@@ -486,7 +488,7 @@ if ($null -ne $m) {
   # totals
   $sumBytes = 0
   foreach ($f in $files) { $sumBytes += [int64]$f.bytes }
-  Check ($m.totals.projects -eq 5 -and $m.totals.historyFolders -eq 8 -and $m.totals.sessions -eq 10 -and $m.totals.files -eq 25 -and [int64]$m.totals.bytes -eq $sumBytes -and $m.totals.desktopRecords -eq 3 -and $m.totals.envFiles -eq 4) 'manifest: totals'
+  Check ($m.totals.projects -eq 5 -and $m.totals.historyFolders -eq 8 -and $m.totals.sessions -eq 10 -and $m.totals.files -eq 26 -and [int64]$m.totals.bytes -eq $sumBytes -and $m.totals.desktopRecords -eq 3 -and $m.totals.envFiles -eq 4) 'manifest: totals'
   Check (@($m.warnings).Count -ge 3 -and @($m.warnings | Where-Object { $_ -isnot [string] }).Count -eq 0) 'manifest: warnings are plain sentences'
   Check ($manText -notmatch $secret) 'manifest: holds no .env contents'
 }

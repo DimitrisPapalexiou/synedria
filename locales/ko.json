@@ -800,6 +800,7 @@
   "server.cleanup.low": "서버의 <code>cleanupPeriodDays</code> 값은 {days}입니다. Claude Code는 이 기간보다 오래된 대화 파일을 삭제하며, 옮긴 대화는 원래 날짜를 유지합니다. 전송하기 전에 서버의 <code>~/.claude/settings.json</code>을 복사해 두고 <code>\"cleanupPeriodDays\": 3650</code>을 추가하세요. Synedria는 이 설정을 바꾸지 않습니다.",
   "server.cleanup.unset": "서버에 <code>cleanupPeriodDays</code>가 설정되어 있지 않아 기본값 30일이 적용됩니다. Claude Code는 이 기간보다 오래된 대화 파일을 삭제하며, 옮긴 대화는 원래 날짜를 유지합니다. 전송하기 전에 서버의 <code>~/.claude/settings.json</code>을 복사해 두고 <code>\"cleanupPeriodDays\": 3650</code>을 추가하세요. Synedria는 이 설정을 바꾸지 않습니다.",
   "server.cleanup.unknown": "Synedria가 서버의 <code>cleanupPeriodDays</code>를 읽지 못했습니다. Claude Code는 이 기간보다 오래된 대화 파일을 삭제하며, 옮긴 대화는 원래 날짜를 유지합니다. 전송하기 전에 서버의 <code>~/.claude/settings.json</code>을 복사해 두고 <code>\"cleanupPeriodDays\": 3650</code>을 추가하세요. Synedria는 이 설정을 바꾸지 않습니다.",
+  "server.cleanup.after": "전송하기 전에 서버의 <code>cleanupPeriodDays</code>는 365보다 작거나, 설정되어 있지 않거나, 읽을 수 없었습니다. 그 후 변경하지 않았다면 서버에서 Claude Code를 열기 전에 서버의 <code>~/.claude/settings.json</code>을 복사해 두고 <code>\"cleanupPeriodDays\": 3650</code>을 추가하세요. 그렇지 않으면 Claude Code가 옮긴 오래된 대화를 삭제합니다.",
   "server.apply.btn": "지금 전송",
   "server.apply.again": "가져오기 다시 시도",
   "server.apply.confirm": "지금 대화({n}개)를 {host}(으)로 전송할까요? 서버는 먼저 백업하며 이미 있는 파일을 덮어쓰지 않습니다.",

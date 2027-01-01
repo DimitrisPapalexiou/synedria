@@ -106,6 +106,8 @@ import time
 import unicodedata
 import uuid
 
+TRANSCRIPT_RX = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl$', re.IGNORECASE)
+
 FORMAT_NAME = 'synedria-migration'
 ROOT_ITSELF = 'its working folder is the source root itself'
 FORMAT_VERSION = 1
@@ -1403,8 +1405,8 @@ class Run(object):
             hpath = posix_join(proj_l, hname)
             files = walk_files(hphys, False, warn)
             nbytes = sum(f.bytes for f in files)
-            transcripts = [f for f in files if '/' not in f.rel and f.rel.lower().endswith('.jsonl')]
-            other_jsonl = [f for f in files if '/' in f.rel and f.rel.lower().endswith('.jsonl')]
+            transcripts = [f for f in files if TRANSCRIPT_RX.match(f.rel)]
+            other_jsonl = [f for f in files if not TRANSCRIPT_RX.match(f.rel) and f.rel.lower().endswith('.jsonl')]
             hlow = hname.lower()
             is_root = hlow in (enc_root, enc_prefix)
             candidate = is_root or hlow.startswith(enc_prefix)
@@ -1650,7 +1652,9 @@ class Run(object):
                 for f in h.files:
                     parts = f.rel.split('/')
                     kind = 'sidecar'
-                    if len(parts) == 1 and f.rel.lower().endswith('.jsonl'):
+                    # only <UUID>.jsonl is a conversation: agent-*.jsonl and *.orphaned-*.jsonl travel as other files,
+                    # and the check on the server asks for conversation ids only
+                    if TRANSCRIPT_RX.match(f.rel):
                         kind = 'transcript'
                     elif parts[0].lower() == 'memory' and len(parts) > 1:
                         kind = 'memory'

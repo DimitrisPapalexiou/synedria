@@ -87,7 +87,7 @@ EMPTY='(commits without files)'
 # .env, .env.<anything>, and everything in a folder with such a name; not the templates.
 ENVRX='(^|/)\.env($|[./])'
 TPLRX='(^|/)\.env\.(example|sample|template|dist)$'
-KEEP=(':(exclude)video-work' ':(exclude).claude/worktrees')
+KEEP=(':(exclude).claude/worktrees')
 NOENV=(':(exclude,glob,icase)**/.env' ':(exclude,glob,icase)**/.env/**' ':(exclude,glob,icase)**/.env.*' ':(exclude,glob,icase)**/.env.*/**')
 TPLS=(':(glob,icase)**/.env.example' ':(glob,icase)**/.env.sample' ':(glob,icase)**/.env.template' ':(glob,icase)**/.env.dist')
 

@@ -106,7 +106,8 @@ New-Item -ItemType Directory -Force -Path $cwd1 | Out-Null
 $cwdGone = 'Q:\_gone\proj2'
 $cwdNowhere = 'Q:\_gone\nothing-here'
 $greek = -join [char[]](0x0394, 0x03bf, 0x03ba, 0x03b9, 0x03bc, 0x03ae)   # a Greek word, to test UTF-8
-$title1 = "eClipse $greek 1"
+# a title with a colour circle (a character outside the first 65536) and an hourglass, as the owner writes them
+$title1 = [char]::ConvertFromUtf32(0x1F7E2) + [string][char]0x23F3 + " eClipse $greek 1"
 
 $projA = Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $cwd1)
 $t1 = Join-Path $projA "$id1.jsonl"
