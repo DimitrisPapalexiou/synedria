@@ -104,8 +104,7 @@ N = {
 "start.2l": "가이드의 단계별 설명 (영어)",
 "start.3t": "Mac 두 대",
 "start.3d": "MacBook에서 계속 켜 두는 Mac으로, 터미널에서 옮깁니다.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "새로 준비한 Mac 한 대의 두 계정 사이에서 실제 SSH로, 테스트 대화 254개를 사용해 테스트했습니다. 서로 다른 Mac 두 대에서는 아직 테스트하지 않았습니다.",
+"start.3n": "MacBook에서 Mac mini로 테스트 대화 1개를 사용해 한 번 테스트했고, 새로 준비한 Mac 한 대의 두 계정 사이에서는 254개로 테스트했습니다. --desktop 옵션은 Mac 두 대 사이에서 테스트하지 않았습니다.",
 "start.3s": "테스트해 주실 분을 찾습니다",
 "start.3l": "테스트를 돕고 싶습니다",
 "start.it": "회사에서는 IT 부서가 서버를 한 번만 설정합니다. 대화는 회사의 자체 서버로만 전송됩니다.",

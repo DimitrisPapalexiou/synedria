@@ -104,8 +104,7 @@ N = {
 "start.2l": "Langkah-langkahnya di panduan (bahasa Inggris)",
 "start.3t": "Dua Mac",
 "start.3d": "Dari MacBook ke Mac yang tetap menyala, lewat Terminal.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Diuji dengan SSH sungguhan antara dua akun di satu Mac yang bersih, dengan 254 percakapan uji. Belum diuji di dua Mac yang berbeda.",
+"start.3n": "Diuji satu kali dari MacBook ke Mac mini dengan satu percakapan uji, dan dengan 254 antara dua akun di satu Mac yang bersih. Opsi --desktop belum diuji di antara dua Mac.",
 "start.3s": "Kami mencari penguji",
 "start.3l": "Saya ingin membantu pengujian",
 "start.it": "Di perusahaan, tim TI menyiapkan server, satu kali. Percakapan hanya masuk ke server Anda sendiri.",

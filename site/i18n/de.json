@@ -142,7 +142,7 @@
  "start.2t": "Ein PC und ein Mac, der eingeschaltet bleibt",
  "start.3d": "Von einem MacBook auf einen Mac, der eingeschaltet bleibt, im Terminal.",
  "start.3l": "Ich möchte beim Test helfen",
- "start.3n": "Getestet mit echtem SSH zwischen zwei Konten eines frisch eingerichteten Macs, mit 254 Testunterhaltungen. Auf zwei verschiedenen Macs ist es noch nicht getestet.",
+ "start.3n": "Einmal von einem MacBook auf einen Mac mini mit einer Testunterhaltung getestet, und mit 254 zwischen zwei Konten eines frisch eingerichteten Macs. Die Option --desktop ist zwischen zwei Macs nicht getestet.",
  "start.3s": "Wir suchen Tester",
  "start.3t": "Zwei Macs",
  "start.h2": "Sie können ohne Mac mini anfangen.",

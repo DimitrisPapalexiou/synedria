@@ -104,8 +104,7 @@ N = {
 "start.2l": "步骤见指南（英文）",
 "start.3t": "两台 Mac",
 "start.3d": "通过终端，从 MacBook 移到一台一直开机的 Mac。",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "已在一台全新 Mac 的两个账户之间用真实的 SSH 测试过，使用了 254 个测试对话。还没有在两台不同的 Mac 上测试过。",
+"start.3n": "已用一个测试对话从 MacBook 到 Mac mini 测试过一次，并用 254 个对话在一台全新 Mac 的两个账户之间测试过。--desktop 选项还没有在两台 Mac 之间测试过。",
 "start.3s": "我们正在寻找测试者",
 "start.3l": "我想帮忙测试",
 "start.it": "在公司里，由 IT 部门设置服务器，只需一次。对话只会发送到你们自己的服务器。",

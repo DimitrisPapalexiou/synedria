@@ -142,7 +142,7 @@
  "start.2t": "Een pc en een Mac die aan blijft",
  "start.3d": "Van een MacBook naar een Mac die aan blijft, in de Terminal.",
  "start.3l": "Ik wil helpen met testen",
- "start.3n": "Getest met echte SSH tussen twee accounts van een schone Mac, met 254 testgesprekken. Het is nog niet getest op twee verschillende Macs.",
+ "start.3n": "Eén keer getest van een MacBook naar een Mac mini met één testgesprek, en met 254 tussen twee accounts van een schone Mac. De optie --desktop is niet getest tussen twee Macs.",
  "start.3s": "Wij zoeken testers",
  "start.3t": "Twee Macs",
  "start.h2": "U kunt beginnen zonder Mac mini.",

@@ -104,8 +104,7 @@ N = {
 "start.2l": "Die Schritte in der Anleitung (Englisch)",
 "start.3t": "Zwei Macs",
 "start.3d": "Von einem MacBook auf einen Mac, der eingeschaltet bleibt, im Terminal.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Getestet mit echtem SSH zwischen zwei Konten eines frisch eingerichteten Macs, mit 254 Testunterhaltungen. Auf zwei verschiedenen Macs ist es noch nicht getestet.",
+"start.3n": "Einmal von einem MacBook auf einen Mac mini mit einer Testunterhaltung getestet, und mit 254 zwischen zwei Konten eines frisch eingerichteten Macs. Die Option --desktop ist zwischen zwei Macs nicht getestet.",
 "start.3s": "Wir suchen Tester",
 "start.3l": "Ich möchte beim Test helfen",
 "start.it": "In einem Unternehmen richtet die IT den Server ein, einmal. Die Unterhaltungen gehen nur auf Ihren eigenen Server.",

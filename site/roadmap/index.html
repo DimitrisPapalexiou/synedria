@@ -313,6 +313,10 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
           <li data-h="w.9"></li>
           <li data-h="w.10"></li>
           <li data-h="w.11"></li>
+          <li data-h="w.12"></li>
+          <li data-h="w.13"></li>
+          <li data-h="w.14"></li>
+          <li data-h="w.15"></li>
         </ul>
       </div>
     </li>
@@ -463,8 +467,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "a.note": "The main goal is first.",
       "a.main": "Main goal",
       "a.1": "A Mac version of the Synedria window, so a person with a MacBook can use it. Today the window runs only on Windows.",
-      /* TO CHECK MAC: true only while the MacBook test has not finished */
-      "a.2": "Move conversations from Mac to Mac, for example from a MacBook to a Mac mini server. Phase 1 is built: a Terminal script, <code>move-to-server.py</code>. It was tested with real SSH between two accounts of a clean Mac (GitHub runner, macOS 15 on Intel, 254 test conversations), and not yet on two different Macs. Mac to PC has a Terminal script too (<code>export-for-windows.py</code>), tested only with automatic tests.",
+      "a.2": "Move conversations from Mac to Mac, for example from a MacBook to a Mac mini server. Phase 1 is built: a Terminal script, <code>move-to-server.py</code>. It was tested with one test conversation from a MacBook to a Mac mini, and with 254 test conversations between two accounts of a clean Mac (GitHub runner, macOS 15 on Intel). The option <code>--desktop</code> is not tested between two real Macs. Mac to PC has a Terminal script too (<code>export-for-windows.py</code>), tested only with automatic tests.",
       "a.3": "Move conversations from the server back to a computer, with a window.",
       "a.6": "A read-only check program for a Mac server. It shows what is fine and what is not: sleep, restart after a power cut, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, wallpaper.",
       "a.7": "Presence check for Mac. Today it is a PowerShell program and runs only on Windows.",
@@ -493,6 +496,10 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "w.9": "A <code>config.json</code> that cannot be read is never written over. Install by an AI agent: the user starts Synedria with a double-click.",
       "w.10": "<b>Copy the terminal command</b>: a command for PowerShell or for Command Prompt, also for folder names with special characters.",
       "w.11": "Mac server guide: the login of the CLI ends about 4 weeks after the sign-in.",
+      "w.12": "Sessions tab: <b>Save a readable copy</b>. One conversation becomes one web page for reading and printing.",
+      "w.13": "Before a conversation goes into a file, a warning shows how many possible keys and passwords it holds. It knows common formats and does not find every secret.",
+      "w.14": "Status tab: <b>Check for a new version</b> asks GitHub only when you click it. It downloads and installs nothing.",
+      "w.15": "Server tab: the connection check says whether Claude Code is on the server and signed in.",
       "m.date": "22 Dec 2026",
       "m.h": "0.9.1 preview",
       "m.when": "What changed after 0.9.0.",
@@ -501,7 +508,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "m.3": "Remote access with Tailscale added to the Mac mini block of the website and the README (21 Dec 2026).",
       "m.4": "A <a href=\"../presentation/\">presentation page</a> with 12 slides, in English and Greek (21 Dec 2026).",
       "m.5": "Python and JavaScript tests run on Linux in GitHub Actions. Newer GitHub Actions, Dependabot for actions and a <code>SECURITY.md</code> file (20 Dec 2026).",
-      "m.6": "Mac to Mac, phase 1: the Terminal script <code>move-to-server.py</code>. It has automatic tests. It is not tested on two real Macs.",
+      "m.6": "Mac to Mac, phase 1: the Terminal script <code>move-to-server.py</code>. It has automatic tests. When 0.9.1 came out, it was not tested on two real Macs.",
       "m.7": "Moving from Windows to a Mac server: files keep their original date, so the order of the conversations stays the same.",
       "m.8": "A warning when <code>cleanupPeriodDays</code> on the receiving computer can delete old conversations (Server tab and import script).",
       "r.badge": "First public release",
@@ -559,8 +566,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "a.note": "Πρώτα ο κύριος στόχος.",
       "a.main": "Κύριος στόχος",
       "a.1": "Μια έκδοση του παραθύρου του Synedria για Mac, ώστε να τη χρησιμοποιεί όποιος έχει MacBook. Σήμερα το παράθυρο τρέχει μόνο σε Windows.",
-      /* TO CHECK MAC: true only while the MacBook test has not finished */
-      "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Η φάση 1 είναι χτισμένη: ένα script στο Terminal, το <code>move-to-server.py</code>. Δοκιμάστηκε με πραγματικό SSH ανάμεσα σε δύο λογαριασμούς ενός καθαρού Mac (runner του GitHub, macOS 15 σε Intel, 254 δοκιμαστικές συνομιλίες), και όχι ακόμα σε δύο διαφορετικά Mac. Υπάρχει και script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
+      "a.2": "Μεταφορά συνομιλιών από Mac σε Mac, για παράδειγμα από ένα MacBook σε έναν server Mac mini. Η φάση 1 είναι χτισμένη: ένα script στο Terminal, το <code>move-to-server.py</code>. Δοκιμάστηκε με μία δοκιμαστική συνομιλία από MacBook σε Mac mini, και με 254 δοκιμαστικές συνομιλίες ανάμεσα σε δύο λογαριασμούς ενός καθαρού Mac (runner του GitHub, macOS 15 σε Intel). Η επιλογή <code>--desktop</code> δεν έχει δοκιμαστεί ανάμεσα σε δύο πραγματικά Mac. Υπάρχει και script στο Terminal από Mac σε PC (<code>export-for-windows.py</code>), που έχει δοκιμαστεί μόνο με αυτόματα τεστ.",
       "a.3": "Μεταφορά συνομιλιών από τον server πίσω σε έναν υπολογιστή, με παράθυρο.",
       "a.6": "Πρόγραμμα ελέγχου, μόνο για ανάγνωση, για ένα Mac server. Δείχνει τι είναι σωστό και τι όχι: αναστολή λειτουργίας, επανεκκίνηση μετά από διακοπή ρεύματος, FileVault, UPS, Remote Login, Python, <code>cleanupPeriodDays</code>, ταπετσαρία.",
       "a.7": "Έλεγχος παρουσίας για Mac. Σήμερα είναι πρόγραμμα PowerShell και τρέχει μόνο σε Windows.",
@@ -589,6 +595,10 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "w.9": "Ένα <code>config.json</code> που δεν διαβάζεται δεν αντικαθίσταται ποτέ. Εγκατάσταση από AI agent: ο χρήστης ξεκινά το Synedria με διπλό κλικ.",
       "w.10": "<b>Αντίγραψε την εντολή για τερματικό</b>: εντολή για PowerShell ή για τη Γραμμή εντολών, και για ονόματα φακέλων με ειδικούς χαρακτήρες.",
       "w.11": "Οδηγός Mac server: η σύνδεση του CLI λήγει περίπου 4 εβδομάδες μετά την είσοδο.",
+      "w.12": "Καρτέλα Συνεδρίες: <b>Αποθήκευσε αντίγραφο για ανάγνωση</b>. Μία συνομιλία γίνεται μία σελίδα web για ανάγνωση και εκτύπωση.",
+      "w.13": "Πριν μπει μια συνομιλία σε αρχείο, μια προειδοποίηση δείχνει πόσα πιθανά κλειδιά και κωδικούς έχει. Ξέρει συνηθισμένες μορφές και δεν βρίσκει κάθε μυστικό.",
+      "w.14": "Καρτέλα Κατάσταση: ο <b>Έλεγχος για νέα έκδοση</b> ρωτά το GitHub μόνο όταν κάνεις κλικ. Δεν κατεβάζει και δεν εγκαθιστά τίποτα.",
+      "w.15": "Καρτέλα Server: ο έλεγχος σύνδεσης λέει αν το Claude Code υπάρχει στον server και αν έχει γίνει είσοδος.",
       "m.date": "22 Δεκεμβρίου 2026",
       "m.h": "0.9.1 preview",
       "m.when": "Τι άλλαξε μετά την 0.9.0.",
@@ -597,7 +607,7 @@ footer:has(.flang[open]) .totop { opacity: 0; visibility: hidden; }
       "m.3": "Απομακρυσμένη πρόσβαση με Tailscale, στο μπλοκ του Mac mini στο site και στο README (21 Δεκεμβρίου 2026).",
       "m.4": "Μια <a href=\"../presentation/\">σελίδα παρουσίασης</a> με 12 διαφάνειες, στα αγγλικά και στα ελληνικά (21 Δεκεμβρίου 2026).",
       "m.5": "Τα τεστ Python και JavaScript τρέχουν σε Linux στο GitHub Actions. Νεότερα GitHub Actions, Dependabot για τα actions και αρχείο <code>SECURITY.md</code> (20 Δεκεμβρίου 2026).",
-      "m.6": "Από Mac σε Mac, φάση 1: το script <code>move-to-server.py</code> στο Terminal. Έχει αυτόματα τεστ. Δεν έχει δοκιμαστεί σε δύο πραγματικά Mac.",
+      "m.6": "Από Mac σε Mac, φάση 1: το script <code>move-to-server.py</code> στο Terminal. Έχει αυτόματα τεστ. Όταν βγήκε η 0.9.1, δεν είχε δοκιμαστεί σε δύο πραγματικά Mac.",
       "m.7": "Μεταφορά από Windows σε Mac server: τα αρχεία κρατούν την αρχική τους ημερομηνία, άρα η σειρά των συνομιλιών μένει ίδια.",
       "m.8": "Προειδοποίηση όταν το <code>cleanupPeriodDays</code> στον υπολογιστή που παραλαμβάνει μπορεί να σβήσει παλιές συνομιλίες (καρτέλα Server και script εισαγωγής).",
       "r.badge": "Πρώτη δημόσια έκδοση",

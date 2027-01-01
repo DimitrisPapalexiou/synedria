@@ -104,8 +104,7 @@ N = {
 "start.2l": "I passaggi nella guida (in inglese)",
 "start.3t": "Due Mac",
 "start.3d": "Da un MacBook a un Mac che resta acceso, dal Terminale.",
-# TO CHECK MAC: true only while the MacBook test has not finished
-"start.3n": "Provato con SSH reale tra due account di un Mac pulito, con 254 conversazioni di prova. Non è ancora stato provato su due Mac diversi.",
+"start.3n": "Provato una volta da un MacBook a un Mac mini con una conversazione di prova, e con 254 tra due account di un Mac pulito. L'opzione --desktop non è stata provata tra due Mac.",
 "start.3s": "Cerchiamo persone che lo provino",
 "start.3l": "Voglio aiutare con la prova",
 "start.it": "In azienda, il reparto IT configura il server una sola volta. Le conversazioni vanno solo sul vostro server.",
