@@ -70,6 +70,9 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+
+# only <UUID>.jsonl is a conversation (the same rule as in the two exporters)
+TRANSCRIPT_RX = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl$', re.IGNORECASE)
 from collections import Counter
 
 try:
@@ -1052,6 +1055,8 @@ def rewrite_jsonl(src, out, mapper, level, stats):
 DESKTOP_DROP_FIELDS = ('chromePermissionMode', 'alwaysAllowedReasons', 'bypassChosenInApp', 'autoChosenInApp',
                        'autoModeServerFallbackPrompt', 'enabledMcpTools', 'remoteMcpServersConfig',
                        'connectorKeyHolders', 'emailAddress', 'sshConfig')
+# ... and a field of a later Claude Desktop whose name says the same.
+DESKTOP_DROP_RX = re.compile(r'permission|bypass|alwaysAllow|mcp|connector|e-?mail|sshConfig|^auto(Chosen|Mode)', re.IGNORECASE)
 
 
 def convert_desktop_record(data, mapper):
@@ -1077,8 +1082,9 @@ def convert_desktop_record(data, mapper):
     if isinstance(obj, dict) and 'bridgeSessionIds' in obj:
         obj['bridgeSessionIds'] = []
     if isinstance(obj, dict):
-        for name in DESKTOP_DROP_FIELDS:
-            obj.pop(name, None)
+        for name in [k for k in obj if k in DESKTOP_DROP_FIELDS or DESKTOP_DROP_RX.search(k)]:
+            if name not in ('permissionMode', 'sessionPermissionUpdates'):
+                del obj[name]
         if 'permissionMode' in obj:
             obj['permissionMode'] = 'default'
         if 'sessionPermissionUpdates' in obj:
@@ -2052,7 +2058,7 @@ def sort_files(run, checked):
     for entry, _src, hf, rel in run.conv:
         p = hf.project
         p.bytes += entry['bytes']
-        if len(rel) == 1 and rel[0].lower().endswith('.jsonl'):
+        if len(rel) == 1 and TRANSCRIPT_RX.match(rel[0]):
             p.conversations += 1
     for _entry, _src, project, _rel in run.env:
         project.env_total += 1
@@ -2206,7 +2212,7 @@ def do_conversations(run):
         if status == 'different':
             run.different.append(run.layout.join(run.layout.home_logical, '.claude', 'projects', hf.new_name, *rel))
             run.different_files.append((project.name, list(rel)))
-            if len(rel) == 1 and is_jsonl:
+            if len(rel) == 1 and TRANSCRIPT_RX.match(rel[0]):
                 # a conversation that this computer has already, with other content: it is NOT updated
                 run.different_ids.append(rel[0][:-len('.jsonl')])
 

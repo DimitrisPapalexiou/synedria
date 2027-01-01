@@ -1816,10 +1816,11 @@ class TextThatStartsWithAPath(unittest.TestCase):
         rec.update({'permissionMode': 'bypassPermissions', 'sessionPermissionUpdates': [{'type': 'addRules'}],
                     'bypassChosenInApp': True, 'alwaysAllowedReasons': ['x'], 'emailAddress': 'a@example.invalid',
                     'remoteMcpServersConfig': [{'name': 'x'}], 'enabledMcpTools': {'a:b': True},
-                    'connectorKeyHolders': {'a': 1}, 'sshConfig': {'h': 1}, 'chromePermissionMode': 'x'})
+                    'connectorKeyHolders': {'a': 1}, 'sshConfig': {'h': 1}, 'chromePermissionMode': 'x',
+                    'someNewPermissionThing': 1, 'ownerEmail': 'a@example.invalid'})
         got = json.loads(imp.convert_desktop_record(J(rec), self.m)[0].decode('utf-8'))
         self.assertEqual((got['permissionMode'], got['sessionPermissionUpdates']), ('default', []))
-        for name in imp.DESKTOP_DROP_FIELDS:
+        for name in imp.DESKTOP_DROP_FIELDS + ('someNewPermissionThing', 'ownerEmail'):
             self.assertNotIn(name, got)
         self.assertEqual(got['title'], rec['title'])
 
