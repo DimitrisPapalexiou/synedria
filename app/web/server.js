@@ -166,6 +166,30 @@ function srvRenderConn() {
   $('#srvConnCard').innerHTML = h;
 }
 
+// Claude Code on the server: two rows of the table and, when there is something to do, the next step.
+// A warning only: the conversations arrive also without Claude Code.
+function srvClaude(x) {
+  var c = x.claude, mac = x.os === 'Darwin';
+  // x.host has passed Test-SynServerHostText. The path comes from the server: only a plain one goes into a command.
+  var ssh = 'ssh ' + x.host, cmd = 'claude';
+  if (/^[A-Za-z0-9._\/ -]+$/.test(c.path || '')) cmd = c.path.indexOf(' ') >= 0 ? '"' + c.path + '"' : c.path;
+  var pill = function (text) { return '<span class="pill p-wn">' + esc(text) + '</span>'; };
+  if (!c.found) {
+    return { rows: [['Claude Code', pill(t('status.notFound'))]],
+      note: note('amber', th('server.claude.install', { ssh: ssh, cmd: 'curl -fsSL https://claude.ai/install.sh | bash' })) };
+  }
+  var rows = [['Claude Code', (c.version ? esc('v' + c.version) + ' · ' : '') + '<code>' + esc(c.path) + '</code>']];
+  var state = c.signedIn === 'yes' || c.signedIn === 'no' ? c.signedIn : 'unknown';
+  rows.push([t('server.claude.signin'), state === 'yes' ? esc(t('server.claude.yes')) : pill(t('server.claude.' + state))]);
+  var n = '';
+  if (state === 'no') n = note('amber', th('server.claude.login', { ssh: ssh, cmd: cmd + ' auth login' }));
+  if (state === 'unknown') {
+    n = note('amber', mac ? th('server.claude.check', { ssh: ssh, unlock: 'security unlock-keychain', cmd: cmd + ' auth status --text' })
+      : th('server.claude.checkOther', { ssh: ssh, cmd: cmd + ' auth status --text' }));
+  }
+  return { rows: rows, note: n };
+}
+
 function srvTestHtml(x) {
   if (!x.ok) {
     return note('warn', th(x.message ? x.message.key : 'server.err.connect', (x.message && x.message.vars) || {}) +
@@ -177,6 +201,8 @@ function srvTestHtml(x) {
     [t('server.conn.python'), x.pythonOk ? esc(x.python) : '<span class="pill p-wn">' + esc(x.python || t('server.conn.missing')) + '</span>'],
     [t('server.conn.root'), '<code>' + esc(x.root) + '</code> · ' + (x.rootExists ? esc(t('server.conn.dirs', { n: arr(x.dirs || x.repos).length, git: arr(x.repos).length })) : '<span class="pill p-wn">' + esc(t('server.conn.missing')) + '</span>')]
   ];
+  var cl = x.claude ? srvClaude(x) : null;
+  if (cl) rows = rows.concat(cl.rows);
   if (x.second) {
     var y = x.second, st;
     if (y.rootDenied) st = '<span class="pill p-am" title="' + esc(tt('server.conn.deniedHint')) + '">' + esc(t('server.conn.denied')) + '</span>';
@@ -187,7 +213,8 @@ function srvTestHtml(x) {
   var ok = x.pythonOk && x.rootExists && x.homeOk;
   return (ok ? note('ok', t('server.conn.ok', { host: x.host })) : note('amber', th(x.pythonOk ? 'server.err.root' : 'server.err.python'))) +
     '<div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><tbody>' +
-    rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    (cl ? cl.note : '');
 }
 
 function srvTest(btn) {

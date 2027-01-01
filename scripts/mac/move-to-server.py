@@ -359,13 +359,40 @@ if [ "$MODE" = full ]; then
   pmset -g custom 2>/dev/null | awk '/^[^ \t].*:[ \t]*$/ {sec=$0; sub(/:[ \t]*$/,"",sec); gsub(/[^A-Za-z0-9]/,"_",sec); next} sec!="" && ($1=="autorestart"||$1=="autorestartatconnect"||$1=="sleep"){print "pmsetc." sec "." $1 "=" $2}'
   echo "filevault=$(fdesetup status 2>/dev/null | head -n 1)"
   echo "autologin=$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null)"
-  CL=$(command -v claude 2>/dev/null)
-  if [ -z "$CL" ]; then
-    for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude "$HOME/.claude/local/claude"; do
-      if [ -x "$c" ]; then CL="$c"; break; fi
-    done
-  fi
-  echo "claude=$CL"
+CL=$(command -v claude 2>/dev/null </dev/null)
+if [ -z "$CL" ]; then
+  for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude "$HOME/.claude/local/claude"; do
+    if [ -x "$c" ]; then CL="$c"; break; fi
+  done
+fi
+if [ -z "$CL" ]; then
+  D="$HOME/Library/Application Support/Claude/claude-code"
+  CL=$(ls -d "$D"/*/claude.app/Contents/MacOS/claude "$D"/*/*/claude.app/Contents/MacOS/claude 2>/dev/null </dev/null | sort -V | tail -n 1)
+fi
+echo "claude=$CL"
+if [ -n "$CL" ] && [ -n "$PY" ]; then
+"$PY" -c '
+import json, re, subprocess, sys
+
+def run(args):
+    try:
+        p = subprocess.run([sys.argv[1]] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15)
+        return p.stdout.decode("utf-8", "replace")
+    except Exception:
+        return ""
+
+m = re.match("[0-9]+[.][0-9]+[.][0-9]+", run(["--version"]).strip())
+print("claudeVer=" + (m.group(0) if m else ""))
+a = "unknown"
+if m and "claude auth status" in run(["auth", "status", "--help"]):
+    try:
+        v = json.loads(run(["auth", "status", "--json"])).get("loggedIn")
+        a = "yes" if v is True else "no" if v is False else "unknown"
+    except Exception:
+        pass
+print("claudeAuth=" + a)
+' "$CL" 2>/dev/null </dev/null
+fi
   echo "diskKb=$(df -k "$HOME" 2>/dev/null | awk 'NR==2{print $4}')"
 fi
 '''
@@ -429,6 +456,31 @@ def cleanup_warning(info):
     return None
 
 
+CLAUDE_INSTALL = 'curl -fsSL https://claude.ai/install.sh | bash'
+
+
+def claude_sign_in(info):
+    """'yes', 'no' or 'unknown'. Over SSH the keychain of a Mac is locked, so there a "no" is not certain."""
+    a = info.kv.get('claudeAuth', '')
+    if a == 'yes':
+        return 'yes'
+    return 'no' if a == 'no' and info.os and info.os != 'Darwin' else 'unknown'
+
+
+def claude_sign_in_row(info, claude):
+    """The row (status, item, detail) about the sign-in, with the next step. Never a FAIL."""
+    a = claude_sign_in(info)
+    if a == 'yes':
+        return ('OK', 'Claude sign-in', 'signed in')
+    cmd = 'claude'
+    if re.match(r'\A[A-Za-z0-9._/ -]+\Z', claude):
+        cmd = '"%s"' % claude if ' ' in claude else claude
+    if a == 'no':
+        return ('WARN', 'Claude sign-in', 'not signed in. On the server: %s auth login' % cmd)
+    unlock = 'security unlock-keychain, then ' if info.os == 'Darwin' else ''
+    return ('WARN', 'Claude sign-in', 'could not be checked over SSH. To check, on the server: %s%s auth status --text' % (unlock, cmd))
+
+
 def evaluate_check(info):
     """The rows (status, item, detail) of --check, from what the server printed. Pure: no ssh here."""
     kv = info.kv
@@ -447,7 +499,11 @@ def evaluate_check(info):
     else:
         add('FAIL', 'Python 3', 'not found (a Mac: install the Command Line Tools or Homebrew python3)')
     claude = kv.get('claude', '')
-    add('OK' if claude else 'WARN', 'Claude CLI', claude or 'not found in PATH, ~/.local/bin, /opt/homebrew/bin, /usr/local/bin')
+    ver = kv.get('claudeVer', '')
+    add('OK' if claude else 'WARN', 'Claude CLI', (claude + (', version ' + ver if re.match(r'\A[0-9.]+\Z', ver) else '')) if claude else
+        'not found. The conversations arrive anyway. To install it, on the server: %s (guide section 4.2)' % CLAUDE_INSTALL)
+    if claude:
+        add(*claude_sign_in_row(info, claude))
     text = cleanup_warning(info)
     days = info.cleanup_days()
     add('WARN' if text else 'OK', 'cleanupPeriodDays',

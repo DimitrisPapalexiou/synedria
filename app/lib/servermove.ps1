@@ -158,11 +158,49 @@ function Get-SynServerSource([int]$id) {
 
 # ---------- connection test (fast, runs in the web server) ----------
 
+# Claude Code on the server: where it is, its version, signed in or not. The same lines as the PROBE of
+# scripts/mac/move-to-server.py (a test compares them). The answer of "claude auth status" holds an e-mail
+# address and an organization: it stays on the server, only yes, no or unknown comes back.
+$script:SynClaudeProbe = @(
+  'CL=$(command -v claude 2>/dev/null </dev/null)',
+  'if [ -z "$CL" ]; then',
+  '  for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude "$HOME/.claude/local/claude"; do',
+  '    if [ -x "$c" ]; then CL="$c"; break; fi',
+  '  done',
+  'fi',
+  'if [ -z "$CL" ]; then',
+  '  D="$HOME/Library/Application Support/Claude/claude-code"',
+  '  CL=$(ls -d "$D"/*/claude.app/Contents/MacOS/claude "$D"/*/*/claude.app/Contents/MacOS/claude 2>/dev/null </dev/null | sort -V | tail -n 1)',
+  'fi',
+  'echo "claude=$CL"',
+  'if [ -n "$CL" ] && command -v python3 >/dev/null 2>&1; then python3 -c ''',
+  'import json, re, subprocess, sys',
+  '',
+  'def run(args):',
+  '    try:',
+  '        p = subprocess.run([sys.argv[1]] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15)',
+  '        return p.stdout.decode("utf-8", "replace")',
+  '    except Exception:',
+  '        return ""',
+  '',
+  'm = re.match("[0-9]+[.][0-9]+[.][0-9]+", run(["--version"]).strip())',
+  'print("claudeVer=" + (m.group(0) if m else ""))',
+  'a = "unknown"',
+  'if m and "claude auth status" in run(["auth", "status", "--help"]):',
+  '    try:',
+  '        v = json.loads(run(["auth", "status", "--json"])).get("loggedIn")',
+  '        a = "yes" if v is True else "no" if v is False else "unknown"',
+  '    except Exception:',
+  '        pass',
+  'print("claudeAuth=" + a)',
+  ''' "$CL" 2>/dev/null </dev/null; fi'
+)
+
 # Reads home, system, python3, the code root and the git projects in it. Returns ok=false with a
 # message key when the server cannot be reached without a password.
 # $root: the folder of the projects on the server ('' = ~/dev). Every folder in it is listed (also a
 # link, also a folder without git): dir=<git 0|1>|<link 0|1>|<origin>|<name>.
-function Test-SynServer([string]$hostName, [string]$root) {
+function Test-SynServer([string]$hostName, [string]$root, [switch]$Claude) {
   $hostName = ([string]$hostName).Trim()
   if (-not (Test-SynServerHostText $hostName)) { return [ordered]@{ ok = $false; message = @{ key = 'server.err.host' } } }
   if (-not (Get-SynSshExe 'ssh') -or -not (Get-SynSshExe 'scp')) { return [ordered]@{ ok = $false; message = @{ key = 'server.err.noSsh' } } }
@@ -191,6 +229,7 @@ function Test-SynServer([string]$hostName, [string]$root) {
     'print("cleanup=" + v)',
     ''' </dev/null 2>/dev/null; fi'
   )
+  if ($Claude) { $lines += $script:SynClaudeProbe }
   $rootExpr = '"$HOME/dev"'
   if ($root) {
     if (-not (Test-SynRemoteRoot $root)) { return [ordered]@{ ok = $false; message = @{ key = 'server.err.root' } } }
@@ -212,6 +251,7 @@ function Test-SynServer([string]$hostName, [string]$root) {
     return [ordered]@{ ok = $false; message = @{ key = $key; vars = @{ host = $hostName } }; detail = $r.text }
   }
   $info = [ordered]@{ ok = $true; host = $hostName; home = ''; user = ''; os = ''; name = ''; python = ''; root = ''; rootExists = $false; rootDenied = $false; cleanup = ''; repos = @(); dirs = @() }
+  $cc = @{ path = ''; version = ''; auth = '' }
   $repos = New-Object System.Collections.Generic.List[object]
   $dirs = New-Object System.Collections.Generic.List[object]
   foreach ($line in $r.lines) {
@@ -228,6 +268,9 @@ function Test-SynServer([string]$hostName, [string]$root) {
       'rootExists' { $info.rootExists = ($v -eq '1') }
       'rootDenied' { $info.rootDenied = ($v -eq '1') }
       'cleanup' { $info.cleanup = $v }
+      'claude' { $cc.path = $v }
+      'claudeVer' { $cc.version = $v }
+      'claudeAuth' { $cc.auth = $v }
       'dir' {
         $f = $v.Split([char[]]@([char]'|'), 4)
         if ($f.Length -eq 4 -and $f[3]) {
@@ -238,12 +281,23 @@ function Test-SynServer([string]$hostName, [string]$root) {
       }
     }
   }
+  if ($Claude) { $info['claude'] = Get-SynServerClaude $cc.path $cc.version $cc.auth $info.os }
   $info.repos = $repos.ToArray()
   $info.dirs = $dirs.ToArray()
   $info.pythonOk = $false
   if ($info.python -match '^3\.(\d+)') { $info.pythonOk = ([int]$Matches[1] -ge 8) }
   $info.homeOk = (Test-SynRemotePath $info.home)
   return $info
+}
+
+# What the probe printed about Claude Code. Over SSH the keychain of a Mac is locked, so "not signed in"
+# can be wrong there: it counts only on a server that is not a Mac.
+function Get-SynServerClaude([string]$path, [string]$version, [string]$auth, [string]$os) {
+  if ($version -cnotmatch '\A[0-9]+\.[0-9]+\.[0-9]+\z') { $version = '' }
+  $state = 'unknown'
+  if ($auth -ceq 'yes') { $state = 'yes' }
+  elseif ($auth -ceq 'no' -and $os -and $os -cne 'Darwin') { $state = 'no' }
+  return [ordered]@{ found = [bool]$path; path = $path; version = $version; signedIn = $state }
 }
 
 # Saves the host (and the optional roots) after a good test.
