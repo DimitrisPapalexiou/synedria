@@ -477,7 +477,7 @@ def claude_sign_in_row(info, claude):
         cmd = '"%s"' % claude if ' ' in claude else claude
     if a == 'no':
         return ('WARN', 'Claude sign-in', 'not signed in. On the server: %s auth login' % cmd)
-    unlock = 'security unlock-keychain, then ' if info.os == 'Darwin' else ''
+    unlock = 'security unlock-keychain, then ' if info.os == 'Darwin' and info.kv.get('claudeVer') else ''
     return ('WARN', 'Claude sign-in', 'could not be checked over SSH. To check, on the server: %s%s auth status --text' % (unlock, cmd))
 
 

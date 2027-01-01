@@ -873,7 +873,7 @@ class Check(Base):
 
     def test_sign_in_rows(self):
         def row(os_name, auth, path='/Users/b/.local/bin/claude'):
-            info = mts.ServerInfo({'os': os_name, 'claude': path, 'claudeAuth': auth})
+            info = mts.ServerInfo({'os': os_name, 'claude': path, 'claudeVer': '2.1.358', 'claudeAuth': auth})
             return dict((r[1], (r[0], r[2])) for r in mts.evaluate_check(info))
         self.assertEqual(row('Darwin', 'yes')['Claude sign-in'], ('OK', 'signed in'))
         # the keychain of a Mac is locked over SSH: "no" is not certain there

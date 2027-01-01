@@ -169,7 +169,8 @@ function srvRenderConn() {
 // Claude Code on the server: two rows of the table and, when there is something to do, the next step.
 // A warning only: the conversations arrive also without Claude Code.
 function srvClaude(x) {
-  var c = x.claude, mac = x.os === 'Darwin';
+  // The locked keychain is the reason only when claude ran on a Mac (it printed its version).
+  var c = x.claude, mac = x.os === 'Darwin' && !!c.version;
   // x.host has passed Test-SynServerHostText. The path comes from the server: only a plain one goes into a command.
   var ssh = 'ssh ' + x.host, cmd = 'claude';
   if (/^[A-Za-z0-9._\/ -]+$/.test(c.path || '')) cmd = c.path.indexOf(' ') >= 0 ? '"' + c.path + '"' : c.path;
