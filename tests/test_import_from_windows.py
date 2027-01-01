@@ -1474,7 +1474,7 @@ class Desktop(TempCase):
                      "folderPlace": {"cwd": r, "realPath": r, "origin": {"cwd": r, "realPath": r}},
                      "shellFolders": [r, r + "/src"],
                      "gitAnchors": [{"gitRoot": r, "commonDir": r + "/.git", "gitDir": r + "/.git"}],
-                     "sessionPermissionUpdates": [{"directories": [r + "/docs", "P:\\_us\\app"]}],
+                     "sessionPermissionUpdates": [],
                      "worktreePath": r + "/.claude/worktrees/fix-1", "rewindEdges": [{"cwd": r}]})
         self.assertEqual(got, want)       # text (sideSessionNotes), ids, title, spawnSeed: as they were
         self.assertEqual(got['title'], GREEK_HELLO)
@@ -1811,6 +1811,18 @@ class TextThatStartsWithAPath(unittest.TestCase):
         self.assertEqual(got['shellFolders'], [self.rook, self.rook + '/src'])
         self.assertEqual(changed, 15)
 
+    def test_desktop_record_brings_no_permission_and_no_account(self):
+        rec = desktop_record(SID1, ROOK)
+        rec.update({'permissionMode': 'bypassPermissions', 'sessionPermissionUpdates': [{'type': 'addRules'}],
+                    'bypassChosenInApp': True, 'alwaysAllowedReasons': ['x'], 'emailAddress': 'a@example.invalid',
+                    'remoteMcpServersConfig': [{'name': 'x'}], 'enabledMcpTools': {'a:b': True},
+                    'connectorKeyHolders': {'a': 1}, 'sshConfig': {'h': 1}, 'chromePermissionMode': 'x'})
+        got = json.loads(imp.convert_desktop_record(J(rec), self.m)[0].decode('utf-8'))
+        self.assertEqual((got['permissionMode'], got['sessionPermissionUpdates']), ('default', []))
+        for name in imp.DESKTOP_DROP_FIELDS:
+            self.assertNotIn(name, got)
+        self.assertEqual(got['title'], rec['title'])
+
     def test_desktop_record_known_path_fields_are_mapped_by_name(self):
         odd = ROOK + '\\x \\y'
         rec = {"sessionId": "local_x", "cwd": odd, "originCwd": odd, "worktreePath": odd,
@@ -1823,7 +1835,7 @@ class TextThatStartsWithAPath(unittest.TestCase):
         new = self.rook + '/x /y'
         self.assertEqual(got, {"sessionId": "local_x", "cwd": new, "originCwd": new, "worktreePath": new,
                                "folderPlace": {"cwd": new, "origin": {"realPath": new}}, "shellFolders": [new],
-                               "gitAnchors": [{"gitRoot": new}], "sessionPermissionUpdates": [{"directories": [new]}],
+                               "gitAnchors": [{"gitRoot": new}], "sessionPermissionUpdates": [],
                                "publishedArtifacts": [{"sourcePath": new}], "rewindEdges": [{"cwd": new}],
                                "someText": odd, "other": self.rook + '/' + GREEK_DIR + '/a b.txt'})
         self.assertEqual(changed, 11)
@@ -2666,7 +2678,7 @@ class MacToWindows(TempCase):
                          "folderPlace": {"cwd": rook, "realPath": rook, "origin": {"cwd": rook, "realPath": rook}},
                          "shellFolders": [rook, rook + "\\src"],
                          "gitAnchors": [{"gitRoot": rook, "commonDir": rook + "\\.git", "gitDir": rook + "\\.git"}],
-                         "sessionPermissionUpdates": [{"directories": [rook + "\\docs", "/Volumes/other"]}],
+                         "sessionPermissionUpdates": [],
                          "worktreePath": rook + "\\.claude\\worktrees\\fix-1", "rewindEdges": [{"cwd": rook}]})
             self.assertEqual(got, want)                     # text, title, spawnSeed: as they were
             got2 = json.loads(read(os.path.join(org, 'local_' + SID2 + '.json')).decode('utf-8'))

@@ -1047,11 +1047,19 @@ def rewrite_jsonl(src, out, mapper, level, stats):
     return h.hexdigest()
 
 
+# Permissions, tools, servers and the account of the other computer do not come with a conversation (the same rule
+# as New-SynDesktopRecord in app/lib/transfer.ps1): here Claude asks again.
+DESKTOP_DROP_FIELDS = ('chromePermissionMode', 'alwaysAllowedReasons', 'bypassChosenInApp', 'autoChosenInApp',
+                       'autoModeServerFallbackPrompt', 'enabledMcpTools', 'remoteMcpServersConfig',
+                       'connectorKeyHolders', 'emailAddress', 'sshConfig')
+
+
 def convert_desktop_record(data, mapper):
     """One Desktop record (bytes) -> (bytes for this computer, number of paths changed).
 
     Every string that is a whole mapped path is mapped, "bridgeSessionIds"
-    becomes [], the result is one compact line. Raises ValueError on bad JSON.
+    becomes [], the permissions go back to the default (DESKTOP_DROP_FIELDS),
+    the result is one compact line. Raises ValueError on bad JSON.
 
     The known path fields (DESKTOP_PATH_FIELDS) are mapped as whole paths. Any
     other string is mapped only when it can be ONE path: text that starts with
@@ -1068,6 +1076,13 @@ def convert_desktop_record(data, mapper):
     changed += _walk_strings(obj, mapper.map_path_value, slots)
     if isinstance(obj, dict) and 'bridgeSessionIds' in obj:
         obj['bridgeSessionIds'] = []
+    if isinstance(obj, dict):
+        for name in DESKTOP_DROP_FIELDS:
+            obj.pop(name, None)
+        if 'permissionMode' in obj:
+            obj['permissionMode'] = 'default'
+        if 'sessionPermissionUpdates' in obj:
+            obj['sessionPermissionUpdates'] = []
     return compact_json_bytes(obj) + tail.encode('utf-8'), changed
 
 
