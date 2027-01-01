@@ -54,6 +54,7 @@ function Get-SynDesktopSessionMap {
         title    = [string](& $get 'title')
         archived = ((& $get 'isArchived') -eq 'true')
         last     = $last
+        cwd      = [string](& $get 'cwd')
       }
       foreach ($k in 'cliSessionId', 'lastAssistantCliSessionId') {
         $id = [string](& $get $k)
@@ -130,6 +131,36 @@ function Read-SynSessionFile([System.IO.FileInfo]$f) {
   return $info
 }
 
+# Folders of this computer, by the name of their history folder: what was chosen when conversations of another
+# computer came here (the import records), and the folders under the code folder.
+function Get-SynKnownFolders([string]$CodeRoot) {
+  $map = @{}
+  if ($CodeRoot -and (Test-Path -LiteralPath $CodeRoot)) {
+    foreach ($d in @(Get-ChildItem -LiteralPath $CodeRoot -Directory -ErrorAction SilentlyContinue)) { $map[(Get-ClaudeFolderName $d.FullName)] = $d.FullName }
+  }
+  $bdir = Join-Path (Get-SynHome) 'backups'
+  if (Test-Path -LiteralPath $bdir) {
+    foreach ($f in @(Get-ChildItem -LiteralPath $bdir -Filter '*-transfer-import.json' -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
+      try {
+        $m = Read-SynJson $f.FullName
+        foreach ($c in @([string](Get-SynProp $m 'targetCwd' '')) + @(Get-SynProp $m 'targetCwds' @())) { if ($c) { $map[(Get-ClaudeFolderName ([string]$c))] = [string]$c } }
+      } catch { }
+    }
+  }
+  return $map
+}
+
+# The folder of a conversation on THIS computer. A conversation that came from another computer, or that changed
+# its folder in the middle, names the old folder in its first lines. The history folder it is in decides.
+function Resolve-SynSessionCwd([string]$First, [string]$Project, $Desktop, [string]$Path, $Known) {
+  if ($First -and (Get-ClaudeFolderName $First) -eq $Project) { return $First }
+  if ($Desktop -and $Desktop.cwd -and (Get-ClaudeFolderName $Desktop.cwd) -eq $Project) { return [string]$Desktop.cwd }
+  if ($Known.ContainsKey($Project)) { return [string]$Known[$Project] }
+  $in = Find-SynFolderInTranscript $Path $Project
+  if ($in) { return $in }
+  return $First
+}
+
 function Get-SynSessions([switch]$Refresh) {
   $root = Get-ClaudeProjectsRoot
   $cfg = Get-SynConfig
@@ -150,6 +181,7 @@ function Get-SynSessions([switch]$Refresh) {
   $newCache = [ordered]@{}
   $changed = [bool]$Refresh
   $desktop = Get-SynDesktopSessionMap
+  $known = Get-SynKnownFolders $codeRoot
   $cc = Find-SynClaudeCode
   # The path of Claude Code when the command "claude" does not open in a terminal ('' = it does). The page writes the command.
   $claudePath = ''
@@ -189,7 +221,7 @@ function Get-SynSessions([switch]$Refresh) {
           titleSource = $titleSource
           first       = [string]$info.first
           lastPrompt  = [string]$info.lastPrompt
-          cwd         = [string]$info.cwd
+          cwd         = (Resolve-SynSessionCwd ([string]$info.cwd) $dir.Name $dk $f.FullName $known)
           branch      = [string]$info.branch
           entry       = [string]$info.entry
           sizeKB      = [math]::Round($f.Length / 1KB, 1)

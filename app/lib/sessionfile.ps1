@@ -483,6 +483,7 @@ function Invoke-SynFileImportRun($Items) {
     $fields = [ordered]@{
       package = ''; fromComputer = [string]$jobs[0].plan.fromComputer; title = $titles[0]
       conversations = $titles.Count; titles = $titles.ToArray(); cliSessionIds = $sids.ToArray()
+      targetCwds = @(@($jobs | Where-Object { @($_.todo).Count -gt 0 } | ForEach-Object { [string]$_.plan.targetCwd }) | Where-Object { $_ } | Select-Object -Unique)
     }
     $titles = New-Object System.Collections.Generic.List[string]
     $sids = New-Object System.Collections.Generic.List[string]

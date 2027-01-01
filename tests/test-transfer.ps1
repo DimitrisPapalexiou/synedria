@@ -391,6 +391,12 @@ $ag2 = Invoke-SynTransferImport -Package $eG.package -TargetCwd $newCwd -Apply
 $tG = Join-Path (Join-Path $env:SYNEDRIA_PROJECTS_ROOT (Get-ClaudeFolderName $newCwd)) "$idGone.jsonl"
 Check ([bool]$ag2.ok -and $ag2.applied -and (Test-Path $tG) -and (Sha $tG) -eq (Sha (Join-Path $projGone "$idGone.jsonl"))) 'take: transcript under the history folder of the NEW path, content unchanged'
 $recG = [System.IO.File]::ReadAllText((Join-Path $deskB "$dsGone.json"), [System.Text.Encoding]::UTF8)
+# The Sessions page (and its terminal command) shows the folder of THIS computer, with and without a Desktop record.
+$sg = @((Get-SynSessions -Refresh).projects | Where-Object { $_.folder -eq (Get-ClaudeFolderName $newCwd) })[0]
+Check ($sg -and $sg.cwd -eq $newCwd -and $sg.cwdExists -and @($sg.items | Where-Object { $_.id -eq $idGone })[0].cwd -eq $newCwd) "Sessions: a conversation of another computer shows the folder that was chosen here ($($sg.cwd))"
+$knownG = Get-SynKnownFolders ''
+Check ((Resolve-SynSessionCwd $cwdGone (Get-ClaudeFolderName $newCwd) $null $tG $knownG) -eq $newCwd) 'Sessions: the same without a Desktop record (from the import record)'
+Check ((Resolve-SynSessionCwd $cwdGone 'C--no-such-folder' $null $tG @{}) -eq $cwdGone) 'Sessions: nothing known, the folder of the first line stays'
 $rg = ConvertFrom-Json $recG
 Check ($rg.cwd -eq $newCwd -and $rg.originCwd -eq $newCwd -and $rg.sessionId -eq $dsGone -and $rg.cliSessionId -eq $idGone -and $rg.title -eq 'proj2 talk') 'take: record has the new path in cwd and originCwd, same ids and title, still valid JSON'
 Check (-not $recG.Contains('worktreePath') -and -not $recG.Contains('worktreeName')) 'take: worktree fields of the sending computer removed'
