@@ -52,7 +52,7 @@ N = {
 "get.how": "Bagaimana cara menginstalnya (4 langkah)",
 "footer.privacy": "Halaman ini tidak memakai cookie, pelacak, atau permintaan eksternal. Halaman ini hanya menyimpan bahasa Anda di browser.",
 "footer.langs": "Bahasa Inggris dan Yunani ditinjau oleh manusia. 13 bahasa lainnya diterjemahkan mesin.",
-"get.mac": "Aplikasi ini berjalan di Windows. Sebuah Mac berfungsi sebagai server yang menerima percakapan Anda. Aplikasi untuk Mac belum ada. Itu adalah tujuan utama versi 1.0.",
+"get.mac": "Aplikasi ini berjalan di Windows. Sebuah Mac berfungsi sebagai server yang menerima percakapan Anda. Aplikasi untuk Mac belum ada.",
 "srv.p2": "Panduan ini mencantumkan apa yang kami uji, yaitu Mac mini dengan Apple Silicon dan 24 GB, serta masalah yang kami temukan.",
 "mac.5": "Akses jarak jauh (Tailscale)",
 "about.kick": "Siapa pembuatnya",

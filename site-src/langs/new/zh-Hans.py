@@ -52,7 +52,7 @@ N = {
 "get.how": "我该如何安装 (4 步)",
 "footer.privacy": "此页面没有 Cookie，没有跟踪器，也没有外部请求。它只在你的浏览器中保存你的语言。",
 "footer.langs": "英语和希腊语由人工审校。其余 13 种语言为机器翻译。",
-"get.mac": "该应用在 Windows 上运行。Mac 可作为接收你的对话的服务器。目前还没有 Mac 版应用。这是 1.0 版本的主要目标。",
+"get.mac": "该应用在 Windows 上运行。Mac 可作为接收你的对话的服务器。目前还没有 Mac 版应用。",
 "srv.p2": "指南列出了我们测试过的配置，即配备 Apple Silicon 和 24 GB 的 Mac mini，以及我们发现的问题。",
 "mac.5": "远程访问 (Tailscale)",
 "about.kick": "作者",

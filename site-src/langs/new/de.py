@@ -52,7 +52,7 @@ N = {
 "get.how": "Wie installiere ich es (4 Schritte)",
 "footer.privacy": "Diese Seite hat keine Cookies, keine Tracker und keine externen Anfragen. Sie speichert nur Ihre Sprache in Ihrem Browser.",
 "footer.langs": "Englisch und Griechisch wurden von einem Menschen geprüft. Die anderen 13 Sprachen sind maschinell übersetzt.",
-"get.mac": "Die App läuft unter Windows. Ein Mac dient als Server, der Ihre Unterhaltungen empfängt. Eine Mac-App gibt es noch nicht. Sie ist das Hauptziel von Version 1.0.",
+"get.mac": "Die App läuft unter Windows. Ein Mac dient als Server, der Ihre Unterhaltungen empfängt. Eine Mac-App gibt es noch nicht.",
 "srv.p2": "Die Anleitung listet auf, was wir getestet haben, einen Mac mini mit Apple Silicon und 24 GB, und die Probleme, die wir gefunden haben.",
 "mac.5": "Fernzugriff (Tailscale)",
 "about.kick": "Wer es gemacht hat",

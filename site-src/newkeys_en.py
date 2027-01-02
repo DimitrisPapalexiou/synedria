@@ -52,7 +52,7 @@ N = {
 "get.how": "How do I install it (4 steps)",
 "footer.privacy": "This page has no cookies, no trackers and no external requests. It saves only your language in your browser.",
 "footer.langs": "English and Greek are reviewed by a person. The other 13 languages are machine translated.",
-"get.mac": "The app runs on Windows. A Mac works as the server that receives your conversations. A Mac app does not exist yet. It is the main goal of version 1.0.",
+"get.mac": "The app runs on Windows. A Mac works as the server that receives your conversations. A Mac app does not exist yet.",
 "srv.p2": "The guide lists what we tested, an Apple Silicon Mac mini with 24 GB, and the problems we found.",
 "mac.5": "Remote access (Tailscale)",
 "about.kick": "Who made it",

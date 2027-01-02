@@ -52,7 +52,7 @@ N = {
 "get.how": "Comment faire l'installation (4 étapes)",
 "footer.privacy": "Cette page n'a ni cookies, ni traqueurs, ni requêtes externes. Elle enregistre uniquement votre langue dans votre navigateur.",
 "footer.langs": "L'anglais et le grec sont relus par une personne. Les 13 autres langues sont traduites automatiquement.",
-"get.mac": "L'application fonctionne sous Windows. Un Mac sert de serveur qui reçoit vos conversations. Il n'existe pas encore d'application pour Mac. C'est l'objectif principal de la version 1.0.",
+"get.mac": "L'application fonctionne sous Windows. Un Mac sert de serveur qui reçoit vos conversations. Il n'existe pas encore d'application pour Mac.",
 "srv.p2": "Le guide indique ce que nous avons testé, un Mac mini avec Apple Silicon et 24 GB, et les problèmes que nous avons trouvés.",
 "mac.5": "Accès à distance (Tailscale)",
 "about.kick": "Qui l'a fait",
