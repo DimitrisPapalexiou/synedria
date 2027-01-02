@@ -141,6 +141,7 @@ git clone https://github.com/DimitrisPapalexiou/synedria.git C:\dev\synedria
 
 - Τη σύνδεσή σου στο Claude: `~/.claude/.credentials.json` και `~/.claude.json`.
 - Τις ρυθμίσεις σου στο `~/.claude`: settings.json, skills, commands, agents και plugins.
+- Αρχεία που αποθήκευσε το Claude από connectors: τους φακέλους `connector-downloads` δίπλα στις συνομιλίες.
 - Το ιστορικό του Claude Code έξω από τις συνομιλίες: `history.jsonl`, σχέδια, λίστες εργασιών και τα αντίγραφα αναίρεσης στο `file-history`.
 - Από PC σε PC: τον κώδικα του project, τη μνήμη του Claude για το project και τις άδειες που έδωσες στη συνομιλία.
 

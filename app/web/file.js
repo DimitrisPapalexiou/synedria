@@ -311,7 +311,7 @@ function renderFilePlan() {
   $all('#filePlan .file-i details').forEach(function (d, i) { if (d.open) open[i] = 1; });
   var n = fileChosen().length;
   el.innerHTML = '<h3 class="file-h">' + esc(t('file.planTitle')) + '</h3>' +
-    '<p class="muted small-t">' + th('file.planFrom', { file: OFILE.name, computer: first.fromComputer, date: fmtDate(first.createdAt) }) + '</p>' +
+    '<p class="muted small-t">' + th('file.planFrom', { file: OFILE.name, computer: first.fromComputer, date: fmtDate(first.createdAt).replace(/\.$/, '') }) + '</p>' +
     '<div class="rows file-list">' + L.map(fileRowHtml).join('') + '</div>' +
     (P.claudeRunning ? '<div id="fileRunning">' + xferRunningNote() + '<div class="actions"><button type="button" class="btn btn-sm" data-fcheck>' + ic('refresh') + '<span>' + esc(t('move.btnCheckAgain')) + '</span></button></div></div>' : '') +
     '<p class="small-t">' + esc(t('transfer.plan.defaults')) + '</p>' +
@@ -417,7 +417,7 @@ function fileImported(x) {
   OFILE = null;
   fileRemember('');
   // Where each one is now: in the list, with the archived ones, or only for a terminal.
-  var where = (x.inDesktop ? '<br>' + esc(t('file.inList', { n: x.inDesktop })) : '') + (x.archived ? '<br>' + esc(t('file.inArchive', { n: x.archived })) : '') +
+  var where = (x.inDesktop ? '<br>' + esc(t('file.inList', { n: x.inDesktop })) + '<br>' + esc(t('transfer.alsoRemote')) : '') + (x.archived ? '<br>' + esc(t('file.inArchive', { n: x.archived })) : '') +
     (x.deleted ? '<br>' + esc(t('file.inDeleted', { n: x.deleted })) : '') + (x.terminalOnly ? '<br>' + esc(t('file.terminalOnly', { n: x.terminalOnly })) : '');
   var h = note(x.ok ? 'ok' : 'warn', msgHtml(x.message) + where +
     (x.manifest ? '<br><button type="button" class="btn btn-sm file-in-note" data-fundo="' + esc(x.manifest) + '">' + ic('history') + '<span>' + esc(t('move.btnUndo')) + '</span></button>' : ''));

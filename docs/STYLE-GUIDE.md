@@ -47,7 +47,7 @@ The test for every text: after reading it, does this person know (1) what the sc
 
 ## 5. Labels of other programs / Ετικέτες άλλων προγραμμάτων
 
-**Claude Desktop** labels stay in English, exactly as in its UI, in bold: **Settings** > **Claude Code** > **Connect new sessions to Remote Control**, **Code**, **Local**, **Cloud**, **Open in** > **Cloud**, **Quit**.
+**Claude Desktop** labels stay in English, exactly as in its UI, in bold: **Settings** > **Claude Code** > **Connect new sessions to Remote Control**, **Code**, **Local**, **Cloud**, **Open in** > **Cloud**, **Exit**.
 Οι ετικέτες του Claude Desktop μένουν στα αγγλικά, ακριβώς όπως στην οθόνη, με έντονα γράμματα.
 
 **Windows** labels: in Greek texts write the real Greek Windows label, then the English label in parentheses, because many people in Greece use Windows in English. Do not invent labels. If a label is not verified, keep the text general ("the line for plugged in") and list it in section 12.
@@ -185,7 +185,7 @@ Menu paths use " > " between labels. In locale values that are rendered as HTML 
 | shortcut | συντόμευση | | Windows term. |
 | Desktop (Windows) | επιφάνεια εργασίας | | Never "Desktop" alone: it is confused with Claude Desktop. |
 | Claude Desktop | Claude Desktop | | Always the full name. |
-| quit (an app) | κλείνω τελείως | δεξί κλικ στο εικονίδιο δίπλα στο ρολόι > **Quit** | Closing the window is not enough. |
+| quit (an app) | κλείνω τελείως | δεξί κλικ στο εικονίδιο δίπλα στο ρολόι > **Exit** | Closing the window is not enough. |
 | log | αρχείο καταγραφής | | Windows term. |
 | sync conflict file | διπλό αρχείο από συγχρονισμό | αντίγραφο που φτιάχνει το pCloud ή το Syncthing όταν το ίδιο αρχείο άλλαξε σε δύο υπολογιστές | |
 | memory (Claude Code) | σημειώσεις (memory) | σημειώσεις που κρατά το Claude Code για ένα project | Folder name `memory` stays. |
@@ -204,7 +204,7 @@ Menu paths use " > " between labels. In locale values that are rendered as HTML 
 ## 9. What stays in English / Τι μένει στα αγγλικά
 
 - Product names: Synedria, Claude, Claude Code, Claude Desktop, Anthropic, GitHub, git, Syncthing, pCloud, OneDrive, PowerShell, Windows, winget.
-- Labels of Claude Desktop and Syncthing: **Settings**, **Claude Code**, **Connect new sessions to Remote Control**, **Code**, **Local**, **Cloud**, **Open in**, **Quit**, **File Versioning**.
+- Labels of Claude Desktop and Syncthing: **Settings**, **Claude Code**, **Connect new sessions to Remote Control**, **Code**, **Local**, **Cloud**, **Open in**, **Exit**, **File Versioning**.
 - Technical words with no common Greek word: project, repository, remote, branch, hook, pull request, worktree, cloud, browser, internet.
 - File names, folders, commands, keys and URLs, always in `<code>` where HTML is allowed: `settings.json`, `remoteControlAtStartup`, `hook.log`, `HANDOFF.md`, `MEMORY.md`, `claude --resume`, `git push`, `claude.ai/code`.
 - Hook event names: SessionStart, UserPromptSubmit, Stop, SessionEnd.
@@ -241,7 +241,7 @@ Menu paths use " > " between labels. In locale values that are rendered as HTML 
 
 ## 12. Labels not verified on screen / Ετικέτες που δεν ελέγχθηκαν στην οθόνη
 
-- Claude Desktop: the tray menu item **Quit**; the session menu above the conversation with **Open in** > **Cloud**; the **Local** / **Cloud** environment switch next to the message box. They come from the documentation of Claude, not from a screenshot.
+- Claude Desktop: the tray menu item **Exit** (Claude Desktop 20.12914.0, seen on 2 Jan 2027; older texts said "Quit"); the session menu above the conversation with **Open in** > **Cloud**; the **Local** / **Cloud** environment switch next to the message box. They come from the documentation of Claude, not from a screenshot.
 - Windows 11: the arrow **^** next to the clock that shows hidden tray icons (we do not name its tooltip).
 - All French and Spanish Windows labels (table in section 5).
 - GitHub: the release page with the ZIP (English UI of GitHub).

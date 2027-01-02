@@ -1166,7 +1166,7 @@ function xferWarnHtml(r) {
 function xferPlanHtml(r) {
   var h = '';
   if (r.applied) {
-    h += note(r.ok ? 'ok' : 'warn', msgHtml(r.message) + (r.manifest ? '<br>' + esc(t('move.manifest')) + ' <code>' + esc(r.manifest) + '</code>' : ''));
+    h += note(r.ok ? 'ok' : 'warn', msgHtml(r.message) + (r.ok && r.message && r.message.key === 'transfer.imported' ? '<br>' + esc(t('transfer.alsoRemote')) : '') + (r.manifest ? '<br>' + esc(t('move.manifest')) + ' <code>' + esc(r.manifest) + '</code>' : ''));
     arr(r.errors).forEach(function (e) { h += errorBox(e); });
     return h;
   }

@@ -241,7 +241,8 @@ What the author's setup does, in words (the scripts are not part of this reposit
 
 - **Picks the newest program.** Claude Desktop keeps its own CLI under `~/Library/Application Support/Claude/claude-code/<version>/<hash>/`. The version folder changes on every update. A small wrapper script picks the newest one (`sort -V | tail -1`).
 - **Logs in, again about every 4 weeks.** The CLI has its own login. Run `claude auth login` as the person. The Desktop login is not shared. The first run asks "Enable Remote Control? (y/n)" once.
-  - Before you sign in again, stop the server of the conversations. Then start it again.
+  - Before you sign in again, stop the server of the conversations with Ctrl+C. Then start it again. Otherwise the server registers a new environment, and the older conversations cannot be reached from the phone ([#120811](https://github.com/anthropics/claude-code/issues/120811)).
+  - Before you archive conversations in Claude Desktop, update it to 20.3155.1 or newer. Older versions could lose files with "Archive session" ([changelog](https://claude.com/docs/cowork/claude-desktop-changelog)).
   - The login ends about 4 weeks after you sign in (measured on 23 Dec 2026: 28 days, counted from the day of the sign-in). Using Claude does not extend it. When it ends, Remote Control disconnects until you run `claude auth login` again.
   - See the date with `claude auth status --text`. The line is "Sign-in ends: between A and B" (Claude Code 2.1.318 or newer). Sign in again before the first date.
   - Run this check every day from a script and send an alert to your phone 7 days before the first date (section 9).

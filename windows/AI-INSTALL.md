@@ -129,7 +129,7 @@ Each answer contains `ok` and, for a and c, `backup` (the path of the backup fil
 | Presence: no message in the second computer | Different name or folder on the two computers; the shared folder has not synced yet; the project has no GitHub remote; the session was opened before the install | Same name and same folder on both computers; wait for the cloud drive to sync; check the list "Your projects in ..." in the Presence tab; start a new session |
 | Presence: nothing happens at all | The hook did not run | In the Presence tab, under Advanced, tick "Write a line to hook.log every time the check runs (for testing)", start a new session, then open `%LOCALAPPDATA%\Synedria\logs\hook.log` |
 | Install of hooks refused: "settings.json is not valid JSON" | The file was edited by hand and has an error | Fix the JSON first (Synedria never overwrites an invalid file) |
-| Move refused: "Nothing changed, because Claude is still open." | Claude Desktop or a CLI session is open | Quit Claude Desktop completely (tray icon > Quit) and close Claude Code terminals; Synedria keeps running in the browser |
+| Move refused: "Nothing changed, because Claude is still open." | Claude Desktop or a CLI session is open | Quit Claude Desktop completely (tray icon > Exit) and close Claude Code terminals; Synedria keeps running in the browser |
 | `powercfg` error in the Status tab | Group policy blocks power changes | Ask the IT administrator; Synedria cannot change it |
 
 ## Uninstall

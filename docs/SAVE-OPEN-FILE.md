@@ -45,12 +45,25 @@ All are `POST` and need the header `X-Synedria: 1`, a local address and the righ
 
 `app/lib/sessionfile.ps1` holds only what is new. Packing, the checks of a package, the plan, the backup, the copy and the undo are the functions of `app/lib/transfer.ps1`. `Export-SynSession` and `Invoke-SynTransferImport` were split into steps, and both ways use the same steps, so everything below is also true for "Send" and "Import this conversation":
 
-- The rules for replacing a conversation do not change. A file here is replaced without a question only when it is the exact start of the incoming one.
+- A conversation here is replaced without a question only when it has no message of its own: it is the start of the incoming one, apart from the lines that Claude writes by itself when it opens or closes (next section). Every other file is replaced without a question only when it is the exact start of the incoming one.
 - First every file of every chosen conversation is unpacked to `tmp` and its SHA-256 is checked. Only then the Claude folders change.
 - Every file that is replaced is first copied to `backups`.
 - Right before each conversation Synedria looks again: Claude must still be closed, a new file must still be missing here, and a file that is replaced must have the SHA-256 of the plan. If not, that conversation stays out and the page names it.
 - A file goes into the record as "replaced" only after its backup is complete (SHA-256).
 - The new file is first written next to its place as `~syn.tmp`, flushed to the disk and checked. Then it takes the place in one step (`File.Replace`, or a move for a new file). The backup is flushed before that. A file of this computer is never cut or half written. The replace is tried up to 3 times. When Windows loses the old file in the middle of it, the file comes back at once from its backup; if that fails too, Undo does it.
+
+### Lines without a message, and the title
+
+Claude must be closed before an import. When it closes, it adds lines to the end of the transcript (`last-prompt`, `cost-state`, `bridge-session` and others). Synedria compares the lines of both copies from the start. What is left after the last common line counts as "nothing new" only when every line is complete JSON, its kind is in the list of `app/lib/quietlines.ps1`, and it has no `uuid`, `message` or `content`. An unknown kind, half a line, a message that waits to be sent or a step back to an earlier message counts as new: then Synedria asks, as before. The replaced copy is in the backups in every case.
+
+| Here | In the file | State |
+|---|---|---|
+| nothing new | new messages | `more` |
+| new messages | nothing new | `here` |
+| nothing new | nothing new | `same`, or `list` with a newer title |
+| new messages | new messages | `both` |
+
+A changed title alone is never "continued on both". Claude Desktop keeps the title and its time in `custom-title.json`: the title that was given last stays, in that file and in the record of Claude Desktop. When the times are missing, the title goes with the messages.
 
 ### The record for Undo
 
@@ -77,7 +90,7 @@ The record of Claude Desktop also holds permissions that were given, MCP servers
 Every other field is left out, also a field that a later Claude Desktop adds. There is no option for "copy everything". This is also true between the owner's own computers.
 
 - A record that names another conversation than the manifest refuses the conversation. Another folder is accepted only when the package names it: in the manifest, or as a `cwd` in a transcript (a conversation that changed its folder, saved by an older Synedria). The value itself is never used.
-- When this computer already has a record of the conversation, it stays, with its own settings. Only the ids, the title and `lastActivityAt` come from the file. "The same" means: none of these differs.
+- When this computer already has a record of the conversation, it stays, with its own settings. Only the ids, the title (when it is the newer one) and `lastActivityAt` come from the file. "The same" means: none of these differs.
 - Not known: whether every version of Claude Desktop opens a record with only these fields. It must be checked on a real PC.
 
 ## State of each conversation in the plan
@@ -85,9 +98,9 @@ Every other field is left out, also a field that a later Claude Desktop adds. Th
 | State | Meaning | Chosen at the start |
 |---|---|---|
 | `new` | Not on this computer | yes |
-| `more` | The other computer added to it | yes |
+| `more` | The other computer added messages, this one did not | yes |
 | `same` | The same here | cannot be chosen |
-| `list` | The same messages. The record of Claude Desktop is missing here, or older | no |
+| `list` | The same messages. The record of Claude Desktop is missing here or older, or the title is newer in the file | no |
 | `here` | Longer here: the file has an older copy | no, and it asks |
 | `both` | Continued on both computers | no, and it asks |
 | `choose` | The project folder is missing: choose where it is | after the choice |

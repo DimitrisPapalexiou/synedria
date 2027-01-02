@@ -141,6 +141,7 @@ Synedria has no account, no server of its own and no usage statistics. It sends 
 
 - Your sign-in to Claude: `~/.claude/.credentials.json` and `~/.claude.json`.
 - Your settings in `~/.claude`: settings.json, skills, commands, agents and plugins.
+- Files that Claude saved from connectors: the folders `connector-downloads` next to the conversations.
 - The history of Claude Code outside the conversations: `history.jsonl`, plans, task lists and the undo copies in `file-history`.
 - From PC to PC: the code of the project, the memory of Claude for the project, and the permissions that you gave in the conversation.
 
