@@ -63,7 +63,7 @@ Claude must be closed before an import. When it closes, it adds lines to the end
 | nothing new | nothing new | `same`, or `list` with a newer title |
 | new messages | new messages | `both` |
 
-A changed title alone is never "continued on both". Claude Desktop keeps the title and its time in `custom-title.json`: the title that was given last stays, in that file and in the record of Claude Desktop. When the times are missing, the title goes with the messages.
+A changed title alone is never "continued on both". Claude Desktop keeps the title and its time in `custom-title.json`: the title that was given last stays, in that file and in the record of Claude Desktop. A title file that only one computer has wins. When the times are missing, the title goes with the messages, and without new messages the one of this computer stays. `ccr-tip.json` (an id and a time of each computer) never counts.
 
 ### The record for Undo
 

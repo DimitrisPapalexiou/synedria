@@ -353,7 +353,7 @@ function Get-SynFileState($plan, $work) {
     if ($plan.add + $plan.replace -gt 0) { return 'list' }
     return 'same'
   }
-  if (@($conv | Where-Object { $_.kind -eq 'transcript' -and $_.action -ne 'add' }).Count -eq 0) { return 'new' }
+  if (@($work | Where-Object { $_.kind -eq 'transcript' -and $_.action -ne 'add' }).Count -eq 0) { return 'new' }
   return 'more'
 }
 

@@ -87,7 +87,7 @@ Basis: Microsoft terminology and the Microsoft Writing Style Guide. The verbs (s
 | type | γράψε | Type a command in a terminal: "type `ssh myserver`". | | |
 | choose | διάλεξε | Pick from options or a list by preference. | "choose" | |
 | open / close | άνοιξε / κλείσε | Apps, folders, tabs, windows. | "open", "close" | |
-| quit | κλείσε τελείως | Close an app completely (tray icon > **Quit**). | | Closing the window is not enough. |
+| quit | κλείσε τελείως | Close an app completely (tray icon > **Exit**). | | Closing the window is not enough. |
 | expand | άνοιξε | Open an item of a tree list (Power Options). | "expand" | |
 | go to ... tab, on the ... tab | πήγαινε στην καρτέλα, στην καρτέλα | "go to the Sessions tab", "on the Status tab". | "go to", "on the X tab" | |
 | turn on / turn off | ενεργοποίησε / απενεργοποίησε | Switches: Remote Control, sleep. | "turn on", "turn off" | |
@@ -210,7 +210,7 @@ Sources, abbreviated in the table:
 | enter, type | eingeben | MS-SG 5.5 a | |
 | choose | auswählen | MS-SG 5.5 a | |
 | open / close | öffnen / schließen | MS-Term | |
-| quit | vollständig beenden | MS-Term ("exit" = beenden) | Desktop label **Quit** stays. |
+| quit | vollständig beenden | MS-Term ("exit" = beenden) | Desktop label **Exit** stays. |
 | expand | erweitern | MS-Term | |
 | go to the X tab, on the X tab | zur Registerkarte „X“ wechseln, auf der Registerkarte „X“ | MS-SG 5.5 a (Registerkarte) | |
 | turn on / turn off | aktivieren / deaktivieren | MS-Term | Device power: einschalten / ausschalten. |
@@ -278,7 +278,7 @@ Sources, read on 7 Dec 2026:
 | Past tense: simple past ("Synedria no pudo", "No cambió nada"), not "ha podido" | MS SG 5.1.17 prefers simple tenses; the compound past sounds Spain-only. |
 | Quotes in plain text: curly **“ ”** | MS SG 5.1.14: curly quotes in Microsoft Spanish. Labels in HTML texts use `<b>`. |
 | Plurals of English words: **hooks**, **commits**, **worktrees** (with -s); acronyms without -s | MS SG 5.1.2 (acronyms have no plural). Loan words take Spanish -s. |
-| Product and label names stay English: Claude Desktop labels in bold (**Settings**, **Code**, **Local**, **Cloud**, **Open in**, **Quit**, **Archive**, **Archived** > **Unarchive**), Syncthing **File Versioning**, Git Bash, Git for Windows | STYLE-GUIDE 5 and 9. |
+| Product and label names stay English: Claude Desktop labels in bold (**Settings**, **Code**, **Local**, **Cloud**, **Open in**, **Exit**, **Archive**, **Archived** > **Unarchive**), Syncthing **File Versioning**, Git Bash, Git for Windows | STYLE-GUIDE 5 and 9. |
 | Key names: **Enter**, **Windows + R**, **F5** | STYLE-GUIDE 9. MS SG 6.3.2 says "Intro" for Enter and "tecla Windows": see questions-es.md 3. |
 | "o" before OneDrive stays "o" ("pCloud o OneDrive") | OneDrive is said /uan/, so no "u". "u otro equipo" before "otro". |
 
@@ -373,7 +373,7 @@ Sources, read on 7 Dec 2026:
 | type | escribe | MS TBX | "escribe <code>ssh myserver</code>". |
 | choose | elige | MS TBX | |
 | open / close | abre / cierra | MS TBX | |
-| quit | cierra por completo | STYLE-GUIDE 8 | Tray label **Quit** stays English. |
+| quit | cierra por completo | STYLE-GUIDE 8 | Tray label **Exit** stays English. |
 | expand | expande | MS TBX | |
 | go to ... tab, on the ... tab | ve a la pestaña ..., en la pestaña ... | MS TBX (tab = pestaña) | Not "ficha". |
 | turn on / turn off | activar / desactivar | MS TBX | |
@@ -526,7 +526,7 @@ Used for `fr.json` (7 Dec 2026). Source language: English (`en.json`). Address: 
 | type (a command) | taper | MS Learn FR (OpenSSH page: « tapez ») | |
 | choose | choisir | MS Terminology (TBX) | |
 | open / close | ouvrir / fermer | MS Terminology (TBX) | |
-| quit (an app) | quitter complètement | MS Terminology (TBX): "quitter" | Desktop label **Quit** stays. |
+| quit (an app) | quitter complètement | MS Terminology (TBX): "quitter" | Desktop label **Exit** stays. |
 | expand | développer | MS Terminology (TBX) | |
 | go to the X tab / on the X tab | accéder à l'onglet X / dans l'onglet X | MS FR Style Guide (key table: « Accéder au bouton Démarrer ») | Palette: « Accéder à {page} ». |
 | turn on / turn off | activer / désactiver | MS Terminology (TBX) | |
@@ -692,7 +692,7 @@ Sources, abbreviated in the table:
 | type | digite | MS-Term BR (type = digitar) | "digite <code>ssh myserver</code>". |
 | choose | escolha | MS-Term BR | |
 | open / close | abra / feche | MS-Term BR | |
-| quit | encerre por completo | MS-Term BR (quit = encerrar) | Desktop label **Quit** stays. "Fechar a janela não basta." |
+| quit | encerre por completo | MS-Term BR (quit = encerrar) | Desktop label **Exit** stays. "Fechar a janela não basta." |
 | expand | expanda | MS-Term BR | |
 | go to the X tab, on the X tab | vá para a guia X, na guia X | MS-Term BR (tab = guia) | |
 | turn on / turn off | ativar / desativar | MS-Term BR | |
@@ -844,7 +844,7 @@ Typography (MS-SG 4.1.12): straight double quotes "..." around quoted labels in 
 | type (a command) | digitare | MS Learn it-it ("digitare Funzionalità facoltative") | |
 | choose | scegliere | MS-Term | |
 | open / close | aprire / chiudere | MS-Term | |
-| quit (an app) | chiudere completamente | MS-Term ("quit" = esci) | Desktop label **Quit** stays. |
+| quit (an app) | chiudere completamente | MS-Term ("quit" = esci) | Desktop label **Exit** stays. |
 | expand | espandere | MS-Term | |
 | go to the X tab / on the X tab | vai alla scheda X / nella scheda X | MS-Term "scheda" | Palette: "Vai a {page}". |
 | turn on / turn off | attivare / disattivare | MS-Term ("turn on" = abilitare; "attivare" used for features in Windows) | Computer power: acceso / spento. |
@@ -994,7 +994,7 @@ Sources, abbreviated in the table:
 | type (a command) | typen | MS-Term | "typ <code>ssh myserver</code>". |
 | choose | kiezen | MS-Term; MS-SG 2.1.2 ("use kiezen instead of selecteren for a choice") | |
 | open / close | openen / sluiten | MS-Term | |
-| quit (an app) | volledig afsluiten | MS-Term ("exit" = afsluiten) | Desktop label **Quit** stays. |
+| quit (an app) | volledig afsluiten | MS-Term ("exit" = afsluiten) | Desktop label **Exit** stays. |
 | expand | uitvouwen | MS-Term | |
 | go to the X tab / on the X tab | ga naar het tabblad X / op het tabblad X | MS-Term ("tab" = tabblad) | |
 | turn on / turn off | inschakelen / uitschakelen | MS-Term | |
@@ -1167,7 +1167,7 @@ Sources, abbreviated in the table:
 | enter, type | введите | MS-Term | |
 | choose | выберите | MS-Term | |
 | open / close | открыть / закрыть | MS-Term | |
-| quit | полностью закрыть | MS-Term ("exit" = выйти) | Desktop label **Quit** stays. |
+| quit | полностью закрыть | MS-Term ("exit" = выйти) | Desktop label **Exit** stays. |
 | expand | развернуть | MS-Term | |
 | go to the X tab / on the X tab | перейдите на вкладку «X» / на вкладке «X» | Knowledge | |
 | turn on / turn off | включить / отключить | MS-Term | |
@@ -1305,7 +1305,7 @@ Sources, abbreviated in the table:
 | enter, type | 入力する | MS-Term | |
 | choose, select | 選ぶ (in text), 選択 (labels) | MS-SG 2.1.3 | |
 | open / close | 開く / 閉じる | MS-Term | |
-| quit | 完全に終了する | MS-Term ("exit" = 終了) | Desktop label **Quit** stays. |
+| quit | 完全に終了する | MS-Term ("exit" = 終了) | Desktop label **Exit** stays. |
 | expand | 展開する | MS-Term | |
 | go to the X tab, on the X tab | [X] タブに移動する, [X] タブで | MS-SG 5.4.7 | In HTML keys `<b>X</b> タブ`. |
 | turn on / turn off | オンにする / オフにする | MS-Term | |
@@ -1474,7 +1474,7 @@ Sources, abbreviated in the table:
 | type (a command) | 键入 | MS-Term | |
 | choose / select (list) | 选择 | MS-Term, MS-SG 2.1.3 (select = 选择, pick = 选取) | |
 | open / close | 打开 / 关闭 | MS-Term | |
-| quit (an app) | 完全退出 | MS-Term (quit = 退出) | Desktop label **Quit** stays. |
+| quit (an app) | 完全退出 | MS-Term (quit = 退出) | Desktop label **Exit** stays. |
 | expand | 展开 | MS-Term | |
 | go to the X tab / on the X tab | 转到“X”选项卡 / 在“X”选项卡上 | Knowledge | |
 | turn on / turn off | 启用 / 关闭 | MS-Term (turn on = 启用, 打开; turn off = 禁用, 关闭) | "启用 Remote Control", "关闭睡眠". Pills on/off = 开 / 关. |
@@ -1630,7 +1630,7 @@ Sources, abbreviated in the table:
 | enter, type | 입력하다 | MS-Term | |
 | choose | 선택하다 | MS-Term | |
 | open / close | 열다 / 닫다 | MS-Term | |
-| quit | 완전히 종료하다 | MS-Term (exit = 끝내다; shut down = 종료) | Desktop label **Quit** stays. |
+| quit | 완전히 종료하다 | MS-Term (exit = 끝내다; shut down = 종료) | Desktop label **Exit** stays. |
 | expand | 펼치다 | MS-Term (expand = 펼치다, 확장하다) | |
 | go to the X tab, on the X tab | [X] 탭으로 이동, [X] 탭에서 | Knowledge | |
 | turn on / turn off | 켜다 / 끄다 | Knowledge (Windows 11 toggles 켬/끔); MS-Term gives 사용하다/사용하지 않다 | Button "Remote Control 켜기". |
@@ -1774,7 +1774,7 @@ Sources, abbreviated in the table:
 | type | yazın | MS-Term | "`ssh {host}` yazın". |
 | choose | seçin | MS-Term | |
 | open / close | açın / kapatın | MS-Term | |
-| quit | tamamen kapatın | MS-Term ("exit" = çıkmak); wording knowledge | Desktop label **Quit** stays. |
+| quit | tamamen kapatın | MS-Term ("exit" = çıkmak); wording knowledge | Desktop label **Exit** stays. |
 | expand | genişletin | MS-Term | |
 | go to the X tab, on the X tab | "X" sekmesine gidin, "X" sekmesinde | MS-Term (sekme) | |
 | turn on / turn off | açın / kapatın | MS-Term ("turn on" = açmak; "turn off" = kapatmak) | |
@@ -1928,7 +1928,7 @@ Sources, abbreviated in the table:
 | type | wpisz | MS-Term ("type" = wpisać) | "wpisz `ssh myserver`". |
 | choose | wybierz | MS-Term | |
 | open / close | otwórz / zamknij | MS-Term | |
-| quit | zamknij całkowicie | MS-Term ("quit" = zakończ) | Desktop label **Quit** stays. |
+| quit | zamknij całkowicie | MS-Term ("quit" = zakończ) | Desktop label **Exit** stays. |
 | expand | rozwiń | MS-Term | |
 | go to the X tab / on the X tab | przejdź do karty X / na karcie X | MS-Term (tab = karta) | |
 | turn on / turn off | włącz / wyłącz | MS-Term | |
@@ -2089,7 +2089,7 @@ Sources, read on 7 Dec 2026:
 | type | ketik | MS TBX | "ketik `ssh myserver`". |
 | choose | pilih | MS TBX | |
 | open / close | buka / tutup | MS TBX | |
-| quit | tutup sepenuhnya | STYLE-GUIDE 8; MS TBX quit = berhenti | Tray label **Quit** stays English. |
+| quit | tutup sepenuhnya | STYLE-GUIDE 8; MS TBX quit = berhenti | Tray label **Exit** stays English. |
 | expand | luaskan | MS TBX | |
 | go to ... tab, on the ... tab | buka tab ..., di tab ... | MS TBX (tab = tab) | |
 | turn on / turn off | aktifkan / nonaktifkan | MS TBX | Pills "aktif" / "nonaktif". |

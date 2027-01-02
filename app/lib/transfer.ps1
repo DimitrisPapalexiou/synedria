@@ -1224,6 +1224,40 @@ function Get-SynTitleSide([byte[]]$hereBytes, [byte[]]$thereBytes) {
   return 'there'
 }
 
+# Decides the files of $work that wait for it ('title', 'quiet'). The title that was given last stays. When the files
+# do not say which one that is, the title goes with the messages. A transcript without new messages comes only
+# together with a newer title (its last lines name it). Returns the title of the conversation $mainId when the one of
+# this computer stays and the package has another one (keep), else ''.
+function Resolve-SynTitles($work, [string]$projPath, [string]$mainId) {
+  $r = @{ keep = '' }
+  $mainEntry = 'projects/' + $mainId + '/custom-title.json'
+  $inPackage = $false
+  foreach ($w in $work) {
+    if ($w.entry -cnotmatch $script:RxSynTitleEntry) { continue }
+    if ($w.entry -ceq $mainEntry) { $inPackage = $true }
+    $of = $w.entry.Substring(0, $w.entry.LastIndexOf('/')) + '.jsonl'
+    $talk = @($work | Where-Object { $_.entry -ceq $of })[0]
+    $take = $false
+    if ($w.action -eq 'title') {
+      $take = ($w.titleSide -eq 'there')
+      if (-not $w.titleSide -and $talk) { $take = (@('replace', 'conflict', 'add') -contains $talk.action) }
+      $w.action = $(if ($take) { 'replace' } else { 'same' })
+      if (-not $take -and $w.titleSide -ne 'same' -and $w.entry -ceq $mainEntry) { $r.keep = (Get-SynTitleFile (Read-SynSharedBytes $w.target)).title }
+    } elseif ($w.action -eq 'add' -and $talk -and $talk.action -ne 'add') {
+      # The conversation is here and got its first title there.
+      $w.listOnly = $true
+      $take = $true
+    }
+    if ($take -and $talk -and $talk.quiet) { $talk.action = 'replace' }
+  }
+  # The conversation is here and got its first title here.
+  $file = Join-Path (Join-Path $projPath $mainId) 'custom-title.json'
+  if (-not $inPackage -and @($work | Where-Object { $_.entry -ceq ('projects/' + $mainId + '.jsonl') -and $_.action -ne 'add' }).Count -gt 0 -and
+      (Test-Path -LiteralPath $file -PathType Leaf) -and (New-Object System.IO.FileInfo($file)).Length -le 65536) { $r.keep = (Get-SynTitleFile (Read-SynSharedBytes $file)).title }
+  foreach ($w in $work) { if ($w.action -eq 'quiet') { $w.action = 'same' } }
+  return $r
+}
+
 # A folder that the person wrote or pasted ("Copy as path" of Windows adds quotes): its full path, with the
 # capital letters that it has on the disk (the history folder name of Claude Code depends on them).
 # '' when it is not a full path of a folder that exists on this computer.
@@ -1253,6 +1287,7 @@ function Resolve-SynFolder([string]$path) {
 $script:RxSynBypass = New-Object System.Text.RegularExpressions.Regex('"permissionMode"\s*:\s*"(?:bypassPermissions|dontAsk)"|(?<!\\)(?:\\\\)*\\u00[4-7][0-9a-fA-F]')
 $script:RxSynWorktree = New-Object System.Text.RegularExpressions.Regex('"type"\s*:\s*"worktree-state"')
 $script:RxSynTitleEntry = '\Aprojects/[0-9a-fA-F-]{36}/custom-title\.json\z'
+$script:RxSynTipEntry = '\Aprojects/[0-9a-fA-F-]{36}/ccr-tip\.json\z'
 $script:SynTranscriptNotes = @{}    # package|size|entry -> the answer: the plan is made again after every choice
 
 function Get-SynTranscriptNotes($pkg, [string]$name, [int64]$size) {
@@ -1332,14 +1367,15 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
   $plan.projectPath = $projPath
   $work = New-Object System.Collections.Generic.List[object]
   $shown = New-Object System.Collections.Generic.List[object]
-  # The record of Claude Desktop last: it gets the title that stays (below).
-  $mainTitle = 'projects/' + [string]$s.mainCliSessionId + '/custom-title.json'
+  # The record of Claude Desktop last: it gets the title that stays.
+  $titles = $null
   foreach ($f in @(@($m.files) | Where-Object { [string]$_.kind -ne 'desktop' }) + @(@($m.files) | Where-Object { [string]$_.kind -eq 'desktop' })) {
     $en = [string]$f.entry
     $kind = [string]$f.kind
     if ($kind -eq 'desktop' -and $dt.mode -ne 'record') { continue }
-    $w = @{ entry = $en; kind = $kind; rawSha = [string]$f.sha256; expectedSha = [string]$f.sha256; size = [int64]$f.size; stamp = [string]$f.stamp; bytes = $null; target = ''; name = ''; action = ''; here = ''; recordSame = $false; newer = $false; quiet = $false; listOnly = $false; titleSide = '' }
+    $w = @{ entry = $en; kind = $kind; rawSha = [string]$f.sha256; expectedSha = [string]$f.sha256; size = [int64]$f.size; stamp = [string]$f.stamp; bytes = $null; target = ''; name = ''; action = ''; here = ''; recordSame = $false; newer = $false; quiet = $false; listOnly = $false; titleSide = ''; titleMoves = $false }
     if ($kind -eq 'desktop') {
+      if (-not $titles) { $titles = Resolve-SynTitles $work $projPath ([string]$s.mainCliSessionId) }
       $w.name = $en.Substring('desktop/'.Length)
       $w.target = Join-Path $dt.dir $w.name
       # The record is small: read it now, check it, and make the one that is written here.
@@ -1349,6 +1385,12 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
       $why = Test-SynRecordMatches $info $s $pkg
       if ($why) { $plan.message = @{ key = 'transfer.err.recordMismatch'; vars = @{ error = $why } }; return $out }
       $rec = New-SynDesktopRecord $info ([string]$s.desktopSessionId) ([string]$s.mainCliSessionId) @(@($s.cliSessionIds) | ForEach-Object { [string]$_ }) $plan.targetCwd
+      if ($titles.keep) {
+        # The title was given here after the one of the package: it stays.
+        $rec.title = Get-SynShort ($titles.keep -replace '\p{Cc}', ' ') 300
+        $rec.titleSource = 'user'
+        $plan.title = Get-SynShort $rec.title 160
+      }
       $text = ConvertTo-SynJson $rec -Compress
       if (Test-Path -LiteralPath $w.target -PathType Leaf) {
         # A record of this conversation is here: it stays, and only takes what belongs to the conversation.
@@ -1356,14 +1398,15 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
         $w.here = Get-SynSha256Bytes $hereBytes
         $hereText = [System.Text.Encoding]::UTF8.GetString($hereBytes)
         $hereTitle = [string](Get-SynRecordInfo $hereText).title
-        if ($hereTitle -and @($work | Where-Object { $_.entry -ceq $mainTitle -and $_.titleSide -eq 'here' }).Count -gt 0) {
-          # The title was changed here after the one of the package: it stays.
+        if ($titles.keep -and $hereTitle) {
+          # What the list says here stays, also when it is not the same as the title file.
           $rec.Remove('title'); $rec.Remove('titleSource')
           $plan.title = Get-SynShort ($hereTitle -replace '\p{Cc}', ' ') 160
         }
         try { $text = Merge-SynDesktopRecord $hereText $rec }
         catch { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'the Claude Desktop record of this computer cannot be read: ' + $w.name } }; return $out }
         $w.recordSame = ($text -ceq $hereText)
+        $w.titleMoves = ((Get-SynRecordInfo $text).title -cne (Get-SynRecordInfo $hereText).title)
         $w.newer = ($rec.Contains('lastActivityAt') -and $rec.lastActivityAt -gt (Get-SynRecordInfo $hereText).lastActivityAt)
       }
       # What the list of Claude Desktop will say here (a record that is here keeps its own "archived").
@@ -1402,6 +1445,10 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
         $w.titleSide = Get-SynTitleSide (Read-SynSharedBytes $w.target) (Read-SynEntryBytes $pkg.entries[$en] 65536)
         $w.listOnly = $true
         $w.action = 'title'
+      } elseif ($kind -eq 'sidecar' -and $en -cmatch $script:RxSynTipEntry) {
+        # Where Claude stopped reading a conversation of the server: an id and a time of this computer. It stays.
+        $w.listOnly = $true
+        $w.action = 'same'
       } else {
         # Replace without a question only when this computer has nothing of its own: its copy is the start of the
         # incoming one, apart from the lines that Claude writes by itself when it closes. A conversation that went
@@ -1418,30 +1465,20 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
     }
     $work.Add($w)
   }
-  # The titles: the one that was given last stays. When the files do not say which one that is, the title goes with
-  # the messages. A transcript without new messages comes only together with a newer title (its last lines name it).
-  foreach ($w in $work) {
-    if ($w.action -ne 'title') { continue }
-    $of = $w.entry.Substring(0, $w.entry.LastIndexOf('/')) + '.jsonl'
-    $talk = @($work | Where-Object { $_.entry -ceq $of })[0]
-    $take = ($w.titleSide -eq 'there')
-    if (-not $w.titleSide -and $talk) { $take = (@('replace', 'conflict', 'add') -contains $talk.action) }
-    $w.action = $(if ($take) { 'replace' } else { 'same' })
-    if ($take -and $talk -and $talk.quiet) { $talk.action = 'replace' }
-  }
-  foreach ($w in $work) { if ($w.action -eq 'quiet') { $w.action = 'same' } }
+  if (-not $titles) { $titles = Resolve-SynTitles $work $projPath ([string]$s.mainCliSessionId) }
   # The Desktop record follows the conversation: a conflict there is a conflict here; a conversation that
   # only grew replaces its record too. Only when every file of the conversation is the same does the
   # time of the record decide (a record that is newer here is never replaced without a question).
-  # When only the lines differ that Claude writes by itself, a newer record here just stays.
+  # When only the lines differ that Claude writes by itself, or the title of this computer stays, there is nothing to
+  # ask: the record changes only for a newer title.
   $anyConflict = @($work | Where-Object { $_.kind -ne 'desktop' -and $_.action -eq 'conflict' }).Count -gt 0
   $anyNew = @($work | Where-Object { $_.kind -ne 'desktop' -and ($_.action -eq 'replace' -or $_.action -eq 'add') }).Count -gt 0
-  $anyQuiet = @($work | Where-Object { $_.quiet }).Count -gt 0
+  $calm = ($titles.keep -or @($work | Where-Object { $_.quiet }).Count -gt 0)
   foreach ($w in $work) {
     if ($w.action -ne 'pending') { continue }
     if ($anyConflict) { $w.action = 'conflict' }
-    elseif ($anyNew -or $w.newer) { $w.action = 'replace' }
-    elseif ($anyQuiet) { $w.action = 'same' }
+    elseif ($anyNew -or ($w.newer -and ($w.titleMoves -or -not $calm))) { $w.action = 'replace' }
+    elseif ($calm) { $w.action = 'same' }
     else { $w.action = 'conflict' }
   }
   foreach ($w in $work) {

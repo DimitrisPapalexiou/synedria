@@ -102,7 +102,7 @@ BUF = 1024 * 1024
 
 # Message when the Claude app runs while records would be written.
 APP_RUNNING = ('the Claude app is running; quit Claude (Mac: Cmd+Q; Windows: right-click the Claude icon '
-               'next to the clock > Quit) and run again')
+               'next to the clock > Exit) and run again')
 
 # Files of a package folder that the manifest does not have to list:
 # manifest.json itself, the marker file that the exporter leaves at the top of

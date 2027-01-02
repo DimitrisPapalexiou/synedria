@@ -307,7 +307,12 @@ function NameLine([string]$title) { return '{"type":"custom-title","customTitle"
 function Set-Talk([string]$which, [string]$text, [string]$title, [string]$at, [int64]$last, [string]$link) {
   Use-Pc $which
   New-File (Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ.jsonl") $text
-  New-File (Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\custom-title.json") ('{"customTitle":"' + $title + '","by":"host","at":"' + $at + '","onServer":{"session":"' + $link + '","title":"' + $title + '"}}')
+  # '-': no title file, '?': a title file without a time.
+  $tf = Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\custom-title.json"
+  if (Test-Path -LiteralPath $tf) { [System.IO.File]::Delete($tf) }
+  if ($at -eq '?') { New-File $tf ('{"customTitle":"' + $title + '"}') }
+  elseif ($at -ne '-') { New-File $tf ('{"customTitle":"' + $title + '","by":"host","at":"' + $at + '","onServer":{"session":"' + $link + '","title":"' + $title + '"}}') }
+  New-File (Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\ccr-tip.json") ('{"eventId":"' + $link + '","updatedAt":1}')
   New-File (Join-Path $env:SYNEDRIA_DESKTOP_DIR "claude-code-sessions\$acc\$org\$dsQ.json") (Get-RecText $dsQ $idQ '' $title $last)
 }
 $at1 = '2027-01-02T10:00:30.000Z'
@@ -322,7 +327,13 @@ $casesQ = @(
   @('renamed there, no message', ($baseQ + $closeQ), 'T', $at1, 5000, ($baseQ + (NameLine 'New')), 'New', $at2, 6000, 'list', 'New', $true),
   @('renamed here, no message', ($baseQ + (NameLine 'Mine')), 'Mine', $at2, 5000, ($baseQ + $closeQ), 'T', $at1, 5000, 'same', 'Mine', $false),
   @('renamed here, went on there', ($baseQ + (NameLine 'Mine')), 'Mine', $at2, 5000, ($baseQ + $moreQ), 'T', $at1, 9000, 'more', 'Mine', $true),
-  @('renamed there, went on here', ($baseQ + $moreQ), 'T', $at1, 9000, ($baseQ + (NameLine 'New')), 'New', $at2, 6000, 'here', 'T', $false)
+  @('renamed there, went on here', ($baseQ + $moreQ), 'T', $at1, 9000, ($baseQ + (NameLine 'New')), 'New', $at2, 6000, 'here', 'T', $false),
+  @('first title there, no message', ($baseQ + $closeQ), 'T', '-', 5000, ($baseQ + (NameLine 'New')), 'New', $at2, 6000, 'list', 'New', $true),
+  @('first title here, went on there', ($baseQ + (NameLine 'Mine')), 'Mine', $at2, 5000, ($baseQ + $moreQ), 'T', '-', 9000, 'more', 'Mine', $true),
+  @('titles without a time, went on there', ($baseQ + $closeQ), 'Mine', '?', 5000, ($baseQ + $moreQ), 'T', '?', 9000, 'more', 'T', $true),
+  @('titles without a time, only opened there later', ($baseQ + $closeQ), 'Mine', '?', 5000, ($baseQ + $closeQ + $closeQ), 'T', '?', 9000, 'same', 'Mine', $false),
+  @('only opened there later', ($baseQ + $closeQ), 'T', $at1, 5000, ($baseQ + $closeQ + $closeQ), 'T', $at1, 9000, 'same', 'T', $false),
+  @('the same messages, renamed here', $baseQ, 'Mine', $at2, 9000, $baseQ, 'T', $at1, 5000, 'same', 'Mine', $false)
 )
 foreach ($q in $casesQ) {
   Set-Talk 'A' $q[5] $q[6] $q[7] (1798884000000 + $q[8]) 'link-a'
@@ -338,7 +349,8 @@ foreach ($q in $casesQ) {
   $comes = ($x.applied -and [System.IO.File]::ReadAllText($tQ) -ceq $q[5])
   Check ($comes -eq $q[11] -and ($x.applied -or (Test-SameSnap $snapQ (Get-Snap)))) "$($q[0]): the transcript of the other computer comes only when it must"
   $recQ = ConvertFrom-Json ([System.IO.File]::ReadAllText((Join-Path $env:SYNEDRIA_DESKTOP_DIR "claude-code-sessions\$acc\$org\$dsQ.json"), $utf8))
-  $jsonQ = ConvertFrom-Json ([System.IO.File]::ReadAllText((Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\custom-title.json"), $utf8))
+  $jsonQ = [pscustomobject]@{ customTitle = $recQ.title }
+  if (Test-Path -LiteralPath (Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\custom-title.json")) { $jsonQ = ConvertFrom-Json ([System.IO.File]::ReadAllText((Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\custom-title.json"), $utf8)) }
   Check ($recQ.title -ceq $q[10] -and $jsonQ.customTitle -ceq $q[10]) "$($q[0]): the title is $($q[10]) in the list and in its file ($($recQ.title), $($jsonQ.customTitle))"
   if ($x.applied) {
     Add-Text $tQ $closeQ
@@ -350,6 +362,33 @@ foreach ($q in $casesQ) {
   }
   Close-SynFile
 }
+
+# No new message, but the file has a tool result or an older part that is not here: never "not on this computer".
+foreach ($extra in "$idQ\tool-results\a.txt", "$idPrior.jsonl") {
+  Set-Talk 'A' ($baseQ + $closeQ + $closeQ) 'T' $at1 1798884005000 'link-a'
+  $extraA = Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$extra"
+  if ($extra -like '*.txt') { New-File $extraA 'output' }
+  else { New-File (Join-Path $env:SYNEDRIA_DESKTOP_DIR "claude-code-sessions\$acc\$org\$dsQ.json") (Get-RecText $dsQ $idQ ('"' + $idPrior + '"') 'T' 1798884005000) }
+  $saved = Save-SynSessionsFile @(Pick $folder1 $idQ)
+  if ($extra -like '*.txt') { [System.IO.File]::Delete($extraA) }
+  Set-Talk 'Q' ($baseQ + $closeQ) 'T' $at1 1798884005000 'link-q'
+  $snapQ = Get-Snap
+  $p = Open-TestFile $saved.path
+  Check ($p.conversations[0].state -eq 'more' -and $p.conversations[0].conflict -eq 0) "only $extra is new: the conversation is here ($($p.conversations[0].state))"
+  $x = Invoke-SynFileImport $p.id @(Item 1 '' $false)
+  Check ($x.ok -and (Test-Path -LiteralPath (Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$extra"))) "only $extra is new: it comes"
+  Check ((Undo-SynTransferImport $x.manifest).ok -and (Test-SameSnap $snapQ (Get-Snap))) "only ${extra}: Undo"
+}
+# Renamed here, and the list of Claude Desktop lost the conversation: the new line gets the title of this computer.
+Set-Talk 'A' ($baseQ + $moreQ) 'T' $at1 1798884009000 'link-a'
+$saved = Save-SynSessionsFile @(Pick $folder1 $idQ)
+Set-Talk 'Q' ($baseQ + (NameLine 'Mine')) 'Mine' $at2 1798884005000 'link-q'
+$recFileQ = Join-Path $env:SYNEDRIA_DESKTOP_DIR "claude-code-sessions\$acc\$org\$dsQ.json"
+[System.IO.File]::Delete($recFileQ)
+$p = Open-TestFile $saved.path
+$x = Invoke-SynFileImport $p.id @(Item 1 '' $false)
+Check ($x.ok -and (ConvertFrom-Json ([System.IO.File]::ReadAllText($recFileQ, $utf8))).title -ceq 'Mine') 'renamed here, no line in the list: the new line has the title of this computer'
+$null = Undo-SynTransferImport $x.manifest
 
 # ---------- something changes DURING the import ----------
 Use-Pc 'G'
