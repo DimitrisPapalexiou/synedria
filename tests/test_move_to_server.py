@@ -691,6 +691,33 @@ class Execute(Base):
         self.assertIn('Written on this Mac after the package was made', out)
         self.assertIn(sid, out[out.index('Written on this Mac after'):])
 
+    def test_lines_that_claude_writes_when_it_closes_are_not_messages(self):
+        path = os.path.join(self.mac.projects, '-Users-a-dev-rook', SIDS['rook'] + '.jsonl')
+        with open(path, 'rb') as f:
+            before = f.read()
+        sid = SIDS['rook']
+        closing = [{'type': 'last-prompt', 'lastPrompt': 'x', 'leafUuid': 'u1', 'sessionId': sid},
+                   {'type': 'data-flow-records', 'v': 1, 'snapshot': True, 'records': [{'uuid': 'inside'}], 'sessionId': sid},
+                   {'type': 'bridge-session', 'sessionId': sid, 'bridgeSessionId': 'b', 'lastSequenceNum': 4},
+                   {'type': 'api-request-route', 'provider': 'p', 'credential': 'c', 'sessionId': sid},
+                   {'type': 'cost-state', 'totalCostUSD': 1, 'modelUsage': {'m': {}}, 'sessionId': sid}]
+        run = mts.Run(mts.build_parser().parse_args(['--host', 'x'] + self.mac.args()), self.server, [])
+        run.manifest = {'files': [{'kind': 'transcript', 'bytes': len(before), 'path': 'projects/-Users-a-dev-rook/%s.jsonl' % sid}]}
+
+        def grown(tail):
+            with open(path, 'wb') as f:
+                f.write(before + tail)
+            return run.grown_sessions()
+        tail = b''.join(J(x) + b'\n' for x in closing)
+        self.assertTrue(before.endswith(b'\n'))
+        self.assertEqual(grown(tail), [])
+        for what, more in (('a message', J({'type': 'user', 'uuid': 'n', 'message': {'role': 'user', 'content': 'x'}}) + b'\n'),
+                           ('an unknown kind', J({'type': 'something-new', 'sessionId': sid}) + b'\n'),
+                           ('a message that waits', J({'type': 'queue-operation', 'operation': 'enqueue', 'content': 'x'}) + b'\n'),
+                           ('back to an earlier message', J({'type': 'last-prompt', 'rewound': True, 'sessionId': sid}) + b'\n'),
+                           ('half a line', b'{"type":"mode"'), ('not JSON', b'x\n'), ('a strange type', b'{"type":["mode"]}\n')):
+            self.assertEqual(grown(tail + more), [sid], what)
+
     @unittest.skipIf(hasattr(os, 'geteuid') and os.geteuid() == 0, 'root can read everything')
     def test_a_conversation_that_cannot_be_read_here_is_never_called_safe(self):
         run = mts.Run(mts.build_parser().parse_args(['--host', 'x'] + self.mac.args()), self.server, [])

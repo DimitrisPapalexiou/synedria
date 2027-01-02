@@ -294,6 +294,63 @@ Check ([bool]$u.ok -and (Test-SameSnap $snapB (Get-Snap))) 'ONE undo: both conve
 
 Check ((Get-SynUndoInfo $x.manifest).ok) 'undo: what happened since the import can be asked first'
 
+# ---------- Claude was closed here: lines without a message ----------
+# A saves, goes on; here Claude was only closed. And the titles: the one that was given last stays.
+$idQ = 'aaaaaaaa-0000-4000-8000-0000000000c1'
+$dsQ = 'local_bbbbbbbb-0000-4000-8000-0000000000c1'
+$baseQ = (Line $idQ $cwd1 '2027-01-02T10:00:00.000Z' 'one') + (Line $idQ $cwd1 '2027-01-02T10:01:00.000Z' 'two')
+$closeQ = '{"type":"last-prompt","lastPrompt":"two","leafUuid":"u","sessionId":"' + $idQ + '"}' + "`n" + '{"type":"data-flow-records","v":1,"snapshot":true,"records":[{"uuid":"x"}],"sessionId":"' + $idQ + '"}' + "`n" +
+  '{"type":"bridge-session","sessionId":"' + $idQ + '","bridgeSessionId":"b","lastSequenceNum":1}' + "`n" + '{"type":"api-request-route","provider":"p","credential":"c","sessionId":"' + $idQ + '"}' + "`n" +
+  '{"type":"cost-state","totalCostUSD":1,"modelUsage":{},"sessionId":"' + $idQ + '"}' + "`n"
+$moreQ = '{"type":"tools-used","tools":[],"sessionId":"' + $idQ + '"}' + "`n" + (Line $idQ $cwd1 '2027-01-02T11:00:00.000Z' 'three')
+function NameLine([string]$title) { return '{"type":"custom-title","customTitle":"' + $title + '","sessionId":"' + $idQ + '"}' + "`n" }
+function Set-Talk([string]$which, [string]$text, [string]$title, [string]$at, [int64]$last, [string]$link) {
+  Use-Pc $which
+  New-File (Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ.jsonl") $text
+  New-File (Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\custom-title.json") ('{"customTitle":"' + $title + '","by":"host","at":"' + $at + '","onServer":{"session":"' + $link + '","title":"' + $title + '"}}')
+  New-File (Join-Path $env:SYNEDRIA_DESKTOP_DIR "claude-code-sessions\$acc\$org\$dsQ.json") (Get-RecText $dsQ $idQ '' $title $last)
+}
+$at1 = '2027-01-02T10:00:30.000Z'
+$at2 = '2027-01-02T12:00:00.000Z'
+# name; here: text, title, its time, last activity; there: the same; state; title afterwards; the transcript comes
+$casesQ = @(
+  @('closed here, went on there', ($baseQ + $closeQ), 'T', $at1, 5000, ($baseQ + $moreQ), 'T', $at1, 9000, 'more', 'T', $true),
+  @('closed here, another Remote Control link only', ($baseQ + $closeQ), 'T', $at1, 5000, $baseQ, 'T', $at1, 5000, 'same', 'T', $false),
+  @('closed on both, the record here is newer: nothing to ask', ($baseQ + $closeQ), 'T', $at1, 9000, ($baseQ + $closeQ + $closeQ), 'T', $at1, 5000, 'same', 'T', $false),
+  @('went on here, closed there', ($baseQ + $moreQ), 'T', $at1, 9000, ($baseQ + $closeQ), 'T', $at1, 5000, 'here', 'T', $false),
+  @('went on here after closing, went on there', ($baseQ + $closeQ + $moreQ), 'T', $at1, 9000, ($baseQ + $moreQ.Replace('three', 'other')), 'T', $at1, 9500, 'both', 'T', $false),
+  @('renamed there, no message', ($baseQ + $closeQ), 'T', $at1, 5000, ($baseQ + (NameLine 'New')), 'New', $at2, 6000, 'list', 'New', $true),
+  @('renamed here, no message', ($baseQ + (NameLine 'Mine')), 'Mine', $at2, 5000, ($baseQ + $closeQ), 'T', $at1, 5000, 'same', 'Mine', $false),
+  @('renamed here, went on there', ($baseQ + (NameLine 'Mine')), 'Mine', $at2, 5000, ($baseQ + $moreQ), 'T', $at1, 9000, 'more', 'Mine', $true),
+  @('renamed there, went on here', ($baseQ + $moreQ), 'T', $at1, 9000, ($baseQ + (NameLine 'New')), 'New', $at2, 6000, 'here', 'T', $false)
+)
+foreach ($q in $casesQ) {
+  Set-Talk 'A' $q[5] $q[6] $q[7] (1798884000000 + $q[8]) 'link-a'
+  $saved = Save-SynSessionsFile @(Pick $folder1 $idQ)
+  Set-Talk 'Q' $q[1] $q[2] $q[3] (1798884000000 + $q[4]) 'link-q'
+  $tQ = Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ.jsonl"
+  $snapQ = Get-Snap
+  $p = Open-TestFile $saved.path
+  $c = $p.conversations[0]
+  Check ($c.state -eq $q[9]) "$($q[0]): $($c.state) (conflict=$($c.conflict) replace=$($c.replace) both=$($c.both))"
+  Check (($c.conflict -gt 0) -eq (@('here', 'both') -contains $q[9])) "$($q[0]): a question only when this computer has messages of its own"
+  $x = Invoke-SynFileImport $p.id @(Item 1 '' $false)
+  $comes = ($x.applied -and [System.IO.File]::ReadAllText($tQ) -ceq $q[5])
+  Check ($comes -eq $q[11] -and ($x.applied -or (Test-SameSnap $snapQ (Get-Snap)))) "$($q[0]): the transcript of the other computer comes only when it must"
+  $recQ = ConvertFrom-Json ([System.IO.File]::ReadAllText((Join-Path $env:SYNEDRIA_DESKTOP_DIR "claude-code-sessions\$acc\$org\$dsQ.json"), $utf8))
+  $jsonQ = ConvertFrom-Json ([System.IO.File]::ReadAllText((Join-Path $env:SYNEDRIA_PROJECTS_ROOT "$folder1\$idQ\custom-title.json"), $utf8))
+  Check ($recQ.title -ceq $q[10] -and $jsonQ.customTitle -ceq $q[10]) "$($q[0]): the title is $($q[10]) in the list and in its file ($($recQ.title), $($jsonQ.customTitle))"
+  if ($x.applied) {
+    Add-Text $tQ $closeQ
+    Check ((Get-SynUndoInfo $x.manifest).changed -eq 0) "$($q[0]): Claude was opened and closed after the import, nobody wrote: Undo does not warn"
+    Add-Text $tQ (Line $idQ $cwd1 '2027-01-02T15:00:00.000Z' 'after the import')
+    if ($comes) { Check ((Get-SynUndoInfo $x.manifest).changed -eq 1) "$($q[0]): a message after the import is counted" }
+    $u = Undo-SynTransferImport $x.manifest
+    if ($comes) { Check ($u.ok -and (Test-SameSnap $snapQ (Get-Snap))) "$($q[0]): Undo brings back every byte, also the lines of closing" }
+  }
+  Close-SynFile
+}
+
 # ---------- something changes DURING the import ----------
 Use-Pc 'G'
 $projG = Join-Path $env:SYNEDRIA_PROJECTS_ROOT $folder1

@@ -333,35 +333,6 @@ function Get-SynFileStamp([string]$path, [string]$kind) {
 
 # ---------- Claude Desktop records ----------
 
-# One member of the outermost object of a JSON text, from the position where the last one ended: "key" : value,
-# A value that is an object or a list is one step, whatever is in it. The work is done by .NET: a record of
-# several MB takes a moment, where a loop of PowerShell over its parts takes a minute.
-$script:RxSynJsonStart = New-Object System.Text.RegularExpressions.Regex('\A[\s\uFEFF]*\{')
-$script:RxSynJsonEnd = New-Object System.Text.RegularExpressions.Regex('\G\s*\}\s*\z')
-$script:RxSynJsonMember = New-Object System.Text.RegularExpressions.Regex(('\G\s*"(?<k>(?>[^"\\]*(?:\\.[^"\\]*)*))"\s*:\s*(?<v>' +
-    '"(?>[^"\\]*(?:\\.[^"\\]*)*)"' +
-    '|[\{\[](?>(?:[^\{\}\[\]"]+|"(?>[^"\\]*(?:\\.[^"\\]*)*)"|(?<o>[\{\[])|(?<-o>[\}\]]))*)(?(o)(?!))[\}\]]' +
-    '|[^\s\{\}\[\]:,"]+)\s*(?<e>,|(?=\}\s*\z))'), [System.Text.RegularExpressions.RegexOptions]::Singleline)
-
-# The members of the outermost object: key -> @(start, length) of the value in the text. The last one counts when
-# a key is there twice, as in Claude Desktop. The key '' holds where the object starts. Throws when the text
-# is not one JSON object.
-function Get-SynJsonTop([string]$text) {
-  $spans = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
-  $m = $script:RxSynJsonStart.Match($text)
-  if (-not $m.Success) { throw 'not one JSON object' }
-  $spans[''] = @($m.Length, 0)
-  $pos = $m.Length
-  if ($script:RxSynJsonEnd.IsMatch($text, $pos)) { return $spans }
-  while ($true) {
-    $m = $script:RxSynJsonMember.Match($text, $pos)
-    if (-not $m.Success) { throw 'not one JSON object' }
-    if ($m.Groups['k'].Length) { $spans[$m.Groups['k'].Value] = @($m.Groups['v'].Index, $m.Groups['v'].Length) }
-    $pos = $m.Index + $m.Length
-    if (-not $m.Groups['e'].Length) { return $spans }
-  }
-}
-
 # The few top-level fields of a Desktop record that Synedria reads. The format is undocumented. Every field has
 # its type: a text inside a list, or a number in the place of a text, is not taken.
 function Get-SynRecordInfo([string]$text) {
@@ -1150,26 +1121,6 @@ function Resolve-SynDesktopTarget($manifest) {
   return $d
 }
 
-# SHA-256 of the first $count bytes of a zip entry ('' when the entry is shorter).
-function Get-SynEntryPrefixSha($entry, [int64]$count) {
-  $sha = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
-  $zs = $entry.Open()
-  $buf = New-Object byte[] 1048576
-  $left = $count
-  try {
-    while ($left -gt 0) {
-      $want = $buf.Length
-      if ($left -lt $want) { $want = [int]$left }
-      $n = $zs.Read($buf, 0, $want)
-      if ($n -le 0) { return '' }
-      [void]$sha.TransformBlock($buf, 0, $n, $null, 0)
-      $left -= $n
-    }
-    [void]$sha.TransformFinalBlock($buf, 0, 0)
-    return (ConvertTo-SynHex $sha.Hash)
-  } finally { $zs.Close(); $sha.Dispose() }
-}
-
 # SHA-256 of the first $count bytes of a file on this computer ('' when the file is shorter).
 function Get-SynFilePrefixSha([string]$path, [int64]$count) {
   $sha = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
@@ -1190,13 +1141,87 @@ function Get-SynFilePrefixSha([string]$path, [int64]$count) {
   } finally { $fs.Close(); $sha.Dispose() }
 }
 
-# True when the file on this computer is exactly the start of the incoming copy: the other computer only
-# added to it, so nothing of this computer is lost by the replace.
-function Test-SynLocalIsStart($pkg, $w, [string]$path) {   # $w.here: the SHA-256 of $path
-  $len = (New-Object System.IO.FileInfo($path)).Length
-  if ($len -ge $w.size) { return $false }
-  if ($len -eq 0) { return $true }
-  return ((Get-SynEntryPrefixSha $pkg.entries[$w.entry] $len) -eq $w.here)
+# Compares the file on this computer with the incoming copy. Returns what each of them has after the lines that
+# are the same in both:
+#   ''       nothing: this one is exactly the start of the other one
+#   'quiet'  only lines that Claude writes by itself when it opens or closes (quietlines.ps1)
+#   'new'    anything else
+# half: this copy is the start of the other one, and its last line is not complete.
+function Compare-SynCopies($pkg, $w, [string]$path) {
+  $r = @{ here = 'new'; there = 'new'; half = $false }
+  $size = 65536
+  $a = New-Object byte[] $size
+  $b = New-Object byte[] $size
+  $pos = [int64]0      # bytes that are the same
+  $line = [int64]0     # where the first line starts that is not complete in both
+  $fs = Open-SynSharedRead $path
+  $zs = $null
+  try {
+    $zs = $pkg.entries[$w.entry].Open()
+    while ($true) {
+      $na = Read-SynFull $fs $a $size
+      $nb = Read-SynFull $zs $b $size
+      $n = [Math]::Min($na, $nb)
+      $d = $n
+      if ($na -ne $size -or $nb -ne $size -or -not [System.Linq.Enumerable]::SequenceEqual([byte[]]$a, [byte[]]$b)) {
+        $d = 0
+        while ($d -lt $n -and $a[$d] -eq $b[$d]) { $d++ }
+      }
+      if ($d -gt 0) {
+        $nl = [Array]::LastIndexOf($a, [byte]10, $d - 1, $d)
+        if ($nl -ge 0) { $line = $pos + $nl + 1 }
+      }
+      $pos += $d
+      if ($d -lt $n -or $na -ne $nb -or $n -lt $size) { break }
+    }
+    if ($d -eq $n -and $na -le $nb) { $r.here = ''; $r.half = ($line -ne $pos) }
+    if ($d -eq $n -and $nb -le $na) { $r.there = '' }
+    if ($w.kind -ne 'transcript') { return $r }
+    if ($r.here) {
+      [void]$fs.Seek($line, [System.IO.SeekOrigin]::Begin)
+      if (Test-SynQuietTail $fs) { $r.here = 'quiet' }
+    }
+    if ($r.there) {
+      # A zip entry has no Seek: read it again up to that line.
+      $zs.Close()
+      $zs = $pkg.entries[$w.entry].Open()
+      $left = $line
+      while ($left -gt 0) {
+        $n = Read-SynFull $zs $b ([int][Math]::Min([int64]$size, $left))
+        if ($n -le 0) { return $r }
+        $left -= $n
+      }
+      if (Test-SynQuietTail $zs) { $r.there = 'quiet' }
+    }
+    return $r
+  } finally { $fs.Close(); if ($zs) { $zs.Close() } }
+}
+
+# The title in a custom-title.json that Claude Desktop keeps next to a conversation, and when it was given.
+# The format is undocumented: '' for what is not there.
+function Get-SynTitleFile([byte[]]$bytes) {
+  $r = @{ title = ''; at = '' }
+  try {
+    $o = ConvertFrom-Json -InputObject ([System.Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF))
+    $r.title = [string](Get-SynProp $o 'customTitle' '')
+    # PowerShell 7 makes a date of this text, Windows PowerShell 5.1 does not.
+    $at = Get-SynProp $o 'at' ''
+    if ($at -is [datetime]) { $at = $at.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", $script:Inv) }
+    if ([string]$at -cmatch '\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z\z') { $r.at = [string]$at }
+  } catch { }
+  return $r
+}
+
+# Which title stays, for a custom-title.json that is different here: 'here', 'there', or 'same' (the titles are the
+# same, only the details of this computer differ, for example its Remote Control link). The title that was given
+# last stays. '' when the files do not say it: then the title goes with the messages.
+function Get-SynTitleSide([byte[]]$hereBytes, [byte[]]$thereBytes) {
+  $h = Get-SynTitleFile $hereBytes
+  $t = Get-SynTitleFile $thereBytes
+  if ($h.title -and $h.title -ceq $t.title) { return 'same' }
+  if (-not $h.at -or -not $t.at -or $h.at -ceq $t.at) { return '' }
+  if ([string]::CompareOrdinal($h.at, $t.at) -gt 0) { return 'here' }
+  return 'there'
 }
 
 # A folder that the person wrote or pasted ("Copy as path" of Windows adds quotes): its full path, with the
@@ -1227,6 +1252,7 @@ function Resolve-SynFolder([string]$path) {
 # Claude Code never writes a letter as \u00.. . Such a text can hide a word from this search: it counts as bypass.
 $script:RxSynBypass = New-Object System.Text.RegularExpressions.Regex('"permissionMode"\s*:\s*"(?:bypassPermissions|dontAsk)"|(?<!\\)(?:\\\\)*\\u00[4-7][0-9a-fA-F]')
 $script:RxSynWorktree = New-Object System.Text.RegularExpressions.Regex('"type"\s*:\s*"worktree-state"')
+$script:RxSynTitleEntry = '\Aprojects/[0-9a-fA-F-]{36}/custom-title\.json\z'
 $script:SynTranscriptNotes = @{}    # package|size|entry -> the answer: the plan is made again after every choice
 
 function Get-SynTranscriptNotes($pkg, [string]$name, [int64]$size) {
@@ -1306,11 +1332,13 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
   $plan.projectPath = $projPath
   $work = New-Object System.Collections.Generic.List[object]
   $shown = New-Object System.Collections.Generic.List[object]
-  foreach ($f in @($m.files)) {
+  # The record of Claude Desktop last: it gets the title that stays (below).
+  $mainTitle = 'projects/' + [string]$s.mainCliSessionId + '/custom-title.json'
+  foreach ($f in @(@($m.files) | Where-Object { [string]$_.kind -ne 'desktop' }) + @(@($m.files) | Where-Object { [string]$_.kind -eq 'desktop' })) {
     $en = [string]$f.entry
     $kind = [string]$f.kind
     if ($kind -eq 'desktop' -and $dt.mode -ne 'record') { continue }
-    $w = @{ entry = $en; kind = $kind; rawSha = [string]$f.sha256; expectedSha = [string]$f.sha256; size = [int64]$f.size; stamp = [string]$f.stamp; bytes = $null; target = ''; name = ''; action = ''; here = ''; recordSame = $false; newer = $false }
+    $w = @{ entry = $en; kind = $kind; rawSha = [string]$f.sha256; expectedSha = [string]$f.sha256; size = [int64]$f.size; stamp = [string]$f.stamp; bytes = $null; target = ''; name = ''; action = ''; here = ''; recordSame = $false; newer = $false; quiet = $false; listOnly = $false; titleSide = '' }
     if ($kind -eq 'desktop') {
       $w.name = $en.Substring('desktop/'.Length)
       $w.target = Join-Path $dt.dir $w.name
@@ -1327,6 +1355,12 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
         $hereBytes = Read-SynSharedBytes $w.target
         $w.here = Get-SynSha256Bytes $hereBytes
         $hereText = [System.Text.Encoding]::UTF8.GetString($hereBytes)
+        $hereTitle = [string](Get-SynRecordInfo $hereText).title
+        if ($hereTitle -and @($work | Where-Object { $_.entry -ceq $mainTitle -and $_.titleSide -eq 'here' }).Count -gt 0) {
+          # The title was changed here after the one of the package: it stays.
+          $rec.Remove('title'); $rec.Remove('titleSource')
+          $plan.title = Get-SynShort ($hereTitle -replace '\p{Cc}', ' ') 160
+        }
         try { $text = Merge-SynDesktopRecord $hereText $rec }
         catch { $plan.message = @{ key = 'transfer.err.badPackage'; vars = @{ error = 'the Claude Desktop record of this computer cannot be read: ' + $w.name } }; return $out }
         $w.recordSame = ($text -ceq $hereText)
@@ -1363,31 +1397,51 @@ function Get-SynTransferPlan($pkg, [string]$TargetCwd, [switch]$AnyFolder) {
       elseif ($kind -eq 'desktop') {
         # Decided below, after the files of the conversation.
         $w.action = 'pending'
+      } elseif ($kind -eq 'sidecar' -and $en -cmatch $script:RxSynTitleEntry -and $w.size -le 65536 -and (New-Object System.IO.FileInfo($w.target)).Length -le 65536) {
+        # Only the title. It is never a reason to say that the conversation continued here. Decided below.
+        $w.titleSide = Get-SynTitleSide (Read-SynSharedBytes $w.target) (Read-SynEntryBytes $pkg.entries[$en] 65536)
+        $w.listOnly = $true
+        $w.action = 'title'
       } else {
-        # Replace without a question only when the copy here is the start of the incoming copy (the
-        # other computer only added to it). A conversation that went on on BOTH computers is a
-        # conflict, also when the incoming copy has the later time: Synedria asks first.
-        if (Test-SynLocalIsStart $pkg $w $w.target) { $w.action = 'replace' }
+        # Replace without a question only when this computer has nothing of its own: its copy is the start of the
+        # incoming one, apart from the lines that Claude writes by itself when it closes. A conversation that went
+        # on on BOTH computers is a conflict, also when the incoming copy has the later time: Synedria asks first.
+        $c = Compare-SynCopies $pkg $w $w.target
+        if ($c.here -ne 'new' -and ($c.there -eq 'new' -or $c.half)) { $w.action = 'replace' }
+        elseif ($c.here -ne 'new') { $w.quiet = $true; $w.listOnly = $true; $w.action = 'quiet' }   # no new message on either side
         else {
           $w.action = 'conflict'
-          # Not "both" when the incoming copy is only the start of the copy here (an older package).
-          $lenHere = (New-Object System.IO.FileInfo($w.target)).Length
-          $older = ($lenHere -gt $w.size) -and ((Get-SynFilePrefixSha $w.target $w.size) -eq $w.expectedSha)
-          if (-not $older) { $w.both = $true }
+          # Not "both" when the incoming copy has no message that is not here (an older package).
+          if ($c.there -eq 'new') { $w.both = $true }
         }
       }
     }
     $work.Add($w)
   }
+  # The titles: the one that was given last stays. When the files do not say which one that is, the title goes with
+  # the messages. A transcript without new messages comes only together with a newer title (its last lines name it).
+  foreach ($w in $work) {
+    if ($w.action -ne 'title') { continue }
+    $of = $w.entry.Substring(0, $w.entry.LastIndexOf('/')) + '.jsonl'
+    $talk = @($work | Where-Object { $_.entry -ceq $of })[0]
+    $take = ($w.titleSide -eq 'there')
+    if (-not $w.titleSide -and $talk) { $take = (@('replace', 'conflict', 'add') -contains $talk.action) }
+    $w.action = $(if ($take) { 'replace' } else { 'same' })
+    if ($take -and $talk -and $talk.quiet) { $talk.action = 'replace' }
+  }
+  foreach ($w in $work) { if ($w.action -eq 'quiet') { $w.action = 'same' } }
   # The Desktop record follows the conversation: a conflict there is a conflict here; a conversation that
   # only grew replaces its record too. Only when every file of the conversation is the same does the
   # time of the record decide (a record that is newer here is never replaced without a question).
+  # When only the lines differ that Claude writes by itself, a newer record here just stays.
   $anyConflict = @($work | Where-Object { $_.kind -ne 'desktop' -and $_.action -eq 'conflict' }).Count -gt 0
   $anyNew = @($work | Where-Object { $_.kind -ne 'desktop' -and ($_.action -eq 'replace' -or $_.action -eq 'add') }).Count -gt 0
+  $anyQuiet = @($work | Where-Object { $_.quiet }).Count -gt 0
   foreach ($w in $work) {
     if ($w.action -ne 'pending') { continue }
     if ($anyConflict) { $w.action = 'conflict' }
     elseif ($anyNew -or $w.newer) { $w.action = 'replace' }
+    elseif ($anyQuiet) { $w.action = 'same' }
     else { $w.action = 'conflict' }
   }
   foreach ($w in $work) {
@@ -1712,7 +1766,11 @@ function Get-SynUndoInfo([string]$manifest) {
   foreach ($it in @(Get-SynImportItems $m $path)) {
     if ([string]$it.kind -ne 'transcript' -or (Get-SynProp $it 'undone' $false)) { continue }
     if (-not (Test-Path -LiteralPath ([string]$it.target) -PathType Leaf) -or (Get-SynItemState $it) -ne 'placed') { continue }
-    if ((Get-SynSha256File ([string]$it.target)) -ne [string]$it.sha256) { $changed++ }
+    if ((Get-SynSha256File ([string]$it.target)) -eq [string]$it.sha256) { continue }
+    # Claude adds lines of its own when it opens or closes a conversation: nobody wrote in it.
+    $size = [int64](Get-SynProp $it 'size' -1)
+    if ($size -gt 0 -and (Get-SynFilePrefixSha ([string]$it.target) $size) -eq [string]$it.sha256 -and (Test-SynQuietFrom ([string]$it.target) $size)) { continue }
+    $changed++
   }
   return [ordered]@{ ok = $true; changed = $changed }
 }

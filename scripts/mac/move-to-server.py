@@ -736,6 +736,41 @@ def ignore_signals():
                 signal.signal(getattr(signal, name), signal.SIG_IGN)
 
 
+# The lines that Claude writes at the end of a conversation by itself, when it opens or closes it. Nobody wrote a
+# message. Undocumented, seen with Claude Code 2.1.358. The same rule is in app/lib/quietlines.ps1: a kind that is
+# not here counts as a change.
+QUIET_KINDS = frozenset((
+    'last-prompt', 'data-flow-records', 'data-flow-incomplete', 'bridge-session', 'api-request-route', 'cost-state',
+    'agent-name', 'custom-title', 'atis-latch', 'tools-used', 'mode', 'session-owner', 'relocated'))
+QUIET_BYTES = 4194304
+
+
+def only_quiet_lines_after(path, size):
+    """True when a file has only complete quiet lines after its first size bytes, and a line starts there."""
+    if size < 1 or not 0 < os.path.getsize(path) - size <= QUIET_BYTES:
+        return False
+    with open(path, 'rb') as f:
+        f.seek(size - 1)
+        if f.read(1) != b'\n':
+            return False
+        rest = f.read(QUIET_BYTES + 1)
+    if not rest.endswith(b'\n'):
+        return False
+    for line in rest.split(b'\n'):
+        if not line.strip():
+            continue
+        try:
+            o = json.loads(line.decode('utf-8'))
+        except ValueError:
+            return False
+        if not isinstance(o, dict) or str(o.get('type')) not in QUIET_KINDS or any(k in o for k in ('uuid', 'message', 'content')):
+            return False
+        # The person went back to an earlier message: that is a change.
+        if o['type'] == 'last-prompt' and any(k in o for k in ('rewound', 'cutUuid', 'explicit')):
+            return False
+    return True
+
+
 def remove_stale_temp(now=None):
     """Removes temp folders of earlier runs that were killed (SIGKILL, a crash, power loss): they hold .env
     files in clear form. Only folders that are named like the ones of this script, belong to this user, are
@@ -1121,7 +1156,8 @@ class Run(object):
             if f.get('kind') != 'transcript' or len(parts) != 3:
                 continue
             try:
-                if os.path.getsize(os.path.join(root, parts[1], parts[2])) != int(f.get('bytes', -1)):
+                path, size = os.path.join(root, parts[1], parts[2]), int(f.get('bytes', -1))
+                if os.path.getsize(path) != size and not only_quiet_lines_after(path, size):
                     out.append(parts[2][:-len('.jsonl')])
             except (FileNotFoundError, NotADirectoryError):
                 continue                                # gone here: the server has the copy of the package

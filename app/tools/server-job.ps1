@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 $AppDir = Split-Path -Parent $PSScriptRoot
 $RepoDir = Split-Path -Parent $AppDir
-foreach ($n in @('common.ps1', 'status.ps1', 'sessions.ps1', 'servermove.ps1', 'extrafiles.ps1')) { . (Join-Path (Join-Path $AppDir 'lib') $n) }
+foreach ($n in @('common.ps1', 'status.ps1', 'sessions.ps1', 'quietlines.ps1', 'servermove.ps1', 'extrafiles.ps1')) { . (Join-Path (Join-Path $AppDir 'lib') $n) }
 
 $Exporter = Join-Path $RepoDir 'scripts\windows\export-for-mac.ps1'
 $Importer = Join-Path $RepoDir 'scripts\mac\import-from-windows.py'

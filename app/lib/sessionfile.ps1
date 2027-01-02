@@ -342,7 +342,8 @@ function Test-SynFileOpen([string]$Id) {
 function Get-SynFileState($plan, $work) {
   if ($plan.pathMode -eq 'choose') { return 'choose' }
   if (-not $plan.ok) { return 'blocked' }
-  $conv = @($work | Where-Object { $_.kind -ne 'desktop' })
+  # listOnly: the title, or a transcript without new messages that comes with a newer title.
+  $conv = @($work | Where-Object { $_.kind -ne 'desktop' -and -not $_.listOnly })
   if (@($conv | Where-Object { $_.action -eq 'conflict' }).Count -gt 0) {
     if ($plan.both -gt 0) { return 'both' }
     return 'here'

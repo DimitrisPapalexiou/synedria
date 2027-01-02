@@ -657,6 +657,8 @@ function Get-SynGrownSessions($manifest) {
       $path = Get-SynXLongPath ([System.IO.Path]::Combine($projRoot, $parts[1], $parts[2]))
       $fs = New-Object System.IO.FileStream($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, $share)
       $grown = ($fs.Length -ne [int64]$f.bytes)
+      # Claude adds lines of its own when it closes: nobody wrote in the conversation.
+      if ($grown -and $fs.Length -gt [int64]$f.bytes) { $grown = -not (Test-SynQuietFrom $path ([int64]$f.bytes)) }
     } catch {
       $why = $_.Exception.GetBaseException()
       if ($why -is [System.IO.FileNotFoundException] -or $why -is [System.IO.DirectoryNotFoundException]) { $grown = $false }

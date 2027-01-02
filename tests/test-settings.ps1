@@ -214,6 +214,9 @@ Check (@(Get-SynGrownSessions $man).Count -eq 0) 'conversations with the size of
 $g = @(Get-SynGrownSessions $man)
 Check ($g.Count -eq 1 -and $g[0] -eq $ids[1]) 'a message written after the package was made: only that conversation (a file that is gone is not named)'
 Check (@(Get-SynGrownSessions $null).Count -eq 0) 'no manifest: an empty answer, no error'
+[System.IO.File]::AppendAllText((Join-Path $hist ($ids[0] + '.jsonl')), '{"type":"last-prompt","lastPrompt":"x","sessionId":"s"}' + "`n" + '{"type":"cost-state","totalCostUSD":1,"sessionId":"s"}' + "`n")
+$g = @(Get-SynGrownSessions $man)
+Check ($g.Count -eq 1 -and $g[0] -eq $ids[1]) 'Claude was only closed after the package was made: that conversation did not change'
 $lock = New-Object System.IO.FileStream((Join-Path $hist ($ids[0] + '.jsonl')), [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
 try { $g = @(Get-SynGrownSessions $man) } finally { $lock.Dispose() }
 Check ($g -contains $ids[0]) 'a file that is there but cannot be read counts as changed, never as safe'
